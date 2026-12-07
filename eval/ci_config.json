@@ -1,5 +1,5 @@
 {
-  "run": 1,
+  "run": 2,
   "note": "First live run: small dev subsets to prove the pipeline end to end within free-tier quota",
   "model": "auto",
   "rpm": 8,
