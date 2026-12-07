@@ -53,21 +53,28 @@ The shorthand is varied throughout: 600kb, 1.2mb, 30kt, +55c, 2-1-2, BL+30, "sel
 
 ## Results
 
-| | Correct deals (sanity check) | Recap parser only | LLM agent |
+| | Correct deals (sanity check) | Recap parser only (120 threads) | LLM agent, Gemini, live run 6 (12 test threads) |
 |---|---|---|---|
-| Status accuracy | 100% | 73.3% | *run it* |
-| Deal exact match | 100% | 48.3% | *run it* |
-| Recap mismatches caught | 100% | 0% (it trusts the recap) | *run it* |
-| Auto-booked, one source | 67, 0 wrong | **48, 19 wrong** | *run it* |
-| Auto-booked, two sources agree | 29, 0 wrong | not possible (one source) | *run it* |
+| Status accuracy | 100% | 73.3% | **100%** |
+| False agreements | 0 | 0 | **0** |
+| Deal exact match | 100% | 48.3% | 66.7% (6 of 9) |
+| Recap mismatches caught | 100% | 0% (it trusts the recap) | **100%** |
+| Auto-booked, one source | 67, 0 wrong | **48, 19 wrong** | 6, **1 wrong** |
+| Auto-booked, two sources agree | 29, 0 wrong | not possible (one source) | 2, **0 wrong** |
 
-Trusting the recap on its own would auto-book 48 deals, 19 of them wrong: recaps that misstated the chat, and laycans changed after the recap. With the two-source policy the system books fewer deals automatically, but the correct deals show that every one it does book is right. The agent column shows whether a model gets there.
+Trusting the recap on its own would auto-book 48 deals, 19 of them wrong. The agent's live run shows the same pattern on real model output. Its 3 wrong deals were:
+- a quantity read as 600 instead of 600,000
+- a benchmark code the model made up
+- governing law taken from the recap instead of the chat
+
+The rules flagged all three: cargo size, unknown benchmark, and chat-versus-recap mismatch. Under the one-source policy one of them would have been auto-booked; under the two-source policy none was. The benchmark error is now fixed at source: benchmark names are matched against the known list in code.
+
+On the dev set (live run 5) the agent got 10 of 10 deals exactly right and caught every recap contradiction. Run 6 completed only 12 of its 40 threads before the free tier's daily quota ran out. The rest were skipped and reported, not scored as wrong.
 
 ```bash
 python -m eval.run_physical_eval --engine truth
 python -m eval.run_physical_eval --engine recap
-pip install -r requirements-models.txt
-python -m eval.run_physical_eval --engine agent --model google_genai:gemini-3.8-flash   # needs a key (free tier works)
+python -m eval.run_physical_eval --engine agent                     # needs GEMINI_API_KEY (or another provider's key)
 ```
 
 ## Not covered yet

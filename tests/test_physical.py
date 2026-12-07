@@ -146,3 +146,14 @@ def test_physical_agent_loop_through_mcp():
     assert meta["tool_calls"] == ["parse_dates", "PhysicalExtraction"]
     assert str(x.deal.laycan_start) == "2027-01-12"
     assert x.deal.counterparty == "CALD"  # model said WRONG; code resolved it from the handle
+
+
+def test_enrich_canonicalises_benchmark_and_gtc():
+    _, _, d = first("clean_recap")
+    loose = d.model_copy(update={"gtc": "bp gtcs 2015", "price": d.price.model_copy(update={"benchmark": "DTD"})})
+    e = enrich(loose)
+    assert e.gtc == "BP 2015 GTCs" and e.price.benchmark == "DATED_BRENT"
+    from tradechat.physical.validate import _canon_benchmark
+
+    assert _canon_benchmark("CIF_NWE_ULSD") == "PLATTS_CIF_NWE_ULSD"  # seen in live run 6
+    assert _canon_benchmark("CIF_NWE") == "CIF_NWE"  # ambiguous: left as written, gets flagged

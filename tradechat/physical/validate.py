@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 
 from ..refdata import COUNTERPARTIES, TRADER_DIRECTORY
-from .refdata import DISCHARGE_PORTS, GRADES, GTCS, TRADE_DATE
+from .refdata import BENCHMARKS, DISCHARGE_PORTS, GRADES, GTCS, TRADE_DATE
 from .schema import DealStatus, Incoterm, PhysicalDeal, PhysicalExtraction, Thread
 
 REQUIRED = [
@@ -213,10 +213,25 @@ def _canon_gtc(name: str | None) -> str | None:
     return name
 
 
+def _canon_benchmark(code: str) -> str:
+    """Map a benchmark written loosely ('CIF_NWE_ULSD', 'Dated', 'DTD') to the known code, if exactly one fits."""
+    if code in BENCHMARKS:
+        return code
+    words = set(re.findall(r"[a-z0-9]+", code.lower())) - {"platts", "brent"}
+    if words & {"dated", "dtd"}:
+        return "DATED_BRENT"
+    fits = [
+        k for k, b in BENCHMARKS.items() if words and words <= set(re.findall(r"[a-z0-9]+", f"{k} {b['name']}".lower()))
+    ]
+    return fits[0] if len(fits) == 1 else code
+
+
 def enrich(d: PhysicalDeal) -> PhysicalDeal:
     """Resolved in code, whatever the model said: the counterparty code from the chat handle,
     and the GTC name against the known list (unrecognised names stay as written and get flagged)."""
     upd: dict = {"gtc": _canon_gtc(d.gtc)}
+    if d.price is not None:
+        upd["price"] = d.price.model_copy(update={"benchmark": _canon_benchmark(d.price.benchmark)})
     if d.counterparty_trader is not None:
         upd["counterparty"] = TRADER_DIRECTORY.get(d.counterparty_trader)
     return d.model_copy(update=upd)

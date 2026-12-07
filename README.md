@@ -141,19 +141,29 @@ About 7% of chats use a handle that isn't in the trader directory, and 6% use a 
 
 ## Results
 
-### 1. Capture (150 chats)
+### 1. Capture
 
-| | Rule-based baseline | LangChain agent |
+The live agent column is **gemini-3.5-flash-lite** on Gemini's free tier, run in CI on the first 60 chats of the held-out test set (live run 6). The prompt and tools were tuned on the separate dev set only.
+
+| | Rule-based baseline (150 chats) | LangChain agent, Gemini (60 chats) |
 |---|---|---|
-| Status accuracy | 92.7% | *run it* |
-| False bookings | 7 of 34 chats with no standing trade | *run it* |
-| Missed trades | 4 of 116 | *run it* |
-| Ticket exact match (every field right) | 33.6% | *run it* |
-| Price accuracy | 47.3% | *run it* |
-| Volume accuracy | 63.4% | *run it* |
-| Flag precision / recall | 40.0% / 85.0% | *run it* |
+| Status accuracy | 92.7% | **98.3%** |
+| False bookings (booked a trade that didn't happen) | 7 of 34 chats with no standing trade | **0 of 10** |
+| Missed trades | 4 of 116 | **0 of 50** |
+| Ticket exact match (every field right) | 33.6% | **90.0%** |
+| Price / volume / side accuracy | 47.3% / 63.4% / 90.2% | **100% / 98.0% / 92.0%** |
+| Flag precision / recall | 40.0% / 85.0% | **100% / 100%** |
+| Cost and speed | none | 2.6 model calls and ~7,000 tokens per chat; ~40s each at 12 requests/min |
 
-The baseline gets product, tenor and counterparty right every time. It fails on anything that depends on the order of events in the chat: amendments, re-dos, refused changes and negotiated prices.
+The baseline gets product, tenor and counterparty right every time. It fails on anything that depends on the order of events in the chat: amendments, re-dos, refused changes and negotiated prices. The agent's remaining errors are mostly side (who bought). That's why side is now worked out in code from the message that took the price (the `our_side` tool), a fix that came from the dev set.
+
+**How the live numbers moved, run by run:**
+- **Run 3:** nothing completed. gemini-3.8-flash took 49–110s per call on the free tier.
+- **Run 4:** 2 items per suite failed to run, both hitting the step limit.
+- **Run 5:** nothing failed to run, but the model mis-read side and product.
+- **Run 6:** the numbers above.
+
+All runs are in the `eval-results` branch, with each item's prediction, flags and tool-call trace.
 
 ### 2. Book and reconciliation
 
@@ -175,7 +185,7 @@ Questions cover positions by month and product, confirmed-only positions, trades
 | | Answers matching the SQL |
 |---|---|
 | Book tools called directly | 50 / 50 (SQLite and Postgres) |
-| LangChain agent, plain-English questions | *run it* |
+| LangChain agent, plain-English questions (Gemini) | 10 / 10 in each of live runs 4 and 5. The run-6 test set was cut off by the free tier's daily quota. |
 
 ### Live runs against Gemini (free tier)
 

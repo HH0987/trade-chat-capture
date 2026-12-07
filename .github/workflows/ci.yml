@@ -118,15 +118,15 @@ jobs:
           sys.exit(0 if u["completed"] == 1 else f"smoke test failed: {u['error_samples']}")
           PY
       - name: Futures capture eval
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && env.FUT_LIMIT != '0'
         continue-on-error: true
         run: python -m eval.run_eval --engine agent --data "$FUT_DATA" --limit "$FUT_LIMIT" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Physical deal eval
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && env.PHY_LIMIT != '0'
         continue-on-error: true
         run: python -m eval.run_physical_eval --engine agent --data "$PHY_DATA" --limit "$PHY_LIMIT" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Book questions eval
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && env.BOOK_N != '0'
         continue-on-error: true
         run: python -m eval.book_questions --engine agent --db sqlite:///book.db --n "$BOOK_N" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish results to eval-results branch
