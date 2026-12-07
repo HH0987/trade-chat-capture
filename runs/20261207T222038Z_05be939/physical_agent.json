@@ -1,0 +1,90 @@
+{
+  "n_threads": 10,
+  "n_agreed": 8,
+  "status_accuracy": 1.0,
+  "false_agreements": 0,
+  "missed_agreements": 0,
+  "deal_exact_match": 0.875,
+  "field_accuracy": {
+    "side": 1.0,
+    "grade": 1.0,
+    "quantity": 1.0,
+    "quantity_unit": 1.0,
+    "tolerance_pct": 1.0,
+    "tolerance_option": 1.0,
+    "incoterm": 1.0,
+    "load_port": 0.8889,
+    "discharge_port": 1.0,
+    "laycan_start": 1.0,
+    "laycan_end": 1.0,
+    "price": 1.0,
+    "payment_days": 1.0,
+    "security": 1.0,
+    "gtc": 0.7778,
+    "law": 0.8889,
+    "counterparty_trader": 1.0,
+    "counterparty": 1.0
+  },
+  "recap_mismatch_precision": 1.0,
+  "recap_mismatch_recall": 1.0,
+  "flag_precision": 1.0,
+  "flag_recall": 1.0,
+  "evidence_problems": 8,
+  "routing": {
+    "one_source": {
+      "auto_booked": 0,
+      "auto_rate": 0.0,
+      "wrong_among_auto": 0
+    },
+    "two_source": {
+      "auto_booked": 0,
+      "auto_rate": 0.0,
+      "wrong_among_auto": 0
+    }
+  },
+  "correct_by_scenario": {
+    "chat_only": "0/1",
+    "clean_recap": "3/3",
+    "off_market": "2/2",
+    "recap_mismatch": "2/2",
+    "subject_failed": "1/1",
+    "subject_open": "0/1"
+  },
+  "status_confusion": {
+    "agreed->agreed": 8,
+    "not_agreed->not_agreed": 1,
+    "subject->subject": 1
+  },
+  "failures": [
+    {
+      "id": "p202-0005",
+      "scenario": "chat_only",
+      "wrong": [
+        "gtc"
+      ]
+    },
+    {
+      "id": "p202-0007",
+      "scenario": "subject_open",
+      "wrong": [
+        "load_port",
+        "gtc",
+        "law"
+      ]
+    }
+  ],
+  "usage": {
+    "completed": 10,
+    "failed": 2,
+    "skipped_quota": 0,
+    "model_calls": 47,
+    "input_tokens": 180196,
+    "output_tokens": 15449,
+    "avg_seconds": 59.07,
+    "error_samples": [
+      "GraphRecursionError: Recursion limit of 24 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.\nFor troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT",
+      "GraphRecursionError: Recursion limit of 24 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.\nFor troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT"
+    ]
+  },
+  "engine": "agent (google_genai:gemini-3.5-flash-lite)"
+}

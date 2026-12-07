@@ -1,25 +1,25 @@
 {
-  "sha": "25d2f5dc8acf807198e0a85107020eafdd393bad",
-  "model": "google_genai:gemini-3.8-flash",
+  "sha": "05be939da1258d353b899483309dc75376b55703",
+  "model": "google_genai:gemini-3.5-flash-lite",
   "config": {
-    "run": 3,
-    "note": "Run 3: diagnose 504 DEADLINE_EXCEEDED; small thinking budget, longer timeout",
-    "model": "auto",
-    "rpm": 8,
+    "run": 4,
+    "note": "Run 4: pinned gemini-3.5-flash-lite (3.8-flash measured at 49-110s per call on free tier)",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 10,
     "concurrency": 2,
     "futures": {
       "data": "data/dev_set.jsonl",
-      "limit": 6
+      "limit": 12
     },
     "physical": {
       "data": "data/physical_dev.jsonl",
-      "limit": 6
+      "limit": 12
     },
     "book": {
-      "n": 6
+      "n": 10
     },
     "thinking_budget": 512,
-    "timeout": 180
+    "timeout": 90
   },
-  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47925111223"
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47928488352"
 }
