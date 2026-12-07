@@ -1,0 +1,457 @@
+{
+  "engine": "tools called directly",
+  "correct": 50,
+  "n": 50,
+  "results": [
+    {
+      "id": "q01",
+      "question": "What's our net gasoil position in January 2027, in lots?",
+      "truth": 70.0,
+      "got": 70.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q02",
+      "question": "Across all months, what's our net Henry Hub position in lots?",
+      "truth": 578.0,
+      "got": 578.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q03",
+      "question": "How many trades have we done with Ostrava Resources AG today?",
+      "truth": 9.0,
+      "got": 9,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q04",
+      "question": "In total, how many lots have we sold to Fernhill Power & Gas BV today?",
+      "truth": 610.0,
+      "got": 610.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q05",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": 37,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q06",
+      "question": "What's the mark-to-market on our Henry Hub trades against today's curve, in USD?",
+      "truth": 654760.0000000005,
+      "got": 654760.0,
+      "unit": "USD",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q07",
+      "question": "If the whole Brent curve moved up 1.0 USD/bbl, what would that do to our P&L?",
+      "truth": -160000.0,
+      "got": -160000.0,
+      "unit": "USD",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q08",
+      "question": "What was our biggest TTF trade today, in lots?",
+      "truth": 75.0,
+      "got": 75.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q09",
+      "question": "What's our net confirmed gasoil position in July 2027, in lots?",
+      "truth": 50.0,
+      "got": 50.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q10",
+      "question": "How long or short are we Henry Hub December 2027?",
+      "truth": -70.0,
+      "got": -70.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q11",
+      "question": "What's our net gasoil position in April 2027, in lots?",
+      "truth": 200.0,
+      "got": 200.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q12",
+      "question": "Across all months, what's our net TTF position in lots?",
+      "truth": -30.0,
+      "got": -30.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q13",
+      "question": "How many trades have we done with Ostrava Resources AG today?",
+      "truth": 9.0,
+      "got": 9,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q14",
+      "question": "In total, how many lots have we sold to Ostrava Resources AG today?",
+      "truth": 282.0,
+      "got": 282.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q15",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": 37,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q16",
+      "question": "What's the mark-to-market on our WTI trades against today's curve, in USD?",
+      "truth": 60349.9999999984,
+      "got": 60350.0,
+      "unit": "USD",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q17",
+      "question": "If the whole WTI curve moved up 1.0 USD/bbl, what would that do to our P&L?",
+      "truth": 617000.0,
+      "got": 617000.0,
+      "unit": "USD",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q18",
+      "question": "What was our biggest WTI trade today, in lots?",
+      "truth": 200.0,
+      "got": 200.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q19",
+      "question": "What's our net confirmed Henry Hub position in August 2027, in lots?",
+      "truth": 20.0,
+      "got": 20.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q20",
+      "question": "How long or short are we Brent December 2027?",
+      "truth": -50.0,
+      "got": -50.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q21",
+      "question": "What's our net Brent position in October 2027, in lots?",
+      "truth": -95.0,
+      "got": -95.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q22",
+      "question": "Across all months, what's our net Henry Hub position in lots?",
+      "truth": 578.0,
+      "got": 578.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q23",
+      "question": "How many trades have we done with Calder Commodities SA today?",
+      "truth": 22.0,
+      "got": 22,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q24",
+      "question": "In total, how many lots have we bought from Halyard Petroleum Pte Ltd today?",
+      "truth": 930.0,
+      "got": 930.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q25",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": 37,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q26",
+      "question": "What's the mark-to-market on our TTF trades against today's curve, in EUR?",
+      "truth": 8.737500000000189,
+      "got": 8.74,
+      "unit": "EUR",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q27",
+      "question": "If the whole Henry Hub curve moved down 0.1 USD/MMBtu, what would that do to our P&L?",
+      "truth": -578000.0,
+      "got": -578000.0,
+      "unit": "USD",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q28",
+      "question": "What was our biggest TTF trade today, in lots?",
+      "truth": 75.0,
+      "got": 75.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q29",
+      "question": "What's our net confirmed Henry Hub position in December 2027, in lots?",
+      "truth": 0.0,
+      "got": 0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q30",
+      "question": "How long or short are we Henry Hub December 2027?",
+      "truth": -70.0,
+      "got": -70.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q31",
+      "question": "What's our net Brent position in May 2027, in lots?",
+      "truth": -160.0,
+      "got": -160.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q32",
+      "question": "Across all months, what's our net gasoil position in lots?",
+      "truth": 450.0,
+      "got": 450.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q33",
+      "question": "How many trades have we done with Calder Commodities SA today?",
+      "truth": 22.0,
+      "got": 22,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q34",
+      "question": "In total, how many lots have we bought from Calder Commodities SA today?",
+      "truth": 1067.0,
+      "got": 1067.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q35",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": 37,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q36",
+      "question": "What's the mark-to-market on our WTI trades against today's curve, in USD?",
+      "truth": 60349.9999999984,
+      "got": 60350.0,
+      "unit": "USD",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q37",
+      "question": "If the whole gasoil curve moved down 10.0 USD/mt, what would that do to our P&L?",
+      "truth": -450000.0,
+      "got": -450000.0,
+      "unit": "USD",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q38",
+      "question": "What was our biggest Henry Hub trade today, in lots?",
+      "truth": 205.0,
+      "got": 205.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q39",
+      "question": "What's our net confirmed Henry Hub position in February 2027, in lots?",
+      "truth": -150.0,
+      "got": -150.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q40",
+      "question": "How long or short are we Henry Hub December 2027?",
+      "truth": -70.0,
+      "got": -70.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q41",
+      "question": "What's our net TTF position in February 2027, in lots?",
+      "truth": -65.0,
+      "got": -65.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q42",
+      "question": "Across all months, what's our net gasoil position in lots?",
+      "truth": 450.0,
+      "got": 450.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q43",
+      "question": "How many trades have we done with Ostrava Resources AG today?",
+      "truth": 9.0,
+      "got": 9,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q44",
+      "question": "In total, how many lots have we sold to Ostrava Resources AG today?",
+      "truth": 282.0,
+      "got": 282.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q45",
+      "question": "How many trades are still waiting for someone to confirm them?",
+      "truth": 37.0,
+      "got": 37,
+      "unit": "trades",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q46",
+      "question": "What's the mark-to-market on our gasoil trades against today's curve, in USD?",
+      "truth": 964625.0,
+      "got": 964625.0,
+      "unit": "USD",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q47",
+      "question": "If the whole Brent curve moved down 1.0 USD/bbl, what would that do to our P&L?",
+      "truth": 160000.0,
+      "got": 160000.0,
+      "unit": "USD",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q48",
+      "question": "What was our biggest WTI trade today, in lots?",
+      "truth": 200.0,
+      "got": 200.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q49",
+      "question": "What's our net confirmed TTF position in November 2027, in lots?",
+      "truth": -25.0,
+      "got": -25.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    },
+    {
+      "id": "q50",
+      "question": "How long or short are we WTI December 2027?",
+      "truth": 42.0,
+      "got": 42.0,
+      "unit": "lots",
+      "correct": true,
+      "tools": []
+    }
+  ]
+}

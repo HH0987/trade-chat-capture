@@ -1,0 +1,23 @@
+{
+  "sha": "7de3c4ce7828300e159f1dfcb0bb45d3e72d9400",
+  "model": "google_genai:gemini-3.8-flash",
+  "config": {
+    "run": 2,
+    "note": "First live run: small dev subsets to prove the pipeline end to end within free-tier quota",
+    "model": "auto",
+    "rpm": 8,
+    "concurrency": 2,
+    "futures": {
+      "data": "data/dev_set.jsonl",
+      "limit": 12
+    },
+    "physical": {
+      "data": "data/physical_dev.jsonl",
+      "limit": 12
+    },
+    "book": {
+      "n": 10
+    }
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47923488339"
+}
