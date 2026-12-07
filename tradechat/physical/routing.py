@@ -1,0 +1,26 @@
+"""Who gets booked without a person looking.
+
+one_source: the engine says agreed, no rule fires, evidence checks pass.
+two_source: as above, AND a recap exists, AND the recap parsed by code agrees with the
+engine's reading of the chat on every term. This is the policy the API uses (auto_book).
+"""
+from __future__ import annotations
+
+from .recap_parser import parse_recap
+from .schema import DealStatus, PhysicalExtraction, Thread
+from .validate import check_evidence, cross_check, enrich, validate_deal
+
+
+def assess(thread: Thread, x: PhysicalExtraction | None, has_evidence: bool, engine: str) -> dict:
+    """Flags and routing for one engine output."""
+    if x is None:
+        return {"flags": ["NO_OUTPUT"], "auto_one": False, "auto_two": False}
+    recap = parse_recap(thread)
+    flags = validate_deal(x.deal)
+    ev = check_evidence(x, thread) if has_evidence else []
+    xc = cross_check(x.deal, enrich(recap) if recap else None) if engine != "recap" else []
+    names = [f["flag"] for f in flags + ev + xc]
+    agreed = x.deal.status == DealStatus.AGREED
+    auto_one = agreed and not flags and not ev
+    auto_two = auto_one and recap is not None and not xc and engine != "recap"
+    return {"flags": sorted(set(names)), "auto_one": auto_one, "auto_two": auto_two}

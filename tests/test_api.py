@@ -33,3 +33,11 @@ def test_extract_store_review_flow(monkeypatch, tmp_path):
     monkeypatch.setenv("API_TOKEN", "secret")
     assert client.get("/trades").status_code == 401
     assert client.get("/trades", headers={"x-api-token": "secret"}).status_code == 200
+
+
+def test_physical_endpoint_recap_engine():
+    import json as _j
+    client = TestClient(appmod.app)
+    row = next(_j.loads(l) for l in open(ROOT / "data" / "physical_test.jsonl") if '"recap_mismatch"' in l)
+    body = client.post("/extract/physical?engine=recap", json=row["thread"]).json()
+    assert body["deal"]["status"] == "agreed" and body["auto_book"] is False

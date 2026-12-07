@@ -23,8 +23,9 @@ from mangum import Mangum
 from pydantic import BaseModel
 
 from tradechat import baseline, book
+from tradechat.physical.schema import Thread as PhysicalThread
 from tradechat.schema import Chat, TradeTicket
-from tradechat.store import ConflictError, SegregationError, TradeStore
+from tradechat.store import SegregationError, TradeStore
 from tradechat.validate import validate
 
 app = FastAPI(title="Trade chat capture", version="0.1.0")
@@ -87,6 +88,36 @@ async def extract(
                 if store else None)
     return ExtractResponse(engine=engine, ticket=ticket, flags=flags, needs_review=bool(flags),
                            tool_calls=meta.get("tool_calls", []), trade_id=trade_id)
+
+
+_physical_agent = None
+
+
+@app.post("/extract/physical")
+async def extract_physical(thread: PhysicalThread, engine: Literal["agent", "recap"] = "agent",
+                           x_api_token: str | None = Header(default=None)) -> dict:
+    """A physical cargo negotiation (chat + emails) -> deal, flags, and whether it can be auto-booked."""
+    _check_token(x_api_token)
+    from tradechat.physical.routing import assess
+    from tradechat.physical.recap_parser import parse_recap
+    from tradechat.physical.schema import DealStatus, PhysicalDeal, PhysicalExtraction
+    from tradechat.physical.validate import enrich
+    calls: list[str] = []
+    if engine == "recap":
+        d = parse_recap(thread)
+        x = PhysicalExtraction(deal=enrich(d) if d else PhysicalDeal(status=DealStatus.NOT_AGREED))
+    else:
+        global _physical_agent
+        if _physical_agent is None:
+            from tradechat.physical.agent import PhysicalAgent
+            _physical_agent = PhysicalAgent()
+        try:
+            x, calls = await _physical_agent.extract(thread)
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"agent failed: {type(e).__name__}: {e}")
+    a = assess(thread, x, engine == "agent", engine)
+    return {"engine": engine, "deal": x.deal.model_dump(mode="json"), "evidence": [e.model_dump() for e in x.evidence],
+            "flags": a["flags"], "auto_book": a["auto_two"], "tool_calls": calls}
 
 
 class Decision(BaseModel):

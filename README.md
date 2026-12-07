@@ -30,6 +30,17 @@ Our trader is `jfox`. From `examples/chat.json`:
 
 Correct ticket: **DONE, we buy 15 lots of the Henry Hub MAY27/JUN27 spread at 0.08, counterparty NGET**. To get this right, the extractor has to read "Henry" as Henry Hub and "May-27-Jun-27" as a calendar spread, see that "mine" means we buy at the offer, and work out that the cancel was overridden by a re-do at a new size. The rule-based baseline books 10 lots (the size before the cancel) with no price.
 
+## Physical cargo deals
+
+A second module captures physical cargo deals, which are negotiated across chat and email and priced by formula: benchmark, averaging window around the BL date, and a differential. The design follows current market practice:
+- Code parses the recap email.
+- The model reads the chat, with a quote as evidence for every value.
+- Code converts the dates, units and pricing windows.
+- The model's reading of the chat is checked against the recap.
+- A deal is booked automatically only when the two sources agree.
+
+Trusting the recap alone would auto-book 48 of 120 test deals, and 19 of those would be wrong. Full write-up, sources and results: [docs/physical.md](docs/physical.md).
+
 ## Architecture
 
 ```mermaid
@@ -46,7 +57,7 @@ flowchart LR
     K --> B
 ```
 
-Everything is exposed through a FastAPI app (`/extract`, `/trades`, `/trades/{id}/confirm`, `/trades/{id}/reject`, `/trades/{id}/history`, `/reconcile`, `/ask`). It runs on AWS Lambda from a container image.
+Everything is exposed through a FastAPI app (`/extract`, `/extract/physical`, `/trades`, `/trades/{id}/confirm`, `/trades/{id}/reject`, `/trades/{id}/history`, `/reconcile`, `/ask`). It runs on AWS Lambda from a container image.
 
 ### MCP tools
 
@@ -160,7 +171,7 @@ Any LangChain provider works: `--model openai:gpt-5.1`.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q                                      # 18 tests (23 with Postgres), no API key needed
+pytest -q                                      # 26 tests (31 with Postgres), no API key needed
 docker compose up                              # Postgres + API on :8000 (/docs for the UI)
 python -m tradechat.pipeline --engine baseline # chats -> book -> reconciliation
 python -m eval.book_questions --engine tools
