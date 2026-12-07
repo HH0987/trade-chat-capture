@@ -33,7 +33,7 @@ from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MODEL = os.environ.get("TRADECHAT_MODEL", "google_genai:gemini-flash-latest")
+DEFAULT_MODEL = os.environ.get("TRADECHAT_MODEL", "google_genai:gemini-3.5-flash-lite")
 log = logging.getLogger("tradechat.agent")
 
 KEY_FOR_PROVIDER = {"google_genai": ("GOOGLE_API_KEY", "GEMINI_API_KEY"), "anthropic": ("ANTHROPIC_API_KEY",),
