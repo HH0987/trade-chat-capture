@@ -1,0 +1,25 @@
+{
+  "sha": "25d2f5dc8acf807198e0a85107020eafdd393bad",
+  "model": "google_genai:gemini-3.8-flash",
+  "config": {
+    "run": 3,
+    "note": "Run 3: diagnose 504 DEADLINE_EXCEEDED; small thinking budget, longer timeout",
+    "model": "auto",
+    "rpm": 8,
+    "concurrency": 2,
+    "futures": {
+      "data": "data/dev_set.jsonl",
+      "limit": 6
+    },
+    "physical": {
+      "data": "data/physical_dev.jsonl",
+      "limit": 6
+    },
+    "book": {
+      "n": 6
+    },
+    "thinking_budget": 512,
+    "timeout": 180
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47925111223"
+}

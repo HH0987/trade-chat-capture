@@ -1,0 +1,31 @@
+{
+  "n_chats": 0,
+  "n_real_trades": 0,
+  "errors": 0,
+  "status_accuracy": 0.0,
+  "false_bookings": 0,
+  "false_booking_rate": 0.0,
+  "missed_trades": 0,
+  "ticket_exact_match": 0.0,
+  "field_accuracy": {},
+  "flag_precision": 0.0,
+  "flag_recall": 0.0,
+  "confusion": {},
+  "correct_by_scenario": {},
+  "false_booking_ids": [],
+  "failures": [],
+  "engine": "agent (google_genai:gemini-3.8-flash)",
+  "seconds": 243.6,
+  "usage": {
+    "completed": 0,
+    "failed": 1,
+    "skipped_quota": 0,
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "avg_seconds": 0.0,
+    "error_samples": [
+      "GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+    ]
+  }
+}

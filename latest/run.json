@@ -1,23 +1,25 @@
 {
-  "sha": "7de3c4ce7828300e159f1dfcb0bb45d3e72d9400",
+  "sha": "25d2f5dc8acf807198e0a85107020eafdd393bad",
   "model": "google_genai:gemini-3.8-flash",
   "config": {
-    "run": 2,
-    "note": "First live run: small dev subsets to prove the pipeline end to end within free-tier quota",
+    "run": 3,
+    "note": "Run 3: diagnose 504 DEADLINE_EXCEEDED; small thinking budget, longer timeout",
     "model": "auto",
     "rpm": 8,
     "concurrency": 2,
     "futures": {
       "data": "data/dev_set.jsonl",
-      "limit": 12
+      "limit": 6
     },
     "physical": {
       "data": "data/physical_dev.jsonl",
-      "limit": 12
+      "limit": 6
     },
     "book": {
-      "n": 10
-    }
+      "n": 6
+    },
+    "thinking_budget": 512,
+    "timeout": 180
   },
-  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47923488339"
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47925111223"
 }

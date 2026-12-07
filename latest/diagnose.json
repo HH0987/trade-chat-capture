@@ -1,0 +1,95 @@
+{
+  "flash_models": [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-image",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash-preview-tts",
+    "gemini-3-flash-preview",
+    "gemini-3.1-flash-image",
+    "gemini-3.1-flash-image-preview",
+    "gemini-3.1-flash-lite",
+    "gemini-3.1-flash-lite-image",
+    "gemini-3.1-flash-lite-preview",
+    "gemini-3.1-flash-tts-preview",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.7-flash",
+    "gemini-3.8-flash",
+    "gemini-3.8-flash-lite-tts",
+    "gemini-3.8-flash-tts",
+    "gemini-flash-latest",
+    "gemini-flash-lite-latest",
+    "gemini-omni-1.1-flash",
+    "gemini-omni-1.2-flash",
+    "gemini-omni-flash-preview"
+  ],
+  "results": {
+    "gemini-3.8-flash": {
+      "raw_rest": {
+        "ok": true,
+        "seconds": 49.1,
+        "out": "('OK', {'promptTokenCount': 7, 'candidatesTokenCount': 1, 'totalTokenCount': 87, 'promptTokensDetails': [{'modality': 'T"
+      },
+      "langchain_default": {
+        "ok": true,
+        "seconds": 94.8,
+        "out": "([{'type': 'text', 'text': 'OK', 'extras': {'signature': 'EsYDCsMDAVjVB3vsHMvaeyKbvXd8BzNfoIQ+oZazgXv2HmH8EEV49Mjhg8qOgj"
+      },
+      "langchain_thinking_512": {
+        "ok": true,
+        "seconds": 109.7,
+        "out": "([{'type': 'text', 'text': 'OK', 'extras': {'signature': 'EvABCu0BAVjVB3tqTMYGk5jUxggN51Hsfd5BmdRVRHFecfTuBx79qeeyRIJOuO"
+      },
+      "tool_call_thinking_512": {
+        "ok": true,
+        "seconds": 69.5,
+        "out": "([{'name': 'lookup_counterparty', 'args': {'handle': 'lucia.calder'}, 'id': 'call_1778937074075089498', 'type': 'tool_ca"
+      }
+    },
+    "gemini-3.5-flash-lite": {
+      "raw_rest": {
+        "ok": true,
+        "seconds": 3.7,
+        "out": "('OK', {'promptTokenCount': 7, 'candidatesTokenCount': 1, 'totalTokenCount': 8, 'promptTokensDetails': [{'modality': 'TE"
+      },
+      "langchain_default": {
+        "ok": true,
+        "seconds": 6.1,
+        "out": "([{'type': 'text', 'text': 'OK', 'extras': {'signature': 'EqQBCqEBAVjVB3u2gYLLPqTIue9szTjItWo0c3d8i39X2TMIstCihgN33api/6"
+      },
+      "langchain_thinking_512": {
+        "ok": true,
+        "seconds": 2.5,
+        "out": "([{'type': 'text', 'text': 'OK', 'extras': {'signature': 'ErYCCrMCAVjVB3uukMe+fko1B/qswZT32fTNs5gJwCADoN+g5QyIYmwVFetT/C"
+      },
+      "tool_call_thinking_512": {
+        "ok": true,
+        "seconds": 1.7,
+        "out": "([{'name': 'lookup_counterparty', 'args': {'handle': 'lucia.calder'}, 'id': 'call_13085246684793916627', 'type': 'tool_c"
+      }
+    },
+    "gemini-flash-latest": {
+      "raw_rest": {
+        "ok": false,
+        "seconds": 120.1,
+        "error": "TimeoutError: The read operation timed out"
+      },
+      "langchain_default": {
+        "ok": false,
+        "seconds": 118.6,
+        "error": "GoogleAPIError: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}"
+      },
+      "langchain_thinking_512": {
+        "ok": false,
+        "seconds": 0.2,
+        "error": "GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+      },
+      "tool_call_thinking_512": {
+        "ok": false,
+        "seconds": 118.2,
+        "error": "GoogleAPIError: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}"
+      }
+    }
+  }
+}

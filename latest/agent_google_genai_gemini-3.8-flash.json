@@ -15,7 +15,7 @@
   "false_booking_ids": [],
   "failures": [],
   "engine": "agent (google_genai:gemini-3.8-flash)",
-  "seconds": 371.4,
+  "seconds": 243.6,
   "usage": {
     "completed": 0,
     "failed": 1,
@@ -25,7 +25,7 @@
     "output_tokens": 0,
     "avg_seconds": 0.0,
     "error_samples": [
-      "GoogleAPIError: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}"
+      "GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
     ]
   }
 }
