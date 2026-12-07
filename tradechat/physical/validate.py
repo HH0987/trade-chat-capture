@@ -127,8 +127,9 @@ TERMS: dict[str, tuple[str, ...]] = {
     "law": ("law",),
 }
 FIELD_TO_TERM = {f: t for t, fs in TERMS.items() for f in fs}
-# The side is a conclusion (who offered the cargo) and needs no quote of its own.
-NO_QUOTE_NEEDED = {"side"}
+# The side is a conclusion (who offered the cargo) and the counterparty is the message sender,
+# not text in the chat; neither needs a quote.
+NO_QUOTE_NEEDED = {"side", "counterparty"}
 
 
 def _term(field: str) -> str | None:
@@ -140,7 +141,9 @@ def check_evidence(x: PhysicalExtraction, thread: Thread) -> list[dict]:
     """Every filled term needs a quote, and every quote must appear verbatim in the thread."""
     if x.deal.status == DealStatus.NOT_AGREED:
         return []
-    source = _norm(" ".join(m.text for m in thread.messages))
+    # Match against the thread as the model saw it (with speaker labels and email markers),
+    # so a quote like "e.hart: done at +0.75" is found.
+    source = _norm(thread.render())
     out = []
     bad = [e.field for e in x.evidence if _norm(e.quote) not in source or len(_norm(e.quote)) < 2]
     if bad:

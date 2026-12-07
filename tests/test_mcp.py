@@ -18,7 +18,27 @@ def _call(tools, name, args):
 def test_mcp_tools_end_to_end():
     tools = asyncio.run(mcp_client().get_tools())
     names = {t.name for t in tools}
-    assert names == {"lookup_counterparty", "get_contract_spec", "get_forward_curve", "normalise_tenor", "check_ticket"}
+    assert names == {
+        "lookup_counterparty",
+        "get_contract_spec",
+        "get_forward_curve",
+        "normalise_tenor",
+        "normalise_product",
+        "our_side",
+        "check_ticket",
+    }
+    assert _call(tools, "normalise_product", {"text": "cl"})["product"] == "WTI"
+    assert _call(tools, "normalise_product", {"text": "Henry"})["product"] == "HH"
+    # Counterparty says "yours": they sell, so we buy. The two errors seen in live run 5.
+    side = _call(tools, "our_side", {"taker_handle": "s.okafor", "taker_word": "yours", "our_trader": "jfox"})
+    assert side["side"] == "buy"
+    assert (
+        _call(tools, "our_side", {"taker_handle": "jfox", "taker_word": "mine", "our_trader": "jfox"})["side"] == "buy"
+    )
+    assert (
+        _call(tools, "our_side", {"taker_handle": "jfox", "taker_word": "hit", "our_trader": "jfox"})["side"] == "sell"
+    )
+    assert "error" in _call(tools, "our_side", {"taker_handle": "x", "taker_word": "done", "our_trader": "jfox"})
 
     assert _call(tools, "lookup_counterparty", {"handle": "lucia.calder"})["code"] == "CALD"
     assert _call(tools, "lookup_counterparty", {"handle": "who_dis"})["found"] is False

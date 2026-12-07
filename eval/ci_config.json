@@ -1,19 +1,19 @@
 {
-  "run": 5,
-  "note": "Run 5: typed check tools, step cap 40, evidence by term, GTC matching, per-item traces",
+  "run": 6,
+  "note": "Run 6: held-out TEST sets after dev-set fixes (our_side + normalise_product tools, evidence vs rendered thread)",
   "model": "google_genai:gemini-3.5-flash-lite",
-  "rpm": 10,
-  "concurrency": 2,
+  "rpm": 12,
+  "concurrency": 3,
   "futures": {
-    "data": "data/dev_set.jsonl",
-    "limit": 12
+    "data": "data/test_set.jsonl",
+    "limit": 60
   },
   "physical": {
-    "data": "data/physical_dev.jsonl",
-    "limit": 12
+    "data": "data/physical_test.jsonl",
+    "limit": 40
   },
   "book": {
-    "n": 10
+    "n": 30
   },
   "thinking_budget": 512,
   "timeout": 90

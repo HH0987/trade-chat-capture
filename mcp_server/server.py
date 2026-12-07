@@ -24,6 +24,7 @@ from tradechat.refdata import (
     CONTRACT_SPECS,
     COUNTERPARTIES,
     FORWARD_CURVES,
+    PRODUCT_ALIASES,
     TRADE_DATE,
     TRADER_DIRECTORY,
     curve_price,
@@ -92,6 +93,49 @@ def normalise_tenor(text: str) -> dict:
         return {"input": text, "found": False}
     tenor, is_spread = found
     return {"input": text, "found": True, "tenor": tenor, "structure": "spread" if is_spread else "outright"}
+
+
+BUY_WORDS = {"mine", "lift", "lifted", "pay", "buy", "bought"}
+SELL_WORDS = {"yours", "hit", "sell", "sold"}
+
+
+@mcp.tool()
+def normalise_product(text: str) -> dict:
+    """Trader's product word -> product code. E.g. 'cl' and 'wti' -> WTI; 'b', 'brt', 'ice b' -> BRENT;
+    'go', 'lsgo' -> GASOIL; 'henry', 'ng', 'hh' -> HH; 'ttf', 'dutch gas' -> TTF."""
+    t = text.strip().lower()
+    for prod, aliases in PRODUCT_ALIASES.items():
+        if t == prod.lower() or t in aliases:
+            return {"input": text, "found": True, "product": prod}
+    return {"input": text, "found": False, "valid": sorted(PRODUCT_ALIASES)}
+
+
+@mcp.tool()
+def our_side(taker_handle: str, taker_word: str, our_trader: str) -> dict:
+    """Work out OUR side from the message that took the price.
+
+    taker_handle: who sent the taking message. taker_word: the word they used (mine, yours,
+    lift, hit, pay, sell...). our_trader: our desk's handle. "mine" means the sender buys;
+    "yours" means the sender sells. If the sender is the counterparty, our side is the opposite.
+    """
+    w = taker_word.strip().lower()
+    if w in BUY_WORDS:
+        taker_buys = True
+    elif w in SELL_WORDS:
+        taker_buys = False
+    else:
+        return {
+            "error": f"not a taking word: {taker_word!r}",
+            "buy_words": sorted(BUY_WORDS),
+            "sell_words": sorted(SELL_WORDS),
+        }
+    we_are_taker = taker_handle.strip() == our_trader.strip()
+    we_buy = taker_buys if we_are_taker else not taker_buys
+    return {
+        "side": "buy" if we_buy else "sell",
+        "because": f"{taker_handle} said {w!r} so {taker_handle} {'buys' if taker_buys else 'sells'}"
+        f"{'' if we_are_taker else '; they are the counterparty, so we do the opposite'}",
+    }
 
 
 @mcp.tool()

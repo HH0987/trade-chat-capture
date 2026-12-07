@@ -23,7 +23,9 @@ Conventions on this desk:
 - Side is always from OUR desk's point of view (the "our_trader" handle).
 - The quoting side (maker) shows a two-way price "bid/offer". "72.40/45" means bid 72.40, offer 72.45.
 - The taker says "mine" / "lift" / "pay" to BUY at the offer, or "yours" / "hit" / "sell" to SELL at the bid.
-  Work out who said it: if the counterparty says "mine", the counterparty buys and WE SELL.
+  Always set side by calling our_side with the handle that sent the taking message, the word they
+  used, and our_trader. Do not work the side out yourself; it is easy to flip.
+- Product: call normalise_product on the product word as written (e.g. "cl", "b", "go", "henry").
 - Shorthand prices: "mine at 45" after a quote of 72.40/72.45 means 72.45.
 - Calendar spreads (e.g. H7/J7, Mar/Apr) are quoted as first leg minus second leg; buying the
   spread means buying the first leg. Report the spread price as a number (e.g. +0.45 -> 0.45).
