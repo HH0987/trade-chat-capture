@@ -1,0 +1,25 @@
+{
+  "sha": "91ec847c4d8b5ccdacc1a7cb80d3cb824c3c9608",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 6,
+    "note": "Run 6: held-out TEST sets after dev-set fixes (our_side + normalise_product tools, evidence vs rendered thread)",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 12,
+    "concurrency": 3,
+    "futures": {
+      "data": "data/test_set.jsonl",
+      "limit": 60
+    },
+    "physical": {
+      "data": "data/physical_test.jsonl",
+      "limit": 40
+    },
+    "book": {
+      "n": 30
+    },
+    "thinking_budget": 512,
+    "timeout": 90
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47936258475"
+}

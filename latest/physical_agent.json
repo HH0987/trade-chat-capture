@@ -1,14 +1,14 @@
 {
   "n_threads": 12,
-  "n_agreed": 10,
+  "n_agreed": 9,
   "status_accuracy": 1.0,
   "false_agreements": 0,
   "missed_agreements": 0,
-  "deal_exact_match": 1.0,
+  "deal_exact_match": 0.6667,
   "field_accuracy": {
     "side": 1.0,
     "grade": 1.0,
-    "quantity": 1.0,
+    "quantity": 0.9,
     "quantity_unit": 1.0,
     "tolerance_pct": 1.0,
     "tolerance_option": 1.0,
@@ -17,24 +17,24 @@
     "discharge_port": 1.0,
     "laycan_start": 1.0,
     "laycan_end": 1.0,
-    "price": 1.0,
+    "price": 0.9,
     "payment_days": 1.0,
     "security": 1.0,
     "gtc": 1.0,
-    "law": 1.0,
+    "law": 0.9,
     "counterparty_trader": 1.0,
     "counterparty": 1.0
   },
   "recap_mismatch_precision": 1.0,
   "recap_mismatch_recall": 1.0,
-  "flag_precision": 1.0,
+  "flag_precision": 0.8,
   "flag_recall": 1.0,
-  "evidence_problems": 5,
+  "evidence_problems": 0,
   "routing": {
     "one_source": {
-      "auto_booked": 3,
-      "auto_rate": 0.25,
-      "wrong_among_auto": 0
+      "auto_booked": 6,
+      "auto_rate": 0.5,
+      "wrong_among_auto": 1
     },
     "two_source": {
       "auto_booked": 2,
@@ -43,33 +43,538 @@
     }
   },
   "correct_by_scenario": {
-    "chat_only": "2/2",
-    "clean_recap": "4/4",
-    "off_market": "2/2",
-    "recap_mismatch": "2/2",
+    "chat_only": "1/2",
+    "clean_recap": "2/2",
+    "laycan_moved": "1/2",
+    "not_agreed": "1/1",
+    "recap_mismatch": "2/3",
     "subject_failed": "1/1",
     "subject_open": "1/1"
   },
   "status_confusion": {
-    "agreed->agreed": 10,
-    "not_agreed->not_agreed": 1,
+    "agreed->agreed": 9,
+    "not_agreed->not_agreed": 2,
     "subject->subject": 1
   },
-  "failures": [],
+  "failures": [
+    {
+      "id": "p21-0004",
+      "scenario": "laycan_moved",
+      "wrong": [
+        "quantity"
+      ]
+    },
+    {
+      "id": "p21-0005",
+      "scenario": "chat_only",
+      "wrong": [
+        "price"
+      ]
+    },
+    {
+      "id": "p21-0009",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "law"
+      ]
+    }
+  ],
   "usage": {
     "completed": 12,
-    "failed": 0,
-    "skipped_quota": 0,
-    "model_calls": 46,
-    "input_tokens": 203792,
-    "output_tokens": 17039,
-    "avg_seconds": 45.7,
-    "error_samples": []
+    "failed": 28,
+    "skipped_quota": 26,
+    "model_calls": 41,
+    "input_tokens": 176539,
+    "output_tokens": 15149,
+    "avg_seconds": 52.74,
+    "error_samples": [
+      "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon",
+      "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon",
+      "skipped: daily quota",
+      "skipped: daily quota",
+      "skipped: daily quota"
+    ]
   },
   "items": [
     {
-      "thread_id": "p202-0000",
-      "scenario": "subject_failed",
+      "thread_id": "p21-0000",
+      "scenario": "clean_recap",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY",
+        "grade": "EKOFISK",
+        "quantity": 300000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Teesside",
+        "discharge_port": null,
+        "laycan_start": "2027-02-12",
+        "laycan_end": "2027-02-13",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": null,
+            "end": null,
+            "month": "FEB27"
+          },
+          "differential": 0.35,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "New York"
+      },
+      "pred": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY",
+        "grade": "EKOFISK",
+        "quantity": 300000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Teesside",
+        "discharge_port": null,
+        "laycan_start": "2027-02-12",
+        "laycan_end": "2027-02-13",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": null,
+            "end": null,
+            "month": "FEB27"
+          },
+          "differential": 0.35,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "New York"
+      },
+      "evidence": [
+        {
+          "field": "side",
+          "quote": "can bid +20c"
+        },
+        {
+          "field": "counterparty",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "counterparty_trader",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "grade",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "quantity",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "quantity_unit",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "tolerance_pct",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "tolerance_option",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "incoterm",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "load_port",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "laycan_start",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "laycan_end",
+          "quote": "offering 300,000 bbl Ekofisk FOB Teesside 12-13 Feb laycan, +/- 2% in buyer's option"
+        },
+        {
+          "field": "price",
+          "quote": "+0.35 best"
+        },
+        {
+          "field": "payment_days",
+          "quote": "done at +35c. terms: BL+30, LC, Shell 2020 GTCs, NY law"
+        },
+        {
+          "field": "security",
+          "quote": "done at +35c. terms: BL+30, LC, Shell 2020 GTCs, NY law"
+        },
+        {
+          "field": "gtc",
+          "quote": "done at +35c. terms: BL+30, LC, Shell 2020 GTCs, NY law"
+        },
+        {
+          "field": "law",
+          "quote": "done at +35c. terms: BL+30, LC, Shell 2020 GTCs, NY law"
+        },
+        {
+          "field": "status",
+          "quote": "confirmed, recap to follow"
+        }
+      ],
+      "flags": [],
+      "tool_calls": [
+        "lookup_counterparty",
+        "parse_quantity",
+        "parse_dates",
+        "parse_pricing_window",
+        "parse_differential",
+        "check_deal",
+        "PhysicalExtraction"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0001",
+      "scenario": "subject_open",
+      "truth": {
+        "status": "subject",
+        "side": "sell",
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD",
+        "grade": "JOHAN_SVERDRUP",
+        "quantity": 300000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Mongstad",
+        "discharge_port": null,
+        "laycan_start": "2027-01-17",
+        "laycan_end": "2027-01-19",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": false,
+            "quotes_after": 5,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": -1.35,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 5,
+        "security": "LC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "New York"
+      },
+      "pred": {
+        "status": "subject",
+        "side": "sell",
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD",
+        "grade": "JOHAN_SVERDRUP",
+        "quantity": 300000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Mongstad",
+        "discharge_port": null,
+        "laycan_start": "2027-01-17",
+        "laycan_end": "2027-01-19",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": false,
+            "quotes_after": 5,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": -1.35,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 5,
+        "security": "LC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "New York"
+      },
+      "evidence": [
+        {
+          "field": "side",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "quantity",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "quantity_unit",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "grade",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "incoterm",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "load_port",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "laycan_start",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "laycan_end",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "tolerance_pct",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "tolerance_option",
+          "quote": "offering 300 kb Johan Sverdrup FOB Mongstad 17-19 Jan laycan, 2% more or less at buyer's option"
+        },
+        {
+          "field": "price",
+          "quote": "Dated Brent -1.15, 5 quotes after BL"
+        },
+        {
+          "field": "counterparty_trader",
+          "quote": "done subject to credit approval at -1.35. terms: 5d post BL, LC, Shell 2020 GTCs, NY law"
+        },
+        {
+          "field": "status",
+          "quote": "done subject to credit approval at -1.35. terms: 5d post BL, LC, Shell 2020 GTCs, NY law"
+        },
+        {
+          "field": "payment_days",
+          "quote": "done subject to credit approval at -1.35. terms: 5d post BL, LC, Shell 2020 GTCs, NY law"
+        },
+        {
+          "field": "security",
+          "quote": "done subject to credit approval at -1.35. terms: 5d post BL, LC, Shell 2020 GTCs, NY law"
+        },
+        {
+          "field": "gtc",
+          "quote": "done subject to credit approval at -1.35. terms: 5d post BL, LC, Shell 2020 GTCs, NY law"
+        },
+        {
+          "field": "law",
+          "quote": "done subject to credit approval at -1.35. terms: 5d post BL, LC, Shell 2020 GTCs, NY law"
+        }
+      ],
+      "flags": [
+        "SUBJECT_OPEN"
+      ],
+      "tool_calls": [
+        "lookup_counterparty",
+        "parse_quantity",
+        "parse_dates",
+        "parse_differential",
+        "parse_pricing_window",
+        "check_deal",
+        "check_deal",
+        "PhysicalExtraction"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0002",
+      "scenario": "laycan_moved",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN",
+        "grade": "JOHAN_SVERDRUP",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "buyer",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Fawley",
+        "laycan_start": "2027-01-10",
+        "laycan_end": "2027-01-12",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": null,
+            "end": null,
+            "month": "JAN27"
+          },
+          "differential": -0.95,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 5,
+        "security": "LC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "English"
+      },
+      "pred": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN",
+        "grade": "JOHAN_SVERDRUP",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "buyer",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Fawley",
+        "laycan_start": "2027-01-10",
+        "laycan_end": "2027-01-12",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": null,
+            "end": null,
+            "month": "JAN27"
+          },
+          "differential": -0.95,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 5,
+        "security": "LC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "English"
+      },
+      "evidence": [
+        {
+          "field": "side",
+          "quote": "offering 600,000 bbl Johan Sverdrup CIF Fawley Jan 8-10 laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "counterparty",
+          "quote": "a.lindqvist"
+        },
+        {
+          "field": "quantity",
+          "quote": "offering 600,000 bbl Johan Sverdrup CIF Fawley Jan 8-10 laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "quantity_unit",
+          "quote": "offering 600,000 bbl Johan Sverdrup CIF Fawley Jan 8-10 laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "grade",
+          "quote": "offering 600,000 bbl Johan Sverdrup CIF Fawley Jan 8-10 laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "incoterm",
+          "quote": "offering 600,000 bbl Johan Sverdrup CIF Fawley Jan 8-10 laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "discharge_port",
+          "quote": "offering 600,000 bbl Johan Sverdrup CIF Fawley Jan 8-10 laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "laycan_start",
+          "quote": "one change - can we move laycan to Jan 10-12? terminal slot moved"
+        },
+        {
+          "field": "laycan_end",
+          "quote": "one change - can we move laycan to Jan 10-12? terminal slot moved"
+        },
+        {
+          "field": "tolerance_pct",
+          "quote": "offering 600,000 bbl Johan Sverdrup CIF Fawley Jan 8-10 laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "tolerance_option",
+          "quote": "offering 600,000 bbl Johan Sverdrup CIF Fawley Jan 8-10 laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "price",
+          "quote": "done at -0.95. terms: BL+5, LC, Northgate 2022 GTCs, English law"
+        },
+        {
+          "field": "payment_days",
+          "quote": "done at -0.95. terms: BL+5, LC, Northgate 2022 GTCs, English law"
+        },
+        {
+          "field": "security",
+          "quote": "done at -0.95. terms: BL+5, LC, Northgate 2022 GTCs, English law"
+        },
+        {
+          "field": "gtc",
+          "quote": "done at -0.95. terms: BL+5, LC, Northgate 2022 GTCs, English law"
+        },
+        {
+          "field": "law",
+          "quote": "done at -0.95. terms: BL+5, LC, Northgate 2022 GTCs, English law"
+        }
+      ],
+      "flags": [
+        "RECAP_MISMATCH"
+      ],
+      "tool_calls": [
+        "lookup_counterparty",
+        "parse_quantity",
+        "parse_dates",
+        "parse_pricing_window",
+        "parse_differential",
+        "list_grades",
+        "list_benchmarks",
+        "check_deal",
+        "check_deal",
+        "PhysicalExtraction"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0003",
+      "scenario": "not_agreed",
       "truth": {
         "status": "not_agreed",
         "side": null,
@@ -122,311 +627,138 @@
       "trace": null
     },
     {
-      "thread_id": "p202-0001",
-      "scenario": "clean_recap",
+      "thread_id": "p21-0004",
+      "scenario": "laycan_moved",
       "truth": {
         "status": "agreed",
         "side": "sell",
-        "counterparty_trader": "jmercer_ngt",
-        "counterparty": "NGET",
-        "grade": "WTI_MIDLAND",
-        "quantity": 350000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 5.0,
-        "tolerance_option": "buyer",
-        "incoterm": "DES",
-        "load_port": null,
-        "discharge_port": "Fawley",
-        "laycan_start": "2027-01-03",
-        "laycan_end": "2027-01-05",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": true,
-            "quotes_after": 4,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": 1.3,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 15,
-        "security": "LC",
-        "gtc": "BP 2015 GTCs",
-        "law": "New York"
-      },
-      "pred": {
-        "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "jmercer_ngt",
-        "counterparty": "NGET",
-        "grade": "WTI_MIDLAND",
-        "quantity": 350000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 5.0,
-        "tolerance_option": "buyer",
-        "incoterm": "DES",
-        "load_port": null,
-        "discharge_port": "Fawley",
-        "laycan_start": "2027-01-03",
-        "laycan_end": "2027-01-05",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": true,
-            "quotes_after": 4,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": 1.3,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 15,
-        "security": "LC",
-        "gtc": "BP 2015 GTCs",
-        "law": "New York"
-      },
-      "evidence": [
-        {
-          "field": "side",
-          "quote": "offering 350 kb WTI Midland DES Fawley 3-5 Jan laycan"
-        },
-        {
-          "field": "grade",
-          "quote": "offering 350 kb WTI Midland DES Fawley 3-5 Jan laycan"
-        },
-        {
-          "field": "incoterm",
-          "quote": "offering 350 kb WTI Midland DES Fawley 3-5 Jan laycan"
-        },
-        {
-          "field": "discharge_port",
-          "quote": "offering 350 kb WTI Midland DES Fawley 3-5 Jan laycan"
-        },
-        {
-          "field": "laycan_start",
-          "quote": "offering 350 kb WTI Midland DES Fawley 3-5 Jan laycan"
-        },
-        {
-          "field": "laycan_end",
-          "quote": "offering 350 kb WTI Midland DES Fawley 3-5 Jan laycan"
-        },
-        {
-          "field": "quantity",
-          "quote": "offering 350 kb WTI Midland DES Fawley 3-5 Jan laycan"
-        },
-        {
-          "field": "quantity_unit",
-          "quote": "offering 350 kb WTI Midland DES Fawley 3-5 Jan laycan"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "+/- 5% in buyer's option"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "+/- 5% in buyer's option"
-        },
-        {
-          "field": "price",
-          "quote": "Dated Brent +1.50, 0-1-4 BL"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "done at +1.30. terms: 15d post BL, LC, BP 2015 GTCs, NY law"
-        },
-        {
-          "field": "counterparty",
-          "quote": "done at +1.30. terms: 15d post BL, LC, BP 2015 GTCs, NY law"
-        },
-        {
-          "field": "payment_days",
-          "quote": "15d post BL"
-        },
-        {
-          "field": "security",
-          "quote": "LC"
-        },
-        {
-          "field": "gtc",
-          "quote": "BP 2015 GTCs"
-        },
-        {
-          "field": "law",
-          "quote": "NY law"
-        }
-      ],
-      "flags": [],
-      "tool_calls": [
-        "lookup_counterparty",
-        "parse_quantity",
-        "parse_dates",
-        "parse_pricing_window",
-        "parse_differential",
-        "list_grades",
-        "check_deal",
-        "check_deal",
-        "PhysicalExtraction"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "thread_id": "p202-0002",
-      "scenario": "recap_mismatch",
-      "truth": {
-        "status": "agreed",
-        "side": "buy",
-        "counterparty_trader": "brokerdesk_77",
+        "counterparty_trader": "k.walsh_new",
         "counterparty": null,
-        "grade": "WTI_MIDLAND",
-        "quantity": 350000.0,
+        "grade": "FORTIES",
+        "quantity": 600000.0,
         "quantity_unit": "bbl",
         "tolerance_pct": 2.0,
         "tolerance_option": "buyer",
-        "incoterm": "DES",
-        "load_port": null,
-        "discharge_port": "Fawley",
-        "laycan_start": "2027-01-24",
-        "laycan_end": "2027-01-26",
+        "incoterm": "FOB",
+        "load_port": "Hound Point",
+        "discharge_port": null,
+        "laycan_start": "2027-02-08",
+        "laycan_end": "2027-02-09",
         "price": {
           "benchmark": "DATED_BRENT",
           "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": false,
-            "quotes_after": 5,
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
             "start": null,
             "end": null,
-            "month": null
+            "month": "FEB27"
           },
-          "differential": 1.6,
+          "differential": 0.6,
           "currency": "USD",
           "per": "bbl"
         },
-        "payment_days": 30,
-        "security": "LC",
+        "payment_days": 5,
+        "security": "OPEN",
         "gtc": "Fulham 2024 GTCs",
         "law": "English"
       },
       "pred": {
         "status": "agreed",
-        "side": "buy",
-        "counterparty_trader": "brokerdesk_77",
+        "side": "sell",
+        "counterparty_trader": "k.walsh_new",
         "counterparty": null,
-        "grade": "WTI_MIDLAND",
-        "quantity": 350000.0,
+        "grade": "FORTIES",
+        "quantity": 600.0,
         "quantity_unit": "bbl",
         "tolerance_pct": 2.0,
         "tolerance_option": "buyer",
-        "incoterm": "DES",
-        "load_port": null,
-        "discharge_port": "Fawley",
-        "laycan_start": "2027-01-24",
-        "laycan_end": "2027-01-26",
+        "incoterm": "FOB",
+        "load_port": "Hound Point",
+        "discharge_port": null,
+        "laycan_start": "2027-02-08",
+        "laycan_end": "2027-02-09",
         "price": {
           "benchmark": "DATED_BRENT",
           "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": false,
-            "quotes_after": 5,
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
             "start": null,
             "end": null,
-            "month": null
+            "month": "FEB27"
           },
-          "differential": 1.6,
+          "differential": 0.6,
           "currency": "USD",
           "per": "bbl"
         },
-        "payment_days": 30,
-        "security": "LC",
+        "payment_days": 5,
+        "security": "OPEN",
         "gtc": "Fulham 2024 GTCs",
         "law": "English"
       },
       "evidence": [
         {
           "field": "side",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
-        },
-        {
-          "field": "counterparty",
-          "quote": "Seller: Brightwater Oil DMCC"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
-        },
-        {
-          "field": "grade",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
+          "quote": "offering 600,000 bbl Forties FOB Hound Point 3/4 February laycan, +/- 2% in buyer's option"
         },
         {
           "field": "quantity",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
+          "quote": "offering 600,000 bbl Forties FOB Hound Point 3/4 February laycan, +/- 2% in buyer's option"
         },
         {
-          "field": "quantity_unit",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
+          "field": "grade",
+          "quote": "offering 600,000 bbl Forties FOB Hound Point 3/4 February laycan, +/- 2% in buyer's option"
         },
         {
           "field": "incoterm",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
+          "quote": "offering 600,000 bbl Forties FOB Hound Point 3/4 February laycan, +/- 2% in buyer's option"
         },
         {
-          "field": "discharge_port",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
+          "field": "load_port",
+          "quote": "offering 600,000 bbl Forties FOB Hound Point 3/4 February laycan, +/- 2% in buyer's option"
         },
         {
-          "field": "laycan_start",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
+          "field": "tolerance_pct",
+          "quote": "offering 600,000 bbl Forties FOB Hound Point 3/4 February laycan, +/- 2% in buyer's option"
         },
         {
-          "field": "laycan_end",
-          "quote": "offering 350,000 bbl WTI Midland DES Fawley 24/26 January laycan, 2% more or less at buyer's option"
+          "field": "tolerance_option",
+          "quote": "offering 600,000 bbl Forties FOB Hound Point 3/4 February laycan, +/- 2% in buyer's option"
         },
         {
           "field": "price",
-          "quote": "done at +1.60. terms: BL+30, documentary LC, Fulham 2024 GTCs, English law"
+          "quote": "Dated +0.70, Feb avg"
         },
         {
           "field": "payment_days",
-          "quote": "done at +1.60. terms: BL+30, documentary LC, Fulham 2024 GTCs, English law"
+          "quote": "done at +0.60. terms: BL+5, open credit, Fulham 2024 GTCs, English law"
         },
         {
           "field": "security",
-          "quote": "done at +1.60. terms: BL+30, documentary LC, Fulham 2024 GTCs, English law"
+          "quote": "done at +0.60. terms: BL+5, open credit, Fulham 2024 GTCs, English law"
         },
         {
           "field": "gtc",
-          "quote": "done at +1.60. terms: BL+30, documentary LC, Fulham 2024 GTCs, English law"
+          "quote": "done at +0.60. terms: BL+5, open credit, Fulham 2024 GTCs, English law"
         },
         {
           "field": "law",
-          "quote": "done at +1.60. terms: BL+30, documentary LC, Fulham 2024 GTCs, English law"
+          "quote": "done at +0.60. terms: BL+5, open credit, Fulham 2024 GTCs, English law"
         },
         {
-          "field": "status",
-          "quote": "done at +1.60. terms: BL+30, documentary LC, Fulham 2024 GTCs, English law"
+          "field": "laycan_start",
+          "quote": "one change - can we move laycan to 8/9 February? terminal slot moved"
+        },
+        {
+          "field": "laycan_end",
+          "quote": "one change - can we move laycan to 8/9 February? terminal slot moved"
         }
       ],
       "flags": [
+        "QUANTITY_SIZE",
         "RECAP_MISMATCH",
         "UNKNOWN_COUNTERPARTY"
       ],
@@ -434,332 +766,10 @@
         "lookup_counterparty",
         "parse_quantity",
         "parse_dates",
-        "parse_differential",
         "parse_pricing_window",
-        "list_grades",
-        "check_deal",
-        "PhysicalExtraction"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "thread_id": "p202-0003",
-      "scenario": "off_market",
-      "truth": {
-        "status": "agreed",
-        "side": "buy",
-        "counterparty_trader": "pdumont_cc",
-        "counterparty": "CALD",
-        "grade": "JOHAN_SVERDRUP",
-        "quantity": 600000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 2.0,
-        "tolerance_option": "buyer",
-        "incoterm": "FOB",
-        "load_port": "Mongstad",
-        "discharge_port": null,
-        "laycan_start": "2027-02-05",
-        "laycan_end": "2027-02-07",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 2,
-            "include_bl": true,
-            "quotes_after": 2,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": -4.2,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 30,
-        "security": "SBLC",
-        "gtc": "Northgate 2022 GTCs",
-        "law": "English"
-      },
-      "pred": {
-        "status": "agreed",
-        "side": "buy",
-        "counterparty_trader": "pdumont_cc",
-        "counterparty": "CALD",
-        "grade": "JOHAN_SVERDRUP",
-        "quantity": 600000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 2.0,
-        "tolerance_option": "buyer",
-        "incoterm": "FOB",
-        "load_port": "Mongstad",
-        "discharge_port": null,
-        "laycan_start": "2027-02-05",
-        "laycan_end": "2027-02-07",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 2,
-            "include_bl": true,
-            "quotes_after": 2,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": -4.2,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 30,
-        "security": "SBLC",
-        "gtc": "Northgate 2022 GTCs",
-        "law": "English"
-      },
-      "evidence": [
-        {
-          "field": "side",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "grade",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "load_port",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "incoterm",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "laycan_start",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "laycan_end",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "quantity",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "quantity_unit",
-          "quote": "offering 600kb Johan Sverdrup FOB Mongstad 5-7 Feb laycan, +/-2% buyers opt"
-        },
-        {
-          "field": "price",
-          "quote": "meet at -4.20?"
-        },
-        {
-          "field": "payment_days",
-          "quote": "terms: 30 days after BL, SBLC, Northgate 2022 GTCs, English law"
-        },
-        {
-          "field": "security",
-          "quote": "terms: 30 days after BL, SBLC, Northgate 2022 GTCs, English law"
-        },
-        {
-          "field": "gtc",
-          "quote": "terms: 30 days after BL, SBLC, Northgate 2022 GTCs, English law"
-        },
-        {
-          "field": "law",
-          "quote": "terms: 30 days after BL, SBLC, Northgate 2022 GTCs, English law"
-        }
-      ],
-      "flags": [
-        "OFF_MARKET_DIFF"
-      ],
-      "tool_calls": [
-        "lookup_counterparty",
-        "parse_quantity",
-        "parse_dates",
         "parse_differential",
-        "parse_pricing_window",
-        "list_grades",
-        "check_deal",
-        "check_deal",
-        "PhysicalExtraction"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "thread_id": "p202-0004",
-      "scenario": "clean_recap",
-      "truth": {
-        "status": "agreed",
-        "side": "buy",
-        "counterparty_trader": "trader_x9",
-        "counterparty": null,
-        "grade": "EKOFISK",
-        "quantity": 600000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 10.0,
-        "tolerance_option": "buyer",
-        "incoterm": "FOB",
-        "load_port": "Teesside",
-        "discharge_port": null,
-        "laycan_start": "2026-12-28",
-        "laycan_end": "2026-12-30",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": false,
-            "quotes_after": 5,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": 0.75,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "OPEN",
-        "gtc": "Northgate 2022 GTCs",
-        "law": "English"
-      },
-      "pred": {
-        "status": "agreed",
-        "side": "buy",
-        "counterparty_trader": "trader_x9",
-        "counterparty": null,
-        "grade": "EKOFISK",
-        "quantity": 600000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 10.0,
-        "tolerance_option": "buyer",
-        "incoterm": "FOB",
-        "load_port": "Teesside",
-        "discharge_port": null,
-        "laycan_start": "2026-12-28",
-        "laycan_end": "2026-12-30",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": false,
-            "quotes_after": 5,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": 0.75,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "OPEN",
-        "gtc": "Northgate 2022 GTCs",
-        "law": "English"
-      },
-      "evidence": [
-        {
-          "field": "counterparty",
-          "quote": "Seller: Brightwater Oil DMCC"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "trader_x9"
-        },
-        {
-          "field": "side",
-          "quote": "e.hart: done at +0.75. terms: BL+5, open credit, Northgate 2022 GTCs, English law"
-        },
-        {
-          "field": "grade",
-          "quote": "have a Ekofisk cargo to place: 600kb +/-10% buyers opt, FOB Teesside, laycan 28/30 December"
-        },
-        {
-          "field": "quantity",
-          "quote": "have a Ekofisk cargo to place: 600kb +/-10% buyers opt, FOB Teesside, laycan 28/30 December"
-        },
-        {
-          "field": "quantity_unit",
-          "quote": "have a Ekofisk cargo to place: 600kb +/-10% buyers opt, FOB Teesside, laycan 28/30 December"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "have a Ekofisk cargo to place: 600kb +/-10% buyers opt, FOB Teesside, laycan 28/30 December"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "have a Ekofisk cargo to place: 600kb +/-10% buyers opt, FOB Teesside, laycan 28/30 December"
-        },
-        {
-          "field": "incoterm",
-          "quote": "have a Ekofisk cargo to place: 600kb +/-10% buyers opt, FOB Teesside, laycan 28/30 December"
-        },
-        {
-          "field": "load_port",
-          "quote": "have a Ekofisk cargo to place: 600kb +/-10% buyers opt, FOB Teesside, laycan 28/30 December"
-        },
-        {
-          "field": "laycan_start",
-          "quote": "have a Ekofisk cargo to place: 600kb +/-10% buyers opt, FOB Teesside, laycan 28/30 December"
-        },
-        {
-          "field": "laycan_end",
-          "quote": "have a Ekofisk cargo to place: 600kb +/-10% buyers opt, FOB Teesside, laycan 28/30 December"
-        },
-        {
-          "field": "price",
-          "quote": "e.hart: done at +0.75. terms: BL+5, open credit, Northgate 2022 GTCs, English law"
-        },
-        {
-          "field": "payment_days",
-          "quote": "e.hart: done at +0.75. terms: BL+5, open credit, Northgate 2022 GTCs, English law"
-        },
-        {
-          "field": "security",
-          "quote": "e.hart: done at +0.75. terms: BL+5, open credit, Northgate 2022 GTCs, English law"
-        },
-        {
-          "field": "gtc",
-          "quote": "e.hart: done at +0.75. terms: BL+5, open credit, Northgate 2022 GTCs, English law"
-        },
-        {
-          "field": "law",
-          "quote": "e.hart: done at +0.75. terms: BL+5, open credit, Northgate 2022 GTCs, English law"
-        },
-        {
-          "field": "status",
-          "quote": "trader_x9: confirmed, recap to follow"
-        }
-      ],
-      "flags": [
-        "EVIDENCE_MISSING",
-        "EVIDENCE_NOT_FOUND",
-        "UNKNOWN_COUNTERPARTY"
-      ],
-      "tool_calls": [
-        "lookup_counterparty",
-        "parse_quantity",
-        "parse_dates",
         "list_grades",
         "list_benchmarks",
-        "parse_pricing_window",
-        "parse_differential",
-        "check_deal",
         "check_deal",
         "PhysicalExtraction"
       ],
@@ -767,992 +777,25 @@
       "trace": null
     },
     {
-      "thread_id": "p202-0005",
+      "thread_id": "p21-0005",
       "scenario": "chat_only",
       "truth": {
         "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "pdumont_cc",
-        "counterparty": "CALD",
-        "grade": "JOHAN_SVERDRUP",
-        "quantity": 900000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 5.0,
-        "tolerance_option": "buyer",
-        "incoterm": "CIF",
-        "load_port": null,
-        "discharge_port": "Gdansk",
-        "laycan_start": "2027-01-14",
-        "laycan_end": "2027-01-16",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "fixed_range",
-            "quotes_before": null,
-            "include_bl": null,
-            "quotes_after": null,
-            "start": "2027-01-09",
-            "end": "2027-01-18",
-            "month": null
-          },
-          "differential": -1.15,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 30,
-        "security": "LC",
-        "gtc": "Shell 2020 GTCs",
-        "law": "New York"
-      },
-      "pred": {
-        "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "pdumont_cc",
-        "counterparty": "CALD",
-        "grade": "JOHAN_SVERDRUP",
-        "quantity": 900000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 5.0,
-        "tolerance_option": "buyer",
-        "incoterm": "CIF",
-        "load_port": null,
-        "discharge_port": "Gdansk",
-        "laycan_start": "2027-01-14",
-        "laycan_end": "2027-01-16",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "fixed_range",
-            "quotes_before": null,
-            "include_bl": null,
-            "quotes_after": null,
-            "start": "2027-01-09",
-            "end": "2027-01-18",
-            "month": null
-          },
-          "differential": -1.15,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 30,
-        "security": "LC",
-        "gtc": "Shell 2020 GTCs",
-        "law": "New York"
-      },
-      "evidence": [
-        {
-          "field": "side",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "quantity",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "quantity_unit",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "grade",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "incoterm",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "discharge_port",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "laycan_start",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "laycan_end",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "offering 900,000 bbl Johan Sverdrup CIF Gdansk 14/16 January laycan, +/- 5% in buyer's option"
-        },
-        {
-          "field": "price",
-          "quote": "Dated Brent -1.05, priced Jan 9-18 fixed dates"
-        },
-        {
-          "field": "price",
-          "quote": "done at -1.15. terms: BL+30, documentary LC, Shell 2020 GTCs, New York law"
-        },
-        {
-          "field": "payment_days",
-          "quote": "done at -1.15. terms: BL+30, documentary LC, Shell 2020 GTCs, New York law"
-        },
-        {
-          "field": "security",
-          "quote": "done at -1.15. terms: BL+30, documentary LC, Shell 2020 GTCs, New York law"
-        },
-        {
-          "field": "gtc",
-          "quote": "done at -1.15. terms: BL+30, documentary LC, Shell 2020 GTCs, New York law"
-        },
-        {
-          "field": "law",
-          "quote": "done at -1.15. terms: BL+30, documentary LC, Shell 2020 GTCs, New York law"
-        },
-        {
-          "field": "counterparty",
-          "quote": "pdumont_cc"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "pdumont_cc"
-        },
-        {
-          "field": "status",
-          "quote": "confirmed"
-        }
-      ],
-      "flags": [
-        "EVIDENCE_MISSING",
-        "EVIDENCE_NOT_FOUND"
-      ],
-      "tool_calls": [
-        "lookup_counterparty",
-        "parse_quantity",
-        "parse_dates",
-        "parse_pricing_window",
-        "parse_differential",
-        "list_grades",
-        "list_benchmarks",
-        "check_deal",
-        "check_deal",
-        "PhysicalExtraction"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "thread_id": "p202-0006",
-      "scenario": "clean_recap",
-      "truth": {
-        "status": "agreed",
         "side": "buy",
-        "counterparty_trader": "s.okafor",
-        "counterparty": "NGET",
-        "grade": "EKOFISK",
-        "quantity": 600000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 2.0,
-        "tolerance_option": "seller",
-        "incoterm": "FOB",
-        "load_port": "Teesside",
-        "discharge_port": null,
-        "laycan_start": "2027-01-27",
-        "laycan_end": "2027-01-28",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": true,
-            "quotes_after": 4,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": 1.35,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "LC",
-        "gtc": "BP 2015 GTCs",
-        "law": "English"
-      },
-      "pred": {
-        "status": "agreed",
-        "side": "buy",
-        "counterparty_trader": "s.okafor",
-        "counterparty": "NGET",
-        "grade": "EKOFISK",
-        "quantity": 600000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 2.0,
-        "tolerance_option": "seller",
-        "incoterm": "FOB",
-        "load_port": "Teesside",
-        "discharge_port": null,
-        "laycan_start": "2027-01-27",
-        "laycan_end": "2027-01-28",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": true,
-            "quotes_after": 4,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": 1.35,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "LC",
-        "gtc": "BP 2015 GTCs",
-        "law": "English"
-      },
-      "evidence": [
-        {
-          "field": "counterparty",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "grade",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "incoterm",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "load_port",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "laycan_start",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "laycan_end",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "price",
-          "quote": "Dated +1.55, 5 quotes 0-1-4 around BL"
-        },
-        {
-          "field": "quantity",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "quantity_unit",
-          "quote": "offering 600kb Ekofisk FOB Teesside 27-28 Jan laycan, 2% more or less at seller's option"
-        },
-        {
-          "field": "side",
-          "quote": "can bid +1.20"
-        },
-        {
-          "field": "status",
-          "quote": "confirmed, recap to follow"
-        },
-        {
-          "field": "payment_days",
-          "quote": "done at +1.35. terms: BL+5, documentary LC, BP 2015 GTCs, English law"
-        },
-        {
-          "field": "security",
-          "quote": "done at +1.35. terms: BL+5, documentary LC, BP 2015 GTCs, English law"
-        },
-        {
-          "field": "gtc",
-          "quote": "done at +1.35. terms: BL+5, documentary LC, BP 2015 GTCs, English law"
-        },
-        {
-          "field": "law",
-          "quote": "done at +1.35. terms: BL+5, documentary LC, BP 2015 GTCs, English law"
-        }
-      ],
-      "flags": [],
-      "tool_calls": [
-        "lookup_counterparty",
-        "parse_quantity",
-        "parse_dates",
-        "parse_differential",
-        "parse_pricing_window",
-        "list_grades",
-        "check_deal",
-        "check_deal",
-        "PhysicalExtraction"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "thread_id": "p202-0007",
-      "scenario": "subject_open",
-      "truth": {
-        "status": "subject",
-        "side": "sell",
-        "counterparty_trader": "tvdberg_fern",
-        "counterparty": "FERN",
-        "grade": "FORTIES",
-        "quantity": 300000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 5.0,
-        "tolerance_option": "seller",
-        "incoterm": "CIF",
-        "load_port": null,
-        "discharge_port": "Milford Haven",
-        "laycan_start": "2027-02-05",
-        "laycan_end": "2027-02-06",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "fixed_range",
-            "quotes_before": null,
-            "include_bl": null,
-            "quotes_after": null,
-            "start": "2027-02-02",
-            "end": "2027-02-12",
-            "month": null
-          },
-          "differential": -0.1,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "SBLC",
-        "gtc": "Northgate 2022 GTCs",
-        "law": "New York"
-      },
-      "pred": {
-        "status": "subject",
-        "side": "sell",
-        "counterparty_trader": "tvdberg_fern",
-        "counterparty": "FERN",
-        "grade": "FORTIES",
-        "quantity": 300000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 5.0,
-        "tolerance_option": "seller",
-        "incoterm": "CIF",
-        "load_port": null,
-        "discharge_port": "Milford Haven",
-        "laycan_start": "2027-02-05",
-        "laycan_end": "2027-02-06",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "fixed_range",
-            "quotes_before": null,
-            "include_bl": null,
-            "quotes_after": null,
-            "start": "2027-02-02",
-            "end": "2027-02-12",
-            "month": null
-          },
-          "differential": -0.1,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "SBLC",
-        "gtc": "Northgate 2022 GTCs",
-        "law": "New York"
-      },
-      "evidence": [
-        {
-          "field": "side",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "grade",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "quantity",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "quantity_unit",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "incoterm",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "discharge_port",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "laycan_start",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "laycan_end",
-          "quote": "have a Forties cargo to place: 300kb 5% more or less at seller's option, CIF Milford Haven, laycan Feb 5-6"
-        },
-        {
-          "field": "price",
-          "quote": "Dated +0.05, priced Feb 2-12 fixed dates"
-        },
-        {
-          "field": "counterparty",
-          "quote": "done subject to credit approval at -0.10. terms: 5d post BL, SBLC, Northgate 2022 GTCs, NY law"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "done subject to credit approval at -0.10. terms: 5d post BL, SBLC, Northgate 2022 GTCs, NY law"
-        },
-        {
-          "field": "status",
-          "quote": "done subject to credit approval at -0.10. terms: 5d post BL, SBLC, Northgate 2022 GTCs, NY law"
-        },
-        {
-          "field": "payment_days",
-          "quote": "done subject to credit approval at -0.10. terms: 5d post BL, SBLC, Northgate 2022 GTCs, NY law"
-        },
-        {
-          "field": "security",
-          "quote": "done subject to credit approval at -0.10. terms: 5d post BL, SBLC, Northgate 2022 GTCs, NY law"
-        },
-        {
-          "field": "gtc",
-          "quote": "done subject to credit approval at -0.10. terms: 5d post BL, SBLC, Northgate 2022 GTCs, NY law"
-        },
-        {
-          "field": "law",
-          "quote": "done subject to credit approval at -0.10. terms: 5d post BL, SBLC, Northgate 2022 GTCs, NY law"
-        }
-      ],
-      "flags": [
-        "SUBJECT_OPEN"
-      ],
-      "tool_calls": [
-        "lookup_counterparty",
-        "parse_quantity",
-        "parse_dates",
-        "parse_differential",
-        "parse_pricing_window",
-        "check_deal",
-        "check_deal",
-        "PhysicalExtraction"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "thread_id": "p202-0008",
-      "scenario": "off_market",
-      "truth": {
-        "status": "agreed",
-        "side": "sell",
         "counterparty_trader": "a.lindqvist",
         "counterparty": "FERN",
-        "grade": "EKOFISK",
-        "quantity": 900000.0,
-        "quantity_unit": "bbl",
+        "grade": "ULSD_10PPM",
+        "quantity": 30000.0,
+        "quantity_unit": "mt",
         "tolerance_pct": 5.0,
         "tolerance_option": "seller",
         "incoterm": "FOB",
-        "load_port": "Teesside",
+        "load_port": "Amsterdam",
         "discharge_port": null,
-        "laycan_start": "2027-02-07",
-        "laycan_end": "2027-02-11",
+        "laycan_start": "2027-01-17",
+        "laycan_end": "2027-01-21",
         "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 2,
-            "include_bl": true,
-            "quotes_after": 2,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": -2.1,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "OPEN",
-        "gtc": "BP 2015 GTCs",
-        "law": "New York"
-      },
-      "pred": {
-        "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "a.lindqvist",
-        "counterparty": "FERN",
-        "grade": "EKOFISK",
-        "quantity": 900000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 5.0,
-        "tolerance_option": "seller",
-        "incoterm": "FOB",
-        "load_port": "Teesside",
-        "discharge_port": null,
-        "laycan_start": "2027-02-07",
-        "laycan_end": "2027-02-11",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 2,
-            "include_bl": true,
-            "quotes_after": 2,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": -2.1,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "OPEN",
-        "gtc": "BP 2015 GTCs",
-        "law": "New York"
-      },
-      "evidence": [
-        {
-          "field": "side",
-          "quote": "have a Ekofisk cargo to place"
-        },
-        {
-          "field": "quantity",
-          "quote": "900,000 bbl"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "+/-5%"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "sellers opt"
-        },
-        {
-          "field": "load_port",
-          "quote": "FOB Teesside"
-        },
-        {
-          "field": "incoterm",
-          "quote": "FOB"
-        },
-        {
-          "field": "laycan_start",
-          "quote": "7/11 February"
-        },
-        {
-          "field": "laycan_end",
-          "quote": "7/11 February"
-        },
-        {
-          "field": "price",
-          "quote": "Dated -1.90, 5 quotes 2-1-2 around BL"
-        },
-        {
-          "field": "payment_days",
-          "quote": "5 days after BL"
-        },
-        {
-          "field": "security",
-          "quote": "open credit"
-        },
-        {
-          "field": "gtc",
-          "quote": "BP 2015 GTCs"
-        },
-        {
-          "field": "law",
-          "quote": "New York law"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "a.lindqvist"
-        },
-        {
-          "field": "counterparty",
-          "quote": "a.lindqvist"
-        }
-      ],
-      "flags": [
-        "EVIDENCE_MISSING",
-        "EVIDENCE_NOT_FOUND",
-        "OFF_MARKET_DIFF"
-      ],
-      "tool_calls": [
-        "lookup_counterparty",
-        "parse_quantity",
-        "parse_dates",
-        "parse_differential",
-        "parse_pricing_window",
-        "list_grades",
-        "list_benchmarks",
-        "check_deal",
-        "check_deal",
-        "PhysicalExtraction"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "thread_id": "p202-0009",
-      "scenario": "chat_only",
-      "truth": {
-        "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "pdumont_cc",
-        "counterparty": "CALD",
-        "grade": "EKOFISK",
-        "quantity": 300000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 10.0,
-        "tolerance_option": "buyer",
-        "incoterm": "FOB",
-        "load_port": "Teesside",
-        "discharge_port": null,
-        "laycan_start": "2027-02-01",
-        "laycan_end": "2027-02-03",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": true,
-            "quotes_after": 4,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": 1.05,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "LC",
-        "gtc": "BP 2015 GTCs",
-        "law": "English"
-      },
-      "pred": {
-        "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "pdumont_cc",
-        "counterparty": "CALD",
-        "grade": "EKOFISK",
-        "quantity": 300000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 10.0,
-        "tolerance_option": "buyer",
-        "incoterm": "FOB",
-        "load_port": "Teesside",
-        "discharge_port": null,
-        "laycan_start": "2027-02-01",
-        "laycan_end": "2027-02-03",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": true,
-            "quotes_after": 4,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": 1.05,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 5,
-        "security": "LC",
-        "gtc": "BP 2015 GTCs",
-        "law": "English"
-      },
-      "evidence": [
-        {
-          "field": "side",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "quantity",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "quantity_unit",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "grade",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "incoterm",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "load_port",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "laycan_start",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "laycan_end",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "offering 300 kb Ekofisk FOB Teesside 1/3 February laycan, 10% more or less at buyer's option"
-        },
-        {
-          "field": "price",
-          "quote": "DTD +1.25, 0-1-4 around BL"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "can bid +0.90"
-        },
-        {
-          "field": "counterparty",
-          "quote": "can bid +0.90"
-        },
-        {
-          "field": "payment_days",
-          "quote": "done at +1.05. terms: BL+5, LC, BP 2015 GTCs, English law"
-        },
-        {
-          "field": "security",
-          "quote": "done at +1.05. terms: BL+5, LC, BP 2015 GTCs, English law"
-        },
-        {
-          "field": "gtc",
-          "quote": "done at +1.05. terms: BL+5, LC, BP 2015 GTCs, English law"
-        },
-        {
-          "field": "law",
-          "quote": "done at +1.05. terms: BL+5, LC, BP 2015 GTCs, English law"
-        }
-      ],
-      "flags": [],
-      "tool_calls": [
-        "parse_quantity",
-        "parse_dates",
-        "parse_pricing_window",
-        "parse_differential",
-        "lookup_counterparty",
-        "list_grades",
-        "check_deal",
-        "check_deal",
-        "PhysicalExtraction"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "thread_id": "p202-0010",
-      "scenario": "recap_mismatch",
-      "truth": {
-        "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "lucia.calder",
-        "counterparty": "CALD",
-        "grade": "JOHAN_SVERDRUP",
-        "quantity": 600000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 5.0,
-        "tolerance_option": "buyer",
-        "incoterm": "DES",
-        "load_port": null,
-        "discharge_port": "Antwerp",
-        "laycan_start": "2027-01-06",
-        "laycan_end": "2027-01-10",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": false,
-            "quotes_after": 5,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": -1.0,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 30,
-        "security": "LC",
-        "gtc": "BP 2015 GTCs",
-        "law": "New York"
-      },
-      "pred": {
-        "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "lucia.calder",
-        "counterparty": "CALD",
-        "grade": "JOHAN_SVERDRUP",
-        "quantity": 600000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 5.0,
-        "tolerance_option": "buyer",
-        "incoterm": "DES",
-        "load_port": null,
-        "discharge_port": "Antwerp",
-        "laycan_start": "2027-01-06",
-        "laycan_end": "2027-01-10",
-        "price": {
-          "benchmark": "DATED_BRENT",
-          "window": {
-            "kind": "bl_window",
-            "quotes_before": 0,
-            "include_bl": false,
-            "quotes_after": 5,
-            "start": null,
-            "end": null,
-            "month": null
-          },
-          "differential": -1.0,
-          "currency": "USD",
-          "per": "bbl"
-        },
-        "payment_days": 30,
-        "security": "LC",
-        "gtc": "BP 2015 GTCs",
-        "law": "New York"
-      },
-      "evidence": [
-        {
-          "field": "side",
-          "quote": "have a Johan Sverdrup cargo to place: 600,000 bbl +/-5% buyers opt, DES Antwerp, laycan 6/10 January"
-        },
-        {
-          "field": "quantity",
-          "quote": "have a Johan Sverdrup cargo to place: 600,000 bbl +/-5% buyers opt, DES Antwerp, laycan 6/10 January"
-        },
-        {
-          "field": "tolerance_pct",
-          "quote": "have a Johan Sverdrup cargo to place: 600,000 bbl +/-5% buyers opt, DES Antwerp, laycan 6/10 January"
-        },
-        {
-          "field": "tolerance_option",
-          "quote": "have a Johan Sverdrup cargo to place: 600,000 bbl +/-5% buyers opt, DES Antwerp, laycan 6/10 January"
-        },
-        {
-          "field": "incoterm",
-          "quote": "have a Johan Sverdrup cargo to place: 600,000 bbl +/-5% buyers opt, DES Antwerp, laycan 6/10 January"
-        },
-        {
-          "field": "discharge_port",
-          "quote": "have a Johan Sverdrup cargo to place: 600,000 bbl +/-5% buyers opt, DES Antwerp, laycan 6/10 January"
-        },
-        {
-          "field": "laycan_start",
-          "quote": "have a Johan Sverdrup cargo to place: 600,000 bbl +/-5% buyers opt, DES Antwerp, laycan 6/10 January"
-        },
-        {
-          "field": "laycan_end",
-          "quote": "have a Johan Sverdrup cargo to place: 600,000 bbl +/-5% buyers opt, DES Antwerp, laycan 6/10 January"
-        },
-        {
-          "field": "price",
-          "quote": "done at -1.00. terms: 30d post BL, documentary LC, BP 2015 GTCs, NY law"
-        },
-        {
-          "field": "payment_days",
-          "quote": "done at -1.00. terms: 30d post BL, documentary LC, BP 2015 GTCs, NY law"
-        },
-        {
-          "field": "security",
-          "quote": "done at -1.00. terms: 30d post BL, documentary LC, BP 2015 GTCs, NY law"
-        },
-        {
-          "field": "gtc",
-          "quote": "done at -1.00. terms: 30d post BL, documentary LC, BP 2015 GTCs, NY law"
-        },
-        {
-          "field": "law",
-          "quote": "done at -1.00. terms: 30d post BL, documentary LC, BP 2015 GTCs, NY law"
-        },
-        {
-          "field": "grade",
-          "quote": "have a Johan Sverdrup cargo to place: 600,000 bbl +/-5% buyers opt, DES Antwerp, laycan 6/10 January"
-        },
-        {
-          "field": "counterparty",
-          "quote": "lucia.calder"
-        },
-        {
-          "field": "counterparty_trader",
-          "quote": "lucia.calder"
-        }
-      ],
-      "flags": [
-        "EVIDENCE_MISSING",
-        "EVIDENCE_NOT_FOUND",
-        "RECAP_MISMATCH"
-      ],
-      "tool_calls": [
-        "lookup_counterparty",
-        "parse_quantity",
-        "parse_dates",
-        "parse_pricing_window",
-        "parse_differential",
-        "list_grades",
-        "list_benchmarks",
-        "check_deal",
-        "check_deal",
-        "PhysicalExtraction"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "thread_id": "p202-0011",
-      "scenario": "clean_recap",
-      "truth": {
-        "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "wei.tan.hal",
-        "counterparty": "HALY",
-        "grade": "WTI_MIDLAND",
-        "quantity": 700000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 2.0,
-        "tolerance_option": "buyer",
-        "incoterm": "CIF",
-        "load_port": null,
-        "discharge_port": "Rotterdam",
-        "laycan_start": "2027-01-01",
-        "laycan_end": "2027-01-02",
-        "price": {
-          "benchmark": "DATED_BRENT",
+          "benchmark": "PLATTS_CIF_NWE_ULSD",
           "window": {
             "kind": "month_average",
             "quotes_before": null,
@@ -1762,32 +805,32 @@
             "end": null,
             "month": "JAN27"
           },
-          "differential": 1.25,
+          "differential": 14.25,
           "currency": "USD",
-          "per": "bbl"
+          "per": "mt"
         },
-        "payment_days": 15,
-        "security": "LC",
-        "gtc": "Fulham 2024 GTCs",
-        "law": "English"
+        "payment_days": 30,
+        "security": "SBLC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
       },
       "pred": {
         "status": "agreed",
-        "side": "sell",
-        "counterparty_trader": "wei.tan.hal",
-        "counterparty": "HALY",
-        "grade": "WTI_MIDLAND",
-        "quantity": 700000.0,
-        "quantity_unit": "bbl",
-        "tolerance_pct": 2.0,
-        "tolerance_option": "buyer",
-        "incoterm": "CIF",
-        "load_port": null,
-        "discharge_port": "Rotterdam",
-        "laycan_start": "2027-01-01",
-        "laycan_end": "2027-01-02",
+        "side": "buy",
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN",
+        "grade": "ULSD_10PPM",
+        "quantity": 30000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "seller",
+        "incoterm": "FOB",
+        "load_port": "Amsterdam",
+        "discharge_port": null,
+        "laycan_start": "2027-01-17",
+        "laycan_end": "2027-01-21",
         "price": {
-          "benchmark": "DATED_BRENT",
+          "benchmark": "CIF_NWE_ULSD",
           "window": {
             "kind": "month_average",
             "quotes_before": null,
@@ -1797,9 +840,167 @@
             "end": null,
             "month": "JAN27"
           },
-          "differential": 1.25,
+          "differential": 14.25,
           "currency": "USD",
-          "per": "bbl"
+          "per": "mt"
+        },
+        "payment_days": 30,
+        "security": "SBLC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "evidence": [
+        {
+          "field": "side",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "grade",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "load_port",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "incoterm",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "laycan_start",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "laycan_end",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "tolerance_pct",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "tolerance_option",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "quantity",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "quantity_unit",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        },
+        {
+          "field": "price",
+          "quote": "Platts CIF NWE ULSD +15.25 $/mt, average of January"
+        },
+        {
+          "field": "price",
+          "quote": "done at +14.25 $/mt. terms: 30d post BL, SBLC, Northgate 2022 GTCs, New York law"
+        },
+        {
+          "field": "payment_days",
+          "quote": "done at +14.25 $/mt. terms: 30d post BL, SBLC, Northgate 2022 GTCs, New York law"
+        },
+        {
+          "field": "security",
+          "quote": "done at +14.25 $/mt. terms: 30d post BL, SBLC, Northgate 2022 GTCs, New York law"
+        },
+        {
+          "field": "gtc",
+          "quote": "done at +14.25 $/mt. terms: 30d post BL, SBLC, Northgate 2022 GTCs, New York law"
+        },
+        {
+          "field": "law",
+          "quote": "done at +14.25 $/mt. terms: 30d post BL, SBLC, Northgate 2022 GTCs, New York law"
+        },
+        {
+          "field": "counterparty_trader",
+          "quote": "offering 30k mt ULSD 10ppm FOB Amsterdam 17-21 Jan laycan, +/-5% sellers opt"
+        }
+      ],
+      "flags": [
+        "BENCHMARK"
+      ],
+      "tool_calls": [
+        "lookup_counterparty",
+        "parse_quantity",
+        "parse_dates",
+        "parse_differential",
+        "parse_pricing_window",
+        "check_deal",
+        "PhysicalExtraction"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0006",
+      "scenario": "clean_recap",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "jmercer_ngt",
+        "counterparty": "NGET",
+        "grade": "FUEL_OIL_1PCT",
+        "quantity": 15000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Rotterdam",
+        "discharge_port": null,
+        "laycan_start": "2027-01-18",
+        "laycan_end": "2027-01-22",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_FO1",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 22.0,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 15,
+        "security": "LC",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "English"
+      },
+      "pred": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "jmercer_ngt",
+        "counterparty": "NGET",
+        "grade": "FUEL_OIL_1PCT",
+        "quantity": 15000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Rotterdam",
+        "discharge_port": null,
+        "laycan_start": "2027-01-18",
+        "laycan_end": "2027-01-22",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_FO1",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 22.0,
+          "currency": "USD",
+          "per": "mt"
         },
         "payment_days": 15,
         "security": "LC",
@@ -1808,48 +1009,60 @@
       },
       "evidence": [
         {
+          "field": "counterparty",
+          "quote": "jmercer_ngt"
+        },
+        {
+          "field": "counterparty_trader",
+          "quote": "jmercer_ngt"
+        },
+        {
           "field": "side",
-          "quote": "have a WTI Midland cargo to place"
+          "quote": "have a Fuel oil 1.0% cargo to place: 15kt +/- 5% in buyer's option, FOB Rotterdam, laycan 18-22 Jan"
         },
         {
           "field": "grade",
-          "quote": "have a WTI Midland cargo to place"
+          "quote": "have a Fuel oil 1.0% cargo to place: 15kt +/- 5% in buyer's option, FOB Rotterdam, laycan 18-22 Jan"
         },
         {
           "field": "quantity",
-          "quote": "700 kb +/-2% buyers opt"
+          "quote": "15kt +/- 5% in buyer's option"
+        },
+        {
+          "field": "quantity_unit",
+          "quote": "15kt +/- 5% in buyer's option"
         },
         {
           "field": "tolerance_pct",
-          "quote": "700 kb +/-2% buyers opt"
+          "quote": "15kt +/- 5% in buyer's option"
         },
         {
           "field": "tolerance_option",
-          "quote": "700 kb +/-2% buyers opt"
+          "quote": "15kt +/- 5% in buyer's option"
         },
         {
           "field": "incoterm",
-          "quote": "CIF Rotterdam"
+          "quote": "FOB Rotterdam"
         },
         {
-          "field": "discharge_port",
-          "quote": "CIF Rotterdam"
+          "field": "load_port",
+          "quote": "FOB Rotterdam"
         },
         {
           "field": "laycan_start",
-          "quote": "laycan 1-2 Jan"
+          "quote": "laycan 18-22 Jan"
         },
         {
           "field": "laycan_end",
-          "quote": "laycan 1-2 Jan"
+          "quote": "laycan 18-22 Jan"
         },
         {
           "field": "price",
-          "quote": "Dated Brent +1.25, average of January"
+          "quote": "+22.00 $/mt"
         },
         {
           "field": "payment_days",
-          "quote": "15 days after BL"
+          "quote": "BL+15"
         },
         {
           "field": "security",
@@ -1864,9 +1077,484 @@
           "quote": "English law"
         }
       ],
+      "flags": [],
+      "tool_calls": [
+        "lookup_counterparty",
+        "list_grades",
+        "list_benchmarks",
+        "parse_quantity",
+        "parse_dates",
+        "parse_differential",
+        "parse_pricing_window",
+        "check_deal",
+        "check_deal",
+        "PhysicalExtraction"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0007",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET",
+        "grade": "ULSD_10PPM",
+        "quantity": 30000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Antwerp",
+        "discharge_port": null,
+        "laycan_start": "2026-12-27",
+        "laycan_end": "2026-12-29",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_ULSD",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": false,
+            "quotes_after": 5,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": -4.75,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "English"
+      },
+      "pred": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET",
+        "grade": "ULSD_10PPM",
+        "quantity": 30000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Antwerp",
+        "discharge_port": null,
+        "laycan_start": "2026-12-27",
+        "laycan_end": "2026-12-29",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_ULSD",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": false,
+            "quotes_after": 5,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": -4.75,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "English"
+      },
+      "evidence": [
+        {
+          "field": "side",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "quantity",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "quantity_unit",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "grade",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "incoterm",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "load_port",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "laycan_start",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "laycan_end",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "tolerance_pct",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "tolerance_option",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "price",
+          "quote": "Platts CIF NWE ULSD -3.75 $/mt, 5 days post BL (BL excluded)"
+        },
+        {
+          "field": "payment_days",
+          "quote": "done at -4.75 $/mt. terms: 30 days after BL, documentary LC, Shell 2020 GTCs, English law"
+        },
+        {
+          "field": "security",
+          "quote": "done at -4.75 $/mt. terms: 30 days after BL, documentary LC, Shell 2020 GTCs, English law"
+        },
+        {
+          "field": "gtc",
+          "quote": "done at -4.75 $/mt. terms: 30 days after BL, documentary LC, Shell 2020 GTCs, English law"
+        },
+        {
+          "field": "law",
+          "quote": "done at -4.75 $/mt. terms: 30 days after BL, documentary LC, Shell 2020 GTCs, English law"
+        },
+        {
+          "field": "counterparty",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "counterparty_trader",
+          "quote": "offering 30k mt ULSD 10ppm FOB Antwerp Dec 27-29 laycan, +/-2% buyers opt"
+        },
+        {
+          "field": "status",
+          "quote": "confirmed"
+        }
+      ],
+      "flags": [],
+      "tool_calls": [
+        "parse_quantity",
+        "parse_dates",
+        "list_grades",
+        "lookup_counterparty",
+        "parse_differential",
+        "parse_pricing_window",
+        "parse_pricing_window",
+        "check_deal",
+        "check_deal",
+        "PhysicalExtraction"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0008",
+      "scenario": "recap_mismatch",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null,
+        "grade": "FUEL_OIL_1PCT",
+        "quantity": 60000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 10.0,
+        "tolerance_option": "buyer",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Wilhelmshaven",
+        "laycan_start": "2027-01-22",
+        "laycan_end": "2027-01-24",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_FO1",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": false,
+            "quotes_after": 5,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 8.25,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 5,
+        "security": "LC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "New York"
+      },
+      "pred": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null,
+        "grade": "FUEL_OIL_1PCT",
+        "quantity": 60000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 10.0,
+        "tolerance_option": "buyer",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Wilhelmshaven",
+        "laycan_start": "2027-01-22",
+        "laycan_end": "2027-01-24",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_FO1",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": false,
+            "quotes_after": 5,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 8.25,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 5,
+        "security": "LC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "New York"
+      },
+      "evidence": [
+        {
+          "field": "counterparty",
+          "quote": "Seller: Brightwater Oil DMCC"
+        },
+        {
+          "field": "counterparty_trader",
+          "quote": "k.walsh_new"
+        },
+        {
+          "field": "grade",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        },
+        {
+          "field": "incoterm",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        },
+        {
+          "field": "discharge_port",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        },
+        {
+          "field": "laycan_start",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        },
+        {
+          "field": "laycan_end",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        },
+        {
+          "field": "quantity",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        },
+        {
+          "field": "quantity_unit",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        },
+        {
+          "field": "tolerance_pct",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        },
+        {
+          "field": "tolerance_option",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        },
+        {
+          "field": "price",
+          "quote": "Platts CIF NWE 1% FO +9.25 $/mt, 5 quotes after BL"
+        },
+        {
+          "field": "payment_days",
+          "quote": "done at +8.25 $/mt. terms: BL+5, LC, Shell 2020 GTCs, New York law"
+        },
+        {
+          "field": "security",
+          "quote": "done at +8.25 $/mt. terms: BL+5, LC, Shell 2020 GTCs, New York law"
+        },
+        {
+          "field": "gtc",
+          "quote": "done at +8.25 $/mt. terms: BL+5, LC, Shell 2020 GTCs, New York law"
+        },
+        {
+          "field": "law",
+          "quote": "done at +8.25 $/mt. terms: BL+5, LC, Shell 2020 GTCs, New York law"
+        },
+        {
+          "field": "side",
+          "quote": "offering 60,000 mt Fuel oil 1.0% DES Wilhelmshaven 22/24 January laycan, +/-10% buyers opt"
+        }
+      ],
       "flags": [
-        "EVIDENCE_MISSING",
-        "EVIDENCE_NOT_FOUND"
+        "RECAP_MISMATCH",
+        "UNKNOWN_COUNTERPARTY"
+      ],
+      "tool_calls": [
+        "lookup_counterparty",
+        "list_grades",
+        "list_benchmarks",
+        "parse_quantity",
+        "parse_dates",
+        "parse_pricing_window",
+        "parse_differential",
+        "check_deal",
+        "check_deal",
+        "PhysicalExtraction"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0009",
+      "scenario": "recap_mismatch",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN",
+        "grade": "EKOFISK",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Teesside",
+        "discharge_port": null,
+        "laycan_start": "2027-01-07",
+        "laycan_end": "2027-01-11",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": true,
+            "quotes_after": 4,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 0.9,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 15,
+        "security": "OPEN",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "pred": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN",
+        "grade": "EKOFISK",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Teesside",
+        "discharge_port": null,
+        "laycan_start": "2027-01-07",
+        "laycan_end": "2027-01-11",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": true,
+            "quotes_after": 4,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 0.9,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 15,
+        "security": "OPEN",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "English"
+      },
+      "evidence": [
+        {
+          "field": "grade",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "load_port",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "incoterm",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "quantity",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "quantity_unit",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "tolerance_pct",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "tolerance_option",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "laycan_start",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "laycan_end",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        },
+        {
+          "field": "price",
+          "quote": "+0.90 best"
+        },
+        {
+          "field": "payment_days",
+          "quote": "done at +0.90. terms: 15 days after BL, open credit, Northgate 2022 GTCs, NY law"
+        },
+        {
+          "field": "security",
+          "quote": "done at +0.90. terms: 15 days after BL, open credit, Northgate 2022 GTCs, NY law"
+        },
+        {
+          "field": "gtc",
+          "quote": "done at +0.90. terms: 15 days after BL, open credit, Northgate 2022 GTCs, NY law"
+        },
+        {
+          "field": "law",
+          "quote": "done at +0.90. terms: 15 days after BL, open credit, Northgate 2022 GTCs, NY law"
+        },
+        {
+          "field": "counterparty",
+          "quote": "offering 600kb Ekofisk FOB Teesside 7-11 Jan laycan, 5% more or less at buyer's option"
+        }
+      ],
+      "flags": [
+        "RECAP_MISMATCH"
       ],
       "tool_calls": [
         "lookup_counterparty",
@@ -1880,6 +1568,1405 @@
         "PhysicalExtraction"
       ],
       "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0010",
+      "scenario": "recap_mismatch",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD",
+        "grade": "FORTIES",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "seller",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Milford Haven",
+        "laycan_start": "2026-12-30",
+        "laycan_end": "2027-01-01",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 0.65,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "pred": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD",
+        "grade": "FORTIES",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "seller",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Milford Haven",
+        "laycan_start": "2026-12-30",
+        "laycan_end": "2027-01-01",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 0.65,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "evidence": [
+        {
+          "field": "side",
+          "quote": "have a Forties cargo to place: 600,000 bbl 2% more or less at seller's option, CIF Milford Haven, laycan 30 Dec - 1 Jan"
+        },
+        {
+          "field": "counterparty_trader",
+          "quote": "have a Forties cargo to place: 600,000 bbl 2% more or less at seller's option, CIF Milford Haven, laycan 30 Dec - 1 Jan"
+        },
+        {
+          "field": "grade",
+          "quote": "have a Forties cargo to place: 600,000 bbl 2% more or less at seller's option, CIF Milford Haven, laycan 30 Dec - 1 Jan"
+        },
+        {
+          "field": "quantity",
+          "quote": "600,000 bbl"
+        },
+        {
+          "field": "quantity_unit",
+          "quote": "600,000 bbl"
+        },
+        {
+          "field": "tolerance_pct",
+          "quote": "2% more or less at seller's option"
+        },
+        {
+          "field": "tolerance_option",
+          "quote": "2% more or less at seller's option"
+        },
+        {
+          "field": "incoterm",
+          "quote": "CIF Milford Haven"
+        },
+        {
+          "field": "discharge_port",
+          "quote": "CIF Milford Haven"
+        },
+        {
+          "field": "laycan_start",
+          "quote": "laycan 30 Dec - 1 Jan"
+        },
+        {
+          "field": "laycan_end",
+          "quote": "laycan 30 Dec - 1 Jan"
+        },
+        {
+          "field": "price",
+          "quote": "+0.65"
+        },
+        {
+          "field": "payment_days",
+          "quote": "30 days after BL"
+        },
+        {
+          "field": "security",
+          "quote": "LC"
+        },
+        {
+          "field": "gtc",
+          "quote": "Northgate 2022 GTCs"
+        },
+        {
+          "field": "law",
+          "quote": "NY law"
+        }
+      ],
+      "flags": [
+        "RECAP_MISMATCH"
+      ],
+      "tool_calls": [
+        "lookup_counterparty",
+        "parse_quantity",
+        "parse_dates",
+        "parse_pricing_window",
+        "parse_differential",
+        "list_grades",
+        "check_deal",
+        "check_deal",
+        "PhysicalExtraction"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0011",
+      "scenario": "subject_failed",
+      "truth": {
+        "status": "not_agreed",
+        "side": null,
+        "counterparty_trader": null,
+        "counterparty": null,
+        "grade": null,
+        "quantity": null,
+        "quantity_unit": null,
+        "tolerance_pct": null,
+        "tolerance_option": null,
+        "incoterm": null,
+        "load_port": null,
+        "discharge_port": null,
+        "laycan_start": null,
+        "laycan_end": null,
+        "price": null,
+        "payment_days": null,
+        "security": null,
+        "gtc": null,
+        "law": null
+      },
+      "pred": {
+        "status": "not_agreed",
+        "side": null,
+        "counterparty_trader": null,
+        "counterparty": null,
+        "grade": null,
+        "quantity": null,
+        "quantity_unit": null,
+        "tolerance_pct": null,
+        "tolerance_option": null,
+        "incoterm": null,
+        "load_port": null,
+        "discharge_port": null,
+        "laycan_start": null,
+        "laycan_end": null,
+        "price": null,
+        "payment_days": null,
+        "security": null,
+        "gtc": null,
+        "law": null
+      },
+      "evidence": [],
+      "flags": [],
+      "tool_calls": [
+        "PhysicalExtraction"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0012",
+      "scenario": "recap_mismatch",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY",
+        "grade": "JOHAN_SVERDRUP",
+        "quantity": 900000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Mongstad",
+        "discharge_port": null,
+        "laycan_start": "2027-02-10",
+        "laycan_end": "2027-02-12",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": true,
+            "quotes_after": 4,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": -1.05,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "SBLC",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0013",
+      "scenario": "clean_recap",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD",
+        "grade": "FUEL_OIL_1PCT",
+        "quantity": 30000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "seller",
+        "incoterm": "FOB",
+        "load_port": "Gdansk",
+        "discharge_port": null,
+        "laycan_start": "2027-01-13",
+        "laycan_end": "2027-01-17",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_FO1",
+          "window": {
+            "kind": "fixed_range",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": "2027-01-08",
+            "end": "2027-01-17",
+            "month": null
+          },
+          "differential": 24.5,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 15,
+        "security": "LC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0014",
+      "scenario": "subject_lifted",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR",
+        "grade": "WTI_MIDLAND",
+        "quantity": 700000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 10.0,
+        "tolerance_option": "seller",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Antwerp",
+        "laycan_start": "2027-01-28",
+        "laycan_end": "2027-01-29",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": true,
+            "quotes_after": 4,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 1.0,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 15,
+        "security": "SBLC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0015",
+      "scenario": "not_agreed",
+      "truth": {
+        "status": "not_agreed",
+        "side": null,
+        "counterparty_trader": null,
+        "counterparty": null,
+        "grade": null,
+        "quantity": null,
+        "quantity_unit": null,
+        "tolerance_pct": null,
+        "tolerance_option": null,
+        "incoterm": null,
+        "load_port": null,
+        "discharge_port": null,
+        "laycan_start": null,
+        "laycan_end": null,
+        "price": null,
+        "payment_days": null,
+        "security": null,
+        "gtc": null,
+        "law": null
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0016",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET",
+        "grade": "ULSD_10PPM",
+        "quantity": 30000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "seller",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Fawley",
+        "laycan_start": "2027-01-14",
+        "laycan_end": "2027-01-18",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_ULSD",
+          "window": {
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": null,
+            "end": null,
+            "month": "JAN27"
+          },
+          "differential": 0.25,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 30,
+        "security": "SBLC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0017",
+      "scenario": "subject_lifted",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD",
+        "grade": "WTI_MIDLAND",
+        "quantity": 350000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Fawley",
+        "laycan_start": "2027-01-05",
+        "laycan_end": "2027-01-06",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": null,
+            "end": null,
+            "month": "JAN27"
+          },
+          "differential": 1.5,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 15,
+        "security": "OPEN",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0018",
+      "scenario": "off_market",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN",
+        "grade": "WTI_MIDLAND",
+        "quantity": 700000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 10.0,
+        "tolerance_option": "seller",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Antwerp",
+        "laycan_start": "2027-01-25",
+        "laycan_end": "2027-01-27",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": null,
+            "end": null,
+            "month": "JAN27"
+          },
+          "differential": 3.7,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 5,
+        "security": "SBLC",
+        "gtc": "BP 2015 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0019",
+      "scenario": "recap_mismatch",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD",
+        "grade": "JOHAN_SVERDRUP",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "seller",
+        "incoterm": "FOB",
+        "load_port": "Mongstad",
+        "discharge_port": null,
+        "laycan_start": "2027-01-10",
+        "laycan_end": "2027-01-11",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": null,
+            "end": null,
+            "month": "JAN27"
+          },
+          "differential": -0.6,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 5,
+        "security": "SBLC",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0020",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR",
+        "grade": "FORTIES",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "buyer",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Milford Haven",
+        "laycan_start": "2026-12-27",
+        "laycan_end": "2026-12-29",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "fixed_range",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": "2026-12-25",
+            "end": "2026-12-29",
+            "month": null
+          },
+          "differential": 1.05,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "OPEN",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0021",
+      "scenario": "recap_mismatch",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET",
+        "grade": "FUEL_OIL_1PCT",
+        "quantity": 15000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Gdansk",
+        "discharge_port": null,
+        "laycan_start": "2027-01-06",
+        "laycan_end": "2027-01-07",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_FO1",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": false,
+            "quotes_after": 5,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 11.25,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0022",
+      "scenario": "not_agreed",
+      "truth": {
+        "status": "not_agreed",
+        "side": null,
+        "counterparty_trader": null,
+        "counterparty": null,
+        "grade": null,
+        "quantity": null,
+        "quantity_unit": null,
+        "tolerance_pct": null,
+        "tolerance_option": null,
+        "incoterm": null,
+        "load_port": null,
+        "discharge_port": null,
+        "laycan_start": null,
+        "laycan_end": null,
+        "price": null,
+        "payment_days": null,
+        "security": null,
+        "gtc": null,
+        "law": null
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0023",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN",
+        "grade": "WTI_MIDLAND",
+        "quantity": 700000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "seller",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Antwerp",
+        "laycan_start": "2027-02-01",
+        "laycan_end": "2027-02-05",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 1.7,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "OPEN",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0024",
+      "scenario": "not_agreed",
+      "truth": {
+        "status": "not_agreed",
+        "side": null,
+        "counterparty_trader": null,
+        "counterparty": null,
+        "grade": null,
+        "quantity": null,
+        "quantity_unit": null,
+        "tolerance_pct": null,
+        "tolerance_option": null,
+        "incoterm": null,
+        "load_port": null,
+        "discharge_port": null,
+        "laycan_start": null,
+        "laycan_end": null,
+        "price": null,
+        "payment_days": null,
+        "security": null,
+        "gtc": null,
+        "law": null
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0025",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN",
+        "grade": "FUEL_OIL_1PCT",
+        "quantity": 60000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "seller",
+        "incoterm": "FOB",
+        "load_port": "Rotterdam",
+        "discharge_port": null,
+        "laycan_start": "2027-01-31",
+        "laycan_end": "2027-02-01",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_FO1",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": true,
+            "quotes_after": 4,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 14.25,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0026",
+      "scenario": "recap_mismatch",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD",
+        "grade": "JOHAN_SVERDRUP",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "seller",
+        "incoterm": "FOB",
+        "load_port": "Mongstad",
+        "discharge_port": null,
+        "laycan_start": "2027-02-03",
+        "laycan_end": "2027-02-05",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "fixed_range",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": "2027-02-02",
+            "end": "2027-02-11",
+            "month": null
+          },
+          "differential": -0.3,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 15,
+        "security": "LC",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0027",
+      "scenario": "subject_failed",
+      "truth": {
+        "status": "not_agreed",
+        "side": null,
+        "counterparty_trader": null,
+        "counterparty": null,
+        "grade": null,
+        "quantity": null,
+        "quantity_unit": null,
+        "tolerance_pct": null,
+        "tolerance_option": null,
+        "incoterm": null,
+        "load_port": null,
+        "discharge_port": null,
+        "laycan_start": null,
+        "laycan_end": null,
+        "price": null,
+        "payment_days": null,
+        "security": null,
+        "gtc": null,
+        "law": null
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0028",
+      "scenario": "subject_lifted",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY",
+        "grade": "JOHAN_SVERDRUP",
+        "quantity": 900000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "seller",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Milford Haven",
+        "laycan_start": "2027-02-04",
+        "laycan_end": "2027-02-08",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": -0.55,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 15,
+        "security": "LC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0029",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET",
+        "grade": "FORTIES",
+        "quantity": 300000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "buyer",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Rotterdam",
+        "laycan_start": "2027-01-08",
+        "laycan_end": "2027-01-10",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 0.45,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 5,
+        "security": "OPEN",
+        "gtc": "Shell 2020 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0030",
+      "scenario": "recap_mismatch",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN",
+        "grade": "EKOFISK",
+        "quantity": 900000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Milford Haven",
+        "laycan_start": "2027-01-31",
+        "laycan_end": "2027-02-04",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "month_average",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": null,
+            "end": null,
+            "month": "JAN27"
+          },
+          "differential": 0.75,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0031",
+      "scenario": "subject_open",
+      "truth": {
+        "status": "subject",
+        "side": "sell",
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY",
+        "grade": "WTI_MIDLAND",
+        "quantity": 700000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "seller",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Rotterdam",
+        "laycan_start": "2027-01-08",
+        "laycan_end": "2027-01-09",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 1.65,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0032",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET",
+        "grade": "WTI_MIDLAND",
+        "quantity": 700000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Fawley",
+        "laycan_start": "2027-02-11",
+        "laycan_end": "2027-02-13",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": false,
+            "quotes_after": 5,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 0.65,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 15,
+        "security": "OPEN",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0033",
+      "scenario": "not_agreed",
+      "truth": {
+        "status": "not_agreed",
+        "side": null,
+        "counterparty_trader": null,
+        "counterparty": null,
+        "grade": null,
+        "quantity": null,
+        "quantity_unit": null,
+        "tolerance_pct": null,
+        "tolerance_option": null,
+        "incoterm": null,
+        "load_port": null,
+        "discharge_port": null,
+        "laycan_start": null,
+        "laycan_end": null,
+        "price": null,
+        "payment_days": null,
+        "security": null,
+        "gtc": null,
+        "law": null
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0034",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY",
+        "grade": "ULSD_10PPM",
+        "quantity": 45000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Rotterdam",
+        "discharge_port": null,
+        "laycan_start": "2027-01-27",
+        "laycan_end": "2027-01-29",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_ULSD",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": true,
+            "quotes_after": 4,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": -4.0,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 30,
+        "security": "LC",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0035",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "buy",
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY",
+        "grade": "WTI_MIDLAND",
+        "quantity": 700000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "seller",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Wilhelmshaven",
+        "laycan_start": "2027-01-21",
+        "laycan_end": "2027-01-25",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "fixed_range",
+            "quotes_before": null,
+            "include_bl": null,
+            "quotes_after": null,
+            "start": "2027-01-21",
+            "end": "2027-01-31",
+            "month": null
+          },
+          "differential": 1.5,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 30,
+        "security": "OPEN",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0036",
+      "scenario": "clean_recap",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET",
+        "grade": "ULSD_10PPM",
+        "quantity": 45000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 10.0,
+        "tolerance_option": "seller",
+        "incoterm": "DES",
+        "load_port": null,
+        "discharge_port": "Rotterdam",
+        "laycan_start": "2026-12-31",
+        "laycan_end": "2027-01-02",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_ULSD",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": -5.25,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 15,
+        "security": "SBLC",
+        "gtc": "Shell 2020 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0037",
+      "scenario": "off_market",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN",
+        "grade": "EKOFISK",
+        "quantity": 600000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 5.0,
+        "tolerance_option": "buyer",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Wilhelmshaven",
+        "laycan_start": "2027-01-28",
+        "laycan_end": "2027-01-30",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": true,
+            "quotes_after": 4,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": -1.45,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 5,
+        "security": "LC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "English"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0038",
+      "scenario": "chat_only",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "brokerdesk_77",
+        "counterparty": null,
+        "grade": "EKOFISK",
+        "quantity": 300000.0,
+        "quantity_unit": "bbl",
+        "tolerance_pct": 2.0,
+        "tolerance_option": "buyer",
+        "incoterm": "FOB",
+        "load_port": "Teesside",
+        "discharge_port": null,
+        "laycan_start": "2027-01-10",
+        "laycan_end": "2027-01-12",
+        "price": {
+          "benchmark": "DATED_BRENT",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 2,
+            "include_bl": true,
+            "quotes_after": 2,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 0.65,
+          "currency": "USD",
+          "per": "bbl"
+        },
+        "payment_days": 5,
+        "security": "LC",
+        "gtc": "Fulham 2024 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
+      "trace": null
+    },
+    {
+      "thread_id": "p21-0039",
+      "scenario": "clean_recap",
+      "truth": {
+        "status": "agreed",
+        "side": "sell",
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD",
+        "grade": "FUEL_OIL_1PCT",
+        "quantity": 15000.0,
+        "quantity_unit": "mt",
+        "tolerance_pct": 10.0,
+        "tolerance_option": "buyer",
+        "incoterm": "CIF",
+        "load_port": null,
+        "discharge_port": "Fawley",
+        "laycan_start": "2027-01-13",
+        "laycan_end": "2027-01-15",
+        "price": {
+          "benchmark": "PLATTS_CIF_NWE_FO1",
+          "window": {
+            "kind": "bl_window",
+            "quotes_before": 0,
+            "include_bl": true,
+            "quotes_after": 4,
+            "start": null,
+            "end": null,
+            "month": null
+          },
+          "differential": 21.25,
+          "currency": "USD",
+          "per": "mt"
+        },
+        "payment_days": 15,
+        "security": "SBLC",
+        "gtc": "Northgate 2022 GTCs",
+        "law": "New York"
+      },
+      "pred": null,
+      "evidence": null,
+      "flags": null,
+      "tool_calls": null,
+      "error": "skipped: daily quota",
       "trace": null
     }
   ],

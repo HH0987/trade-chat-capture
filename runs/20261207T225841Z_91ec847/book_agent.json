@@ -1,0 +1,353 @@
+{
+  "engine": "agent (google_genai:gemini-3.5-flash-lite)",
+  "correct": 0,
+  "n": 0,
+  "usage": {
+    "completed": 0,
+    "failed": 30,
+    "skipped_quota": 27,
+    "model_calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "avg_seconds": 0.0,
+    "error_samples": [
+      "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon",
+      "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon",
+      "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon",
+      "skipped: daily quota",
+      "skipped: daily quota"
+    ]
+  },
+  "results": [
+    {
+      "id": "q01",
+      "question": "What's our net gasoil position in January 2027, in lots?",
+      "truth": 70.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon"
+      }
+    },
+    {
+      "id": "q02",
+      "question": "Across all months, what's our net Henry Hub position in lots?",
+      "truth": 578.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon"
+      }
+    },
+    {
+      "id": "q03",
+      "question": "How many trades have we done with Ostrava Resources AG today?",
+      "truth": 9.0,
+      "got": null,
+      "unit": "trades",
+      "correct": false,
+      "meta": {
+        "error": "quota: Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To mon"
+      }
+    },
+    {
+      "id": "q04",
+      "question": "In total, how many lots have we sold to Fernhill Power & Gas BV today?",
+      "truth": 610.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q05",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": null,
+      "unit": "trades",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q06",
+      "question": "What's the mark-to-market on our Henry Hub trades against today's curve, in USD?",
+      "truth": 654760.0000000006,
+      "got": null,
+      "unit": "USD",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q07",
+      "question": "If the whole Brent curve moved up 1.0 USD/bbl, what would that do to our P&L?",
+      "truth": -160000.0,
+      "got": null,
+      "unit": "USD",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q08",
+      "question": "What was our biggest TTF trade today, in lots?",
+      "truth": 75.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q09",
+      "question": "What's our net confirmed gasoil position in July 2027, in lots?",
+      "truth": 50.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q10",
+      "question": "How long or short are we Henry Hub December 2027?",
+      "truth": -70.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q11",
+      "question": "What's our net gasoil position in April 2027, in lots?",
+      "truth": 200.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q12",
+      "question": "Across all months, what's our net TTF position in lots?",
+      "truth": -30.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q13",
+      "question": "How many trades have we done with Ostrava Resources AG today?",
+      "truth": 9.0,
+      "got": null,
+      "unit": "trades",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q14",
+      "question": "In total, how many lots have we sold to Ostrava Resources AG today?",
+      "truth": 282.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q15",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": null,
+      "unit": "trades",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q16",
+      "question": "What's the mark-to-market on our WTI trades against today's curve, in USD?",
+      "truth": 60349.99999999843,
+      "got": null,
+      "unit": "USD",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q17",
+      "question": "If the whole WTI curve moved up 1.0 USD/bbl, what would that do to our P&L?",
+      "truth": 617000.0,
+      "got": null,
+      "unit": "USD",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q18",
+      "question": "What was our biggest WTI trade today, in lots?",
+      "truth": 200.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q19",
+      "question": "What's our net confirmed Henry Hub position in August 2027, in lots?",
+      "truth": 20.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q20",
+      "question": "How long or short are we Brent December 2027?",
+      "truth": -50.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q21",
+      "question": "What's our net Brent position in October 2027, in lots?",
+      "truth": -95.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q22",
+      "question": "Across all months, what's our net Henry Hub position in lots?",
+      "truth": 578.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q23",
+      "question": "How many trades have we done with Calder Commodities SA today?",
+      "truth": 22.0,
+      "got": null,
+      "unit": "trades",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q24",
+      "question": "In total, how many lots have we bought from Halyard Petroleum Pte Ltd today?",
+      "truth": 930.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q25",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": null,
+      "unit": "trades",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q26",
+      "question": "What's the mark-to-market on our TTF trades against today's curve, in EUR?",
+      "truth": 8.737500000000189,
+      "got": null,
+      "unit": "EUR",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q27",
+      "question": "If the whole Henry Hub curve moved down 0.1 USD/MMBtu, what would that do to our P&L?",
+      "truth": -578000.0,
+      "got": null,
+      "unit": "USD",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q28",
+      "question": "What was our biggest TTF trade today, in lots?",
+      "truth": 75.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q29",
+      "question": "What's our net confirmed Henry Hub position in December 2027, in lots?",
+      "truth": 0.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    },
+    {
+      "id": "q30",
+      "question": "How long or short are we Henry Hub December 2027?",
+      "truth": -70.0,
+      "got": null,
+      "unit": "lots",
+      "correct": false,
+      "meta": {
+        "error": "skipped: daily quota"
+      }
+    }
+  ]
+}

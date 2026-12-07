@@ -1,18 +1,18 @@
 {
-  "n_chats": 12,
-  "n_real_trades": 6,
+  "n_chats": 60,
+  "n_real_trades": 50,
   "errors": 0,
-  "status_accuracy": 1.0,
+  "status_accuracy": 0.9833,
   "false_bookings": 0,
   "false_booking_rate": 0.0,
   "missed_trades": 0,
-  "ticket_exact_match": 0.5,
+  "ticket_exact_match": 0.9,
   "field_accuracy": {
-    "side": 0.6667,
-    "product": 0.8333,
+    "side": 0.92,
+    "product": 1.0,
     "structure": 1.0,
     "tenor": 1.0,
-    "volume_lots": 1.0,
+    "volume_lots": 0.98,
     "price": 1.0,
     "counterparty_trader": 1.0,
     "counterparty": 1.0
@@ -20,189 +20,121 @@
   "flag_precision": 1.0,
   "flag_recall": 1.0,
   "confusion": {
-    "cancelled->cancelled": 4,
-    "discussed->discussed": 2,
-    "done->done": 6
+    "cancelled->cancelled": 3,
+    "discussed->cancelled": 1,
+    "discussed->discussed": 6,
+    "done->done": 50
   },
   "correct_by_scenario": {
-    "amend_price": "0/1",
-    "cancel_redo": "0/1",
-    "cancel_refused": "1/1",
-    "cancelled": "4/4",
-    "discussed": "2/2",
-    "fat_finger": "0/1",
-    "negotiated": "1/1",
-    "straight": "1/1"
+    "amend_price": "2/2",
+    "amend_refused": "6/6",
+    "amend_volume": "3/4",
+    "cancel_redo": "1/1",
+    "cancel_refused": "3/3",
+    "cancelled": "3/3",
+    "discussed": "6/7",
+    "fat_finger": "2/3",
+    "negotiated": "9/10",
+    "off_tick": "3/3",
+    "straight": "16/18"
   },
   "false_booking_ids": [],
   "failures": [
     {
-      "chat_id": "c101-0002",
-      "scenario": "cancel_redo",
+      "chat_id": "c7-0017",
+      "scenario": "straight",
       "errors": [
-        "side: want 'buy' got 'sell'"
+        "side: want 'sell' got 'buy'"
       ]
     },
     {
-      "chat_id": "c101-0003",
+      "chat_id": "c7-0018",
       "scenario": "fat_finger",
       "errors": [
-        "product: want 'WTI' got 'BRENT'"
+        "volume_lots: want 100.0 got 1.0"
       ]
     },
     {
-      "chat_id": "c101-0008",
-      "scenario": "amend_price",
+      "chat_id": "c7-0021",
+      "scenario": "amend_volume",
       "errors": [
-        "side: want 'buy' got 'sell'"
+        "side: want 'sell' got 'buy'"
+      ]
+    },
+    {
+      "chat_id": "c7-0023",
+      "scenario": "discussed",
+      "errors": [
+        "status: want discussed got cancelled"
+      ]
+    },
+    {
+      "chat_id": "c7-0027",
+      "scenario": "straight",
+      "errors": [
+        "side: want 'sell' got 'buy'"
+      ]
+    },
+    {
+      "chat_id": "c7-0055",
+      "scenario": "negotiated",
+      "errors": [
+        "side: want 'sell' got 'buy'"
       ]
     }
   ],
   "engine": "agent (google_genai:gemini-3.5-flash-lite)",
-  "seconds": 164.4,
+  "seconds": 800.2,
   "tool_calls": {
-    "TradeTicket": 12,
-    "lookup_counterparty": 8,
-    "normalise_tenor": 6,
-    "check_ticket": 6,
-    "get_contract_spec": 3
+    "normalise_product": 50,
+    "normalise_tenor": 51,
+    "lookup_counterparty": 50,
+    "our_side": 51,
+    "get_contract_spec": 24,
+    "check_ticket": 43,
+    "TradeTicket": 60
   },
   "usage": {
-    "completed": 12,
+    "completed": 60,
     "failed": 0,
     "skipped_quota": 0,
-    "model_calls": 26,
-    "input_tokens": 55709,
-    "output_tokens": 1683,
-    "avg_seconds": 26.31,
+    "model_calls": 158,
+    "input_tokens": 422475,
+    "output_tokens": 13210,
+    "avg_seconds": 39.74,
     "error_samples": []
   },
   "items": [
     {
-      "chat_id": "c101-0000",
-      "scenario": "cancelled",
-      "truth": {
-        "status": "cancelled",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "pred": {
-        "status": "cancelled",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "tool_calls": [
-        "TradeTicket"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "chat_id": "c101-0001",
-      "scenario": "discussed",
-      "truth": {
-        "status": "discussed",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "pred": {
-        "status": "discussed",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "tool_calls": [
-        "lookup_counterparty",
-        "TradeTicket"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "chat_id": "c101-0002",
-      "scenario": "cancel_redo",
-      "truth": {
-        "status": "done",
-        "side": "buy",
-        "product": "TTF",
-        "structure": "outright",
-        "tenor": "FEB27",
-        "volume_lots": 105.0,
-        "price": 39.63,
-        "counterparty_trader": "s.okafor",
-        "counterparty": "NGET"
-      },
-      "pred": {
-        "status": "done",
-        "side": "sell",
-        "product": "TTF",
-        "structure": "outright",
-        "tenor": "FEB27",
-        "volume_lots": 105.0,
-        "price": 39.63,
-        "counterparty_trader": "s.okafor",
-        "counterparty": "NGET"
-      },
-      "tool_calls": [
-        "lookup_counterparty",
-        "normalise_tenor",
-        "check_ticket",
-        "TradeTicket"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "chat_id": "c101-0003",
-      "scenario": "fat_finger",
+      "chat_id": "c7-0000",
+      "scenario": "negotiated",
       "truth": {
         "status": "done",
         "side": "sell",
-        "product": "WTI",
-        "structure": "spread",
-        "tenor": "NOV27/DEC27",
-        "volume_lots": 50.0,
-        "price": 2.76,
-        "counterparty_trader": "wei.tan.hal",
-        "counterparty": "HALY"
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "APR27",
+        "volume_lots": 40.0,
+        "price": 70.98,
+        "counterparty_trader": "jmercer_ngt",
+        "counterparty": "NGET"
       },
       "pred": {
         "status": "done",
         "side": "sell",
         "product": "BRENT",
-        "structure": "spread",
-        "tenor": "NOV27/DEC27",
-        "volume_lots": 50.0,
-        "price": 2.76,
-        "counterparty_trader": "wei.tan.hal",
-        "counterparty": "HALY"
+        "structure": "outright",
+        "tenor": "APR27",
+        "volume_lots": 40.0,
+        "price": 70.98,
+        "counterparty_trader": "jmercer_ngt",
+        "counterparty": "NGET"
       },
       "tool_calls": [
-        "lookup_counterparty",
+        "normalise_product",
         "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
         "get_contract_spec",
         "check_ticket",
         "TradeTicket"
@@ -211,126 +143,36 @@
       "trace": null
     },
     {
-      "chat_id": "c101-0004",
-      "scenario": "cancelled",
-      "truth": {
-        "status": "cancelled",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "pred": {
-        "status": "cancelled",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "tool_calls": [
-        "lookup_counterparty",
-        "TradeTicket"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "chat_id": "c101-0005",
-      "scenario": "discussed",
-      "truth": {
-        "status": "discussed",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "pred": {
-        "status": "discussed",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "tool_calls": [
-        "TradeTicket"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "chat_id": "c101-0006",
-      "scenario": "cancelled",
-      "truth": {
-        "status": "cancelled",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "pred": {
-        "status": "cancelled",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "tool_calls": [
-        "TradeTicket"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "chat_id": "c101-0007",
+      "chat_id": "c7-0001",
       "scenario": "cancel_refused",
       "truth": {
         "status": "done",
-        "side": "sell",
-        "product": "BRENT",
+        "side": "buy",
+        "product": "TTF",
         "structure": "outright",
-        "tenor": "MAY27",
-        "volume_lots": 5.0,
-        "price": 70.61,
-        "counterparty_trader": "wei.tan.hal",
-        "counterparty": "HALY"
+        "tenor": "AUG27",
+        "volume_lots": 15.0,
+        "price": 33.82,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
       },
       "pred": {
         "status": "done",
-        "side": "sell",
-        "product": "BRENT",
+        "side": "buy",
+        "product": "TTF",
         "structure": "outright",
-        "tenor": "MAY27",
-        "volume_lots": 5.0,
-        "price": 70.61,
-        "counterparty_trader": "wei.tan.hal",
-        "counterparty": "HALY"
+        "tenor": "AUG27",
+        "volume_lots": 15.0,
+        "price": 33.82,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
       },
       "tool_calls": [
         "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
         "normalise_tenor",
         "check_ticket",
         "TradeTicket"
@@ -339,33 +181,35 @@
       "trace": null
     },
     {
-      "chat_id": "c101-0008",
+      "chat_id": "c7-0002",
       "scenario": "amend_price",
       "truth": {
         "status": "done",
         "side": "buy",
         "product": "TTF",
         "structure": "outright",
-        "tenor": "JUL27",
-        "volume_lots": 10.0,
-        "price": 34.13,
-        "counterparty_trader": "wei.tan.hal",
-        "counterparty": "HALY"
+        "tenor": "JUN27",
+        "volume_lots": 30.0,
+        "price": 34.635,
+        "counterparty_trader": "trader_x9",
+        "counterparty": null
       },
       "pred": {
         "status": "done",
-        "side": "sell",
+        "side": "buy",
         "product": "TTF",
         "structure": "outright",
-        "tenor": "JUL27",
-        "volume_lots": 10.0,
-        "price": 34.13,
-        "counterparty_trader": "wei.tan.hal",
-        "counterparty": "HALY"
+        "tenor": "JUN27",
+        "volume_lots": 30.0,
+        "price": 34.635,
+        "counterparty_trader": "trader_x9",
+        "counterparty": null
       },
       "tool_calls": [
         "lookup_counterparty",
+        "normalise_product",
         "normalise_tenor",
+        "our_side",
         "get_contract_spec",
         "check_ticket",
         "TradeTicket"
@@ -374,73 +218,7 @@
       "trace": null
     },
     {
-      "chat_id": "c101-0009",
-      "scenario": "cancelled",
-      "truth": {
-        "status": "cancelled",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "pred": {
-        "status": "cancelled",
-        "side": null,
-        "product": null,
-        "structure": null,
-        "tenor": null,
-        "volume_lots": null,
-        "price": null,
-        "counterparty_trader": null,
-        "counterparty": null
-      },
-      "tool_calls": [
-        "TradeTicket"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "chat_id": "c101-0010",
-      "scenario": "negotiated",
-      "truth": {
-        "status": "done",
-        "side": "buy",
-        "product": "WTI",
-        "structure": "outright",
-        "tenor": "MAR27",
-        "volume_lots": 40.0,
-        "price": 67.66,
-        "counterparty_trader": "a.lindqvist",
-        "counterparty": "FERN"
-      },
-      "pred": {
-        "status": "done",
-        "side": "buy",
-        "product": "WTI",
-        "structure": "outright",
-        "tenor": "MAR27",
-        "volume_lots": 40.0,
-        "price": 67.66,
-        "counterparty_trader": "a.lindqvist",
-        "counterparty": "FERN"
-      },
-      "tool_calls": [
-        "lookup_counterparty",
-        "normalise_tenor",
-        "get_contract_spec",
-        "check_ticket",
-        "TradeTicket"
-      ],
-      "error": null,
-      "trace": null
-    },
-    {
-      "chat_id": "c101-0011",
+      "chat_id": "c7-0003",
       "scenario": "straight",
       "truth": {
         "status": "done",
@@ -448,8 +226,852 @@
         "product": "HH",
         "structure": "outright",
         "tenor": "MAR27",
+        "volume_lots": 100.0,
+        "price": 3.345,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "MAR27",
+        "volume_lots": 100.0,
+        "price": 3.345,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0004",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 10.0,
+        "price": 69.71,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 10.0,
+        "price": 69.71,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "our_side",
+        "normalise_tenor",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0005",
+      "scenario": "discussed",
+      "truth": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0006",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
         "volume_lots": 15.0,
-        "price": 3.307,
+        "price": 39.68,
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 15.0,
+        "price": 39.68,
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "get_contract_spec",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0007",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "spread",
+        "tenor": "MAR27/APR27",
+        "volume_lots": 50.0,
+        "price": 0.048,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "spread",
+        "tenor": "MAR27/APR27",
+        "volume_lots": 50.0,
+        "price": 0.048,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0008",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 150.0,
+        "price": 66.26,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 150.0,
+        "price": 66.26,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "get_contract_spec",
+        "our_side",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0009",
+      "scenario": "amend_refused",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "spread",
+        "tenor": "APR27/MAY27",
+        "volume_lots": 10.0,
+        "price": 0.67,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "spread",
+        "tenor": "APR27/MAY27",
+        "volume_lots": 10.0,
+        "price": 0.67,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0010",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "APR27",
+        "volume_lots": 100.0,
+        "price": 674.5,
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "APR27",
+        "volume_lots": 100.0,
+        "price": 674.5,
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "lookup_counterparty",
+        "normalise_tenor",
+        "our_side",
+        "get_contract_spec",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0011",
+      "scenario": "cancel_refused",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 10.0,
+        "price": 0.33,
+        "counterparty_trader": "jmercer_ngt",
+        "counterparty": "NGET"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 10.0,
+        "price": 0.33,
+        "counterparty_trader": "jmercer_ngt",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0012",
+      "scenario": "amend_volume",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "JUN27",
+        "volume_lots": 7.0,
+        "price": 3.213,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "JUN27",
+        "volume_lots": 7.0,
+        "price": 3.213,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0013",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 25.0,
+        "price": 69.58,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 25.0,
+        "price": 69.58,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "get_contract_spec",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0014",
+      "scenario": "amend_refused",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 30.0,
+        "price": 658.25,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 30.0,
+        "price": 658.25,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0015",
+      "scenario": "discussed",
+      "truth": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0016",
+      "scenario": "fat_finger",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 40.0,
+        "price": 69.55,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 40.0,
+        "price": 69.55,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "get_contract_spec",
+        "our_side",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0017",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 15.0,
+        "price": 33.12,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 15.0,
+        "price": 33.12,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0018",
+      "scenario": "fat_finger",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "JAN27",
+        "volume_lots": 100.0,
+        "price": 639.75,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "JAN27",
+        "volume_lots": 1.0,
+        "price": 639.75,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "get_contract_spec",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0019",
+      "scenario": "cancelled",
+      "truth": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0020",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "APR27",
+        "volume_lots": 5.0,
+        "price": 36.15,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "APR27",
+        "volume_lots": 5.0,
+        "price": 36.15,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0021",
+      "scenario": "amend_volume",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 20.0,
+        "price": 39.535,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 20.0,
+        "price": 39.535,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0022",
+      "scenario": "off_tick",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "spread",
+        "tenor": "OCT27/NOV27",
+        "volume_lots": 10.0,
+        "price": 7.625,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "spread",
+        "tenor": "OCT27/NOV27",
+        "volume_lots": 10.0,
+        "price": 7.625,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0023",
+      "scenario": "discussed",
+      "truth": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0024",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "spread",
+        "tenor": "OCT27/NOV27",
+        "volume_lots": 40.0,
+        "price": 0.12,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "spread",
+        "tenor": "OCT27/NOV27",
+        "volume_lots": 40.0,
+        "price": 0.12,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0025",
+      "scenario": "cancel_refused",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 50.0,
+        "price": 0.25,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 50.0,
+        "price": 0.25,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "get_contract_spec",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0026",
+      "scenario": "discussed",
+      "truth": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0027",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 5.0,
+        "price": 3.075,
         "counterparty_trader": "pdumont_cc",
         "counterparty": "CALD"
       },
@@ -458,16 +1080,1155 @@
         "side": "buy",
         "product": "HH",
         "structure": "outright",
-        "tenor": "MAR27",
-        "volume_lots": 15.0,
-        "price": 3.307,
+        "tenor": "AUG27",
+        "volume_lots": 5.0,
+        "price": 3.075,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "get_contract_spec",
+        "our_side",
+        "our_side",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0028",
+      "scenario": "amend_price",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 30.0,
+        "price": 39.14,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 30.0,
+        "price": 39.14,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0029",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 80.0,
+        "price": 656.5,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 80.0,
+        "price": 656.5,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "get_contract_spec",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0030",
+      "scenario": "amend_volume",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "JAN27",
+        "volume_lots": 12.0,
+        "price": 68.05,
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "JAN27",
+        "volume_lots": 12.0,
+        "price": 68.05,
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0031",
+      "scenario": "amend_refused",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "JAN27",
+        "volume_lots": 30.0,
+        "price": 689.25,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "JAN27",
+        "volume_lots": 30.0,
+        "price": 689.25,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "get_contract_spec",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0032",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 10.0,
+        "price": 70.26,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 10.0,
+        "price": 70.26,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0033",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 100.0,
+        "price": 70.39,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 100.0,
+        "price": 70.39,
         "counterparty_trader": "pdumont_cc",
         "counterparty": "CALD"
       },
       "tool_calls": [
         "lookup_counterparty",
+        "normalise_product",
         "normalise_tenor",
+        "our_side",
         "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0034",
+      "scenario": "fat_finger",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "spread",
+        "tenor": "NOV27/DEC27",
+        "volume_lots": 30.0,
+        "price": 2.62,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "spread",
+        "tenor": "NOV27/DEC27",
+        "volume_lots": 30.0,
+        "price": 2.62,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0035",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 30.0,
+        "price": 652.25,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 30.0,
+        "price": 652.25,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0036",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "spread",
+        "tenor": "AUG27/SEP27",
+        "volume_lots": 80.0,
+        "price": 6.0,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "GASOIL",
+        "structure": "spread",
+        "tenor": "AUG27/SEP27",
+        "volume_lots": 80.0,
+        "price": 6.0,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0037",
+      "scenario": "amend_refused",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 25.0,
+        "price": 3.236,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 25.0,
+        "price": 3.236,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0038",
+      "scenario": "discussed",
+      "truth": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0039",
+      "scenario": "amend_refused",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "JAN27",
+        "volume_lots": 40.0,
+        "price": 3.601,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "JAN27",
+        "volume_lots": 40.0,
+        "price": 3.601,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "get_contract_spec",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0040",
+      "scenario": "discussed",
+      "truth": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0041",
+      "scenario": "cancelled",
+      "truth": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0042",
+      "scenario": "cancelled",
+      "truth": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0043",
+      "scenario": "amend_refused",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 150.0,
+        "price": 3.047,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 150.0,
+        "price": 3.047,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0044",
+      "scenario": "discussed",
+      "truth": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0045",
+      "scenario": "amend_volume",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 75.0,
+        "price": 66.33,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 75.0,
+        "price": 66.33,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0046",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 30.0,
+        "price": 66.06,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 30.0,
+        "price": 66.06,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "get_contract_spec",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0047",
+      "scenario": "off_tick",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 25.0,
+        "price": 67.015,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 25.0,
+        "price": 67.015,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0048",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 75.0,
+        "price": 3.147,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 75.0,
+        "price": 3.147,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0049",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 100.0,
+        "price": 0.27,
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 100.0,
+        "price": 0.27,
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0050",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "NOV27",
+        "volume_lots": 5.0,
+        "price": 2.995,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "NOV27",
+        "volume_lots": 5.0,
+        "price": 2.995,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0051",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 10.0,
+        "price": 70.3,
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 10.0,
+        "price": 70.3,
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "get_contract_spec",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0052",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 30.0,
+        "price": 66.69,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 30.0,
+        "price": 66.69,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "get_contract_spec",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0053",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 50.0,
+        "price": 68.05,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 50.0,
+        "price": 68.05,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0054",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 20.0,
+        "price": 39.13,
+        "counterparty_trader": "trader_x9",
+        "counterparty": null
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 20.0,
+        "price": 39.13,
+        "counterparty_trader": "trader_x9",
+        "counterparty": null
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0055",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "spread",
+        "tenor": "AUG27/SEP27",
+        "volume_lots": 25.0,
+        "price": 0.37,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "spread",
+        "tenor": "AUG27/SEP27",
+        "volume_lots": 25.0,
+        "price": 0.37,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0056",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 40.0,
+        "price": 69.19,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 40.0,
+        "price": 69.19,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0057",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 15.0,
+        "price": 3.573,
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 15.0,
+        "price": 3.573,
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0058",
+      "scenario": "off_tick",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 30.0,
+        "price": 675.375,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 30.0,
+        "price": 675.375,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c7-0059",
+      "scenario": "cancel_redo",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 15.0,
+        "price": 0.08,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 15.0,
+        "price": 0.08,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_product",
+        "normalise_tenor",
+        "our_side",
+        "get_contract_spec",
         "TradeTicket"
       ],
       "error": null,
