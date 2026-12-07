@@ -1,0 +1,25 @@
+{
+  "sha": "d8d11e29b42b65a586d18cb4d2bc5e904cf27bca",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 5,
+    "note": "Run 5: typed check tools, step cap 40, evidence by term, GTC matching, per-item traces",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 10,
+    "concurrency": 2,
+    "futures": {
+      "data": "data/dev_set.jsonl",
+      "limit": 12
+    },
+    "physical": {
+      "data": "data/physical_dev.jsonl",
+      "limit": 12
+    },
+    "book": {
+      "n": 10
+    },
+    "thinking_budget": 512,
+    "timeout": 90
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47933543211"
+}

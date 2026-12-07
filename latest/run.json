@@ -1,9 +1,9 @@
 {
-  "sha": "05be939da1258d353b899483309dc75376b55703",
+  "sha": "d8d11e29b42b65a586d18cb4d2bc5e904cf27bca",
   "model": "google_genai:gemini-3.5-flash-lite",
   "config": {
-    "run": 4,
-    "note": "Run 4: pinned gemini-3.5-flash-lite (3.8-flash measured at 49-110s per call on free tier)",
+    "run": 5,
+    "note": "Run 5: typed check tools, step cap 40, evidence by term, GTC matching, per-item traces",
     "model": "google_genai:gemini-3.5-flash-lite",
     "rpm": 10,
     "concurrency": 2,
@@ -21,5 +21,5 @@
     "thinking_budget": 512,
     "timeout": 90
   },
-  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47928488352"
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/47933543211"
 }

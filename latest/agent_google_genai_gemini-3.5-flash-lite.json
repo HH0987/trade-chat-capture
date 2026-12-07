@@ -1,15 +1,15 @@
 {
-  "n_chats": 10,
-  "n_real_trades": 4,
+  "n_chats": 12,
+  "n_real_trades": 6,
   "errors": 0,
   "status_accuracy": 1.0,
   "false_bookings": 0,
   "false_booking_rate": 0.0,
   "missed_trades": 0,
-  "ticket_exact_match": 0.75,
+  "ticket_exact_match": 0.5,
   "field_accuracy": {
-    "side": 0.75,
-    "product": 1.0,
+    "side": 0.6667,
+    "product": 0.8333,
     "structure": 1.0,
     "tenor": 1.0,
     "volume_lots": 1.0,
@@ -22,18 +22,34 @@
   "confusion": {
     "cancelled->cancelled": 4,
     "discussed->discussed": 2,
-    "done->done": 4
+    "done->done": 6
   },
   "correct_by_scenario": {
     "amend_price": "0/1",
+    "cancel_redo": "0/1",
     "cancel_refused": "1/1",
     "cancelled": "4/4",
     "discussed": "2/2",
-    "fat_finger": "1/1",
+    "fat_finger": "0/1",
+    "negotiated": "1/1",
     "straight": "1/1"
   },
   "false_booking_ids": [],
   "failures": [
+    {
+      "chat_id": "c101-0002",
+      "scenario": "cancel_redo",
+      "errors": [
+        "side: want 'buy' got 'sell'"
+      ]
+    },
+    {
+      "chat_id": "c101-0003",
+      "scenario": "fat_finger",
+      "errors": [
+        "product: want 'WTI' got 'BRENT'"
+      ]
+    },
     {
       "chat_id": "c101-0008",
       "scenario": "amend_price",
@@ -43,25 +59,419 @@
     }
   ],
   "engine": "agent (google_genai:gemini-3.5-flash-lite)",
-  "seconds": 286.4,
+  "seconds": 164.4,
   "tool_calls": {
-    "TradeTicket": 10,
-    "lookup_counterparty": 7,
-    "normalise_tenor": 5,
-    "check_ticket": 8,
-    "get_contract_spec": 1
+    "TradeTicket": 12,
+    "lookup_counterparty": 8,
+    "normalise_tenor": 6,
+    "check_ticket": 6,
+    "get_contract_spec": 3
   },
   "usage": {
-    "completed": 10,
-    "failed": 2,
+    "completed": 12,
+    "failed": 0,
     "skipped_quota": 0,
-    "model_calls": 23,
-    "input_tokens": 43998,
-    "output_tokens": 1222,
-    "avg_seconds": 28.02,
-    "error_samples": [
-      "GraphRecursionError: Recursion limit of 24 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.\nFor troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT",
-      "GraphRecursionError: Recursion limit of 24 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.\nFor troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT"
-    ]
-  }
+    "model_calls": 26,
+    "input_tokens": 55709,
+    "output_tokens": 1683,
+    "avg_seconds": 26.31,
+    "error_samples": []
+  },
+  "items": [
+    {
+      "chat_id": "c101-0000",
+      "scenario": "cancelled",
+      "truth": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0001",
+      "scenario": "discussed",
+      "truth": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0002",
+      "scenario": "cancel_redo",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 105.0,
+        "price": 39.63,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 105.0,
+        "price": 39.63,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_tenor",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0003",
+      "scenario": "fat_finger",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "spread",
+        "tenor": "NOV27/DEC27",
+        "volume_lots": 50.0,
+        "price": 2.76,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "spread",
+        "tenor": "NOV27/DEC27",
+        "volume_lots": 50.0,
+        "price": 2.76,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_tenor",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0004",
+      "scenario": "cancelled",
+      "truth": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0005",
+      "scenario": "discussed",
+      "truth": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0006",
+      "scenario": "cancelled",
+      "truth": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0007",
+      "scenario": "cancel_refused",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 5.0,
+        "price": 70.61,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 5.0,
+        "price": 70.61,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_tenor",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0008",
+      "scenario": "amend_price",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 10.0,
+        "price": 34.13,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 10.0,
+        "price": 34.13,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_tenor",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0009",
+      "scenario": "cancelled",
+      "truth": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "pred": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0010",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "MAR27",
+        "volume_lots": 40.0,
+        "price": 67.66,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "MAR27",
+        "volume_lots": 40.0,
+        "price": 67.66,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_tenor",
+        "get_contract_spec",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    },
+    {
+      "chat_id": "c101-0011",
+      "scenario": "straight",
+      "truth": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "MAR27",
+        "volume_lots": 15.0,
+        "price": 3.307,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "MAR27",
+        "volume_lots": 15.0,
+        "price": 3.307,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [
+        "lookup_counterparty",
+        "normalise_tenor",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    }
+  ]
 }

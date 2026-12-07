@@ -2,4 +2,4 @@
 
 10/10 answers match the independent SQL
 
-10 completed, 0 failed; 22 model calls, 33,231 tokens in / 726 out
+10 completed, 0 failed; 23 model calls, 34,437 tokens in / 733 out

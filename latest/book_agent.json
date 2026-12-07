@@ -6,10 +6,10 @@
     "completed": 10,
     "failed": 0,
     "skipped_quota": 0,
-    "model_calls": 22,
-    "input_tokens": 33231,
-    "output_tokens": 726,
-    "avg_seconds": 26.85,
+    "model_calls": 23,
+    "input_tokens": 34437,
+    "output_tokens": 733,
+    "avg_seconds": 27.4,
     "error_samples": []
   },
   "results": [
@@ -26,9 +26,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2012,
-        "output_tokens": 77,
-        "seconds": 36.96
+        "input_tokens": 2010,
+        "output_tokens": 76,
+        "seconds": 34.83
       }
     },
     {
@@ -44,9 +44,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2679,
-        "output_tokens": 66,
-        "seconds": 18.74
+        "input_tokens": 2675,
+        "output_tokens": 60,
+        "seconds": 25.18
       }
     },
     {
@@ -63,9 +63,9 @@
           "BookAnswer"
         ],
         "model_calls": 3,
-        "input_tokens": 4576,
+        "input_tokens": 4571,
         "output_tokens": 67,
-        "seconds": 24.29
+        "seconds": 27.87
       }
     },
     {
@@ -82,9 +82,9 @@
           "BookAnswer"
         ],
         "model_calls": 3,
-        "input_tokens": 5236,
+        "input_tokens": 5243,
         "output_tokens": 81,
-        "seconds": 24.04
+        "seconds": 30.55
       }
     },
     {
@@ -102,7 +102,7 @@
         "model_calls": 2,
         "input_tokens": 6775,
         "output_tokens": 53,
-        "seconds": 36.64
+        "seconds": 33.61
       }
     },
     {
@@ -118,9 +118,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 1961,
+        "input_tokens": 1964,
         "output_tokens": 85,
-        "seconds": 43.09
+        "seconds": 20.13
       }
     },
     {
@@ -133,12 +133,13 @@
       "meta": {
         "tool_calls": [
           "get_curve_shift_pnl",
+          "get_mark_to_market",
           "BookAnswer"
         ],
-        "model_calls": 2,
-        "input_tokens": 1996,
-        "output_tokens": 96,
-        "seconds": 18.2
+        "model_calls": 3,
+        "input_tokens": 3205,
+        "output_tokens": 111,
+        "seconds": 57.51
       }
     },
     {
@@ -154,9 +155,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 3986,
+        "input_tokens": 3985,
         "output_tokens": 56,
-        "seconds": 19.92
+        "seconds": 19.64
       }
     },
     {
@@ -174,7 +175,7 @@
         "model_calls": 2,
         "input_tokens": 2011,
         "output_tokens": 77,
-        "seconds": 24.46
+        "seconds": 11.88
       }
     },
     {
@@ -190,9 +191,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 1999,
-        "output_tokens": 68,
-        "seconds": 22.19
+        "input_tokens": 1998,
+        "output_tokens": 67,
+        "seconds": 12.84
       }
     }
   ]
