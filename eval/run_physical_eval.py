@@ -115,6 +115,9 @@ def to_md(name: str, s: dict) -> str:
              f"| Threads with evidence problems | {s['evidence_problems']} |",
              f"| Auto-booked, one source | {r['one_source']['auto_booked']} ({r['one_source']['auto_rate']:.0%}), {r['one_source']['wrong_among_auto']} wrong |",
              f"| Auto-booked, two sources agree | {r['two_source']['auto_booked']} ({r['two_source']['auto_rate']:.0%}), {r['two_source']['wrong_among_auto']} wrong |",
+             *([f"| Completed / failed | {s['usage']['completed']} / {s['usage']['failed']} |",
+                f"| Model calls, tokens in/out | {s['usage']['model_calls']}, {s['usage']['input_tokens']:,} / {s['usage']['output_tokens']:,} |",
+                f"| Avg seconds per thread | {s['usage']['avg_seconds']} |"] if "usage" in s else []),
              "", "| Scenario | Correct |", "|---|---|",
              *[f"| {k} | {v} |" for k, v in s["correct_by_scenario"].items()]]
     return "\n".join(lines) + "\n"
@@ -142,11 +145,17 @@ def main() -> None:
     else:
         from tradechat.physical.agent import DEFAULT_MODEL, extract_many
         out = asyncio.run(extract_many(threads, model=a.model or DEFAULT_MODEL))
-        xs = [x for x, _ in out]
+        metas = [m for _, m in out]
+        done = [i for i, m in enumerate(metas) if "error" not in m]
+        rows, threads = [rows[i] for i in done], [threads[i] for i in done]
+        xs = [out[i][0] for i in done]
         name, has_ev = f"agent ({a.model or DEFAULT_MODEL})", True
 
     assessments = [assess(t, x, has_ev, a.engine) for t, x in zip(threads, xs)]
     s = score(rows, xs, assessments)
+    if a.engine == "agent":
+        from tradechat.mcp_agent import usage_summary
+        s["usage"] = usage_summary(metas)
     s["engine"] = name
     out_dir = ROOT / "results"
     out_dir.mkdir(exist_ok=True)

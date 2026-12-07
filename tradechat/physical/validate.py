@@ -15,7 +15,7 @@ import re
 
 from ..refdata import COUNTERPARTIES, TRADER_DIRECTORY
 from .refdata import DISCHARGE_PORTS, GRADES, TRADE_DATE
-from .schema import (TERM_FIELDS, DealStatus, FixedRange, Incoterm, MonthAverage, PhysicalDeal,
+from .schema import (TERM_FIELDS, DealStatus, Incoterm, PhysicalDeal,
                      PhysicalExtraction, Thread)
 
 REQUIRED = ["side", "counterparty_trader", "grade", "quantity", "quantity_unit", "tolerance_pct",
@@ -80,10 +80,10 @@ def validate_deal(d: PhysicalDeal) -> list[dict]:
 
     if d.price and d.laycan_start:
         w = d.price.window
-        if isinstance(w, FixedRange):
+        if w.kind == "fixed_range":
             if w.end < w.start or abs((w.start - d.laycan_start).days) > 45:
                 out.append(_f("PRICING_WINDOW", f"fixed range {w.start}..{w.end} vs laycan {d.laycan_start}"))
-        elif isinstance(w, MonthAverage):
+        elif w.kind == "month_average":
             mi = MON.index(w.month[:3])
             if abs((mi - (d.laycan_start.month - 1)) % 12) not in (0, 1, 11):
                 out.append(_f("PRICING_WINDOW", f"{w.month} average vs laycan {d.laycan_start}"))

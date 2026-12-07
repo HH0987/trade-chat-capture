@@ -47,6 +47,6 @@ def test_ask_agent_reads_book_through_mcp(tmp_path):
         def build(self, tools):
             return create_agent(Scripted(), tools, system_prompt=SYSTEM_PROMPT, response_format=BookAnswer)
 
-    ans, calls = asyncio.run(ScriptedBookAgent(db_url=url).ask("how many unconfirmed?"))
-    assert calls == ["list_trades", "BookAnswer"]
+    ans, meta = asyncio.run(ScriptedBookAgent(db_url=url).ask("how many unconfirmed?"))
+    assert meta["tool_calls"] == ["list_trades", "BookAnswer"]
     assert ans.value == expected > 0

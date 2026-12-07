@@ -156,10 +156,20 @@ Questions cover positions by month and product, confirmed-only positions, trades
 | Book tools called directly | 50 / 50 (SQLite and Postgres) |
 | LangChain agent, plain-English questions | *run it* |
 
-### Filling in the agent columns
+### Live runs against Gemini (free tier)
+
+Live evals run on GitHub Actions, not on a laptop, so the API key stays in a repo secret:
+
+1. Add a `GEMINI_API_KEY` repository secret (Google AI Studio → Get API key).
+2. Edit `eval/ci_config.json`: dataset, how many items, requests per minute. Push it.
+3. The `agent-eval` job picks the newest stable Gemini Flash model the key can use (`scripts/pick_gemini_model.py`), runs a one-chat smoke test, then the three agent evals. It publishes the results to the `eval-results` branch (`latest/` plus one folder per run).
+
+Only changes to `ci_config.json` (or a manual run) trigger live evals, so ordinary pushes don't use up the free daily quota. Rate limits, retries, timeouts and a step cap are set by `TRADECHAT_RPM`, `TRADECHAT_MAX_RETRIES`, `TRADECHAT_TIMEOUT` and `TRADECHAT_MAX_STEPS`. If the daily quota runs out mid-run, the rest of the batch is skipped and reported, not scored as wrong.
+
+### Filling in the agent columns locally
 
 ```bash
-export ANTHROPIC_API_KEY=...
+export GOOGLE_API_KEY=...            # or ANTHROPIC_API_KEY / OPENAI_API_KEY with --model
 python -m eval.run_eval --engine agent
 python -m tradechat.pipeline --engine agent
 python -m eval.book_questions --engine agent
@@ -171,7 +181,7 @@ Any LangChain provider works: `--model openai:gpt-5.1`.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q                                      # 26 tests (31 with Postgres), no API key needed
+pytest -q                                      # 32 tests (37 with Postgres), no API key needed
 docker compose up                              # Postgres + API on :8000 (/docs for the UI)
 python -m tradechat.pipeline --engine baseline # chats -> book -> reconciliation
 python -m eval.book_questions --engine tools

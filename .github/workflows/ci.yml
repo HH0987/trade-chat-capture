@@ -4,11 +4,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      run_agent_eval:
-        description: "Also run the LLM agent eval (needs ANTHROPIC_API_KEY secret)"
-        type: boolean
-        default: false
 
 jobs:
   test:
@@ -42,23 +37,85 @@ jobs:
         run: python -m eval.book_questions --engine tools --db "$TRADECHAT_TEST_PG" | head -3 >> "$GITHUB_STEP_SUMMARY"
 
   agent-eval:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_agent_eval
+    # Live evals against a real model. Runs when eval/ci_config.json changes (so ordinary pushes
+    # don't spend the free daily quota) or by hand. Results are published to the eval-results branch.
     needs: test
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write
     env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Decide whether to run
+        id: gate
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then echo "No GEMINI_API_KEY secret; skipping live evals." | tee -a "$GITHUB_STEP_SUMMARY"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD~1 HEAD | grep -q '^eval/ci_config.json$'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "eval/ci_config.json unchanged; skipping live evals." | tee -a "$GITHUB_STEP_SUMMARY"; echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
-      - run: python -m eval.run_eval --engine agent >> "$GITHUB_STEP_SUMMARY"
-      - run: python -m tradechat.pipeline --engine agent --db sqlite:///book.db >> "$GITHUB_STEP_SUMMARY"
-      - run: python -m eval.book_questions --engine agent --db sqlite:///book.db >> "$GITHUB_STEP_SUMMARY"
-      - run: python -m eval.run_physical_eval --engine agent >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: agent-eval
-          path: results/
+      - name: Install
+        if: steps.gate.outputs.run == 'true'
+        run: pip install -r requirements.txt
+      - name: Load config and pick model
+        if: steps.gate.outputs.run == 'true'
+        run: python scripts/ci_env.py >> "$GITHUB_ENV"
+      - name: Smoke test (one chat, fail fast)
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          echo "Model: $TRADECHAT_MODEL" | tee -a "$GITHUB_STEP_SUMMARY"
+          python -m eval.run_eval --engine agent --data "$FUT_DATA" --limit 1 | tee smoke.txt
+          python - <<'PY'
+          import glob, json, sys
+          f = [p for p in glob.glob("results/agent_*.json")][0]
+          u = json.load(open(f))["usage"]
+          print(u)
+          sys.exit(0 if u["completed"] == 1 else f"smoke test failed: {u['error_samples']}")
+          PY
+      - name: Futures capture eval
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        run: python -m eval.run_eval --engine agent --data "$FUT_DATA" --limit "$FUT_LIMIT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Physical deal eval
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        run: python -m eval.run_physical_eval --engine agent --data "$PHY_DATA" --limit "$PHY_LIMIT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Book questions eval
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        run: python -m eval.book_questions --engine agent --db sqlite:///book.db --n "$BOOK_N" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish results to eval-results branch
+        if: always() && steps.gate.outputs.run == 'true'
+        run: |
+          RUN_DIR="runs/$(date -u +%Y%m%dT%H%M%SZ)_${GITHUB_SHA::7}"
+          mkdir -p /tmp/pub && cp -r results /tmp/pub/results
+          python - <<PY
+          import json, os
+          json.dump({"sha": os.environ["GITHUB_SHA"], "model": os.environ.get("TRADECHAT_MODEL"),
+                     "config": json.load(open("eval/ci_config.json")), "run_url":
+                     f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"},
+                    open("/tmp/pub/results/run.json", "w"), indent=2)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin eval-results >/dev/null; then
+            git fetch origin eval-results && git worktree add /tmp/er eval-results
+          else
+            git worktree add --detach /tmp/er && (cd /tmp/er && git checkout --orphan eval-results && git rm -rqf .)
+          fi
+          cd /tmp/er
+          mkdir -p "$RUN_DIR" && cp -r /tmp/pub/results/. "$RUN_DIR/"
+          rm -rf latest && mkdir -p latest && cp -r /tmp/pub/results/. latest/
+          git add -A && git commit -qm "eval results ${GITHUB_SHA::7} ($TRADECHAT_MODEL)" && git push origin eval-results

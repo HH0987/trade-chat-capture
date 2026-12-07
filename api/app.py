@@ -59,7 +59,32 @@ def _check_token(token: str | None) -> None:
 
 @app.get("/health")
 def health() -> dict:
+    """Liveness: the process is up."""
     return {"ok": True}
+
+
+@app.get("/ready")
+def ready() -> dict:
+    """Readiness: database reachable and a model key configured. 503 if not."""
+    import sqlalchemy as sa
+
+    from tradechat.mcp_agent import DEFAULT_MODEL, check_model_config
+    checks = {}
+    try:
+        with get_store().engine.connect() as cx:
+            cx.execute(sa.text("select 1"))
+        checks["database"] = "ok"
+    except Exception as e:  # noqa: BLE001
+        checks["database"] = f"error: {type(e).__name__}"
+    try:
+        check_model_config(DEFAULT_MODEL)
+        checks["model"] = f"ok ({DEFAULT_MODEL})"
+    except RuntimeError as e:
+        checks["model"] = f"error: {e}"
+    ok = all(v.startswith("ok") for v in checks.values())
+    if not ok:
+        raise HTTPException(status_code=503, detail=checks)
+    return {"ok": True, **checks}
 
 
 @app.post("/extract", response_model=ExtractResponse)
@@ -102,7 +127,7 @@ async def extract_physical(thread: PhysicalThread, engine: Literal["agent", "rec
     from tradechat.physical.recap_parser import parse_recap
     from tradechat.physical.schema import DealStatus, PhysicalDeal, PhysicalExtraction
     from tradechat.physical.validate import enrich
-    calls: list[str] = []
+    meta: dict = {"tool_calls": []}
     if engine == "recap":
         d = parse_recap(thread)
         x = PhysicalExtraction(deal=enrich(d) if d else PhysicalDeal(status=DealStatus.NOT_AGREED))
@@ -112,12 +137,12 @@ async def extract_physical(thread: PhysicalThread, engine: Literal["agent", "rec
             from tradechat.physical.agent import PhysicalAgent
             _physical_agent = PhysicalAgent()
         try:
-            x, calls = await _physical_agent.extract(thread)
+            x, meta = await _physical_agent.extract(thread)
         except Exception as e:
             raise HTTPException(status_code=502, detail=f"agent failed: {type(e).__name__}: {e}")
     a = assess(thread, x, engine == "agent", engine)
     return {"engine": engine, "deal": x.deal.model_dump(mode="json"), "evidence": [e.model_dump() for e in x.evidence],
-            "flags": a["flags"], "auto_book": a["auto_two"], "tool_calls": calls}
+            "flags": a["flags"], "auto_book": a["auto_two"], "tool_calls": meta["tool_calls"]}
 
 
 class Decision(BaseModel):
@@ -182,10 +207,10 @@ async def ask(q: Question, x_api_token: str | None = Header(default=None)) -> di
         from tradechat.ask import BookAgent
         _book_agent = BookAgent(db_url=str(get_store().engine.url.render_as_string(hide_password=False)))
     try:
-        ans, calls = await _book_agent.ask(q.question)
+        ans, meta = await _book_agent.ask(q.question)
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"agent failed: {type(e).__name__}: {e}")
-    return {**ans.model_dump(), "tool_calls": calls}
+    return {**ans.model_dump(), "tool_calls": meta["tool_calls"]}
 
 
 handler = Mangum(app, lifespan="off")

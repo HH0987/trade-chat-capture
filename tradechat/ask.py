@@ -46,14 +46,15 @@ class BookAgent(MCPAgent):
     def client(self):
         return book_client(self.db_url)
 
-    async def ask(self, question: str) -> tuple[BookAnswer, list[str]]:
+    async def ask(self, question: str) -> tuple[BookAnswer, dict]:
         return await self.run(question)
 
 
-async def ask_many(questions: list[str], model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL, concurrency: int = 4):
+async def ask_many(questions: list[str], model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL,
+                   concurrency: int | None = None):
     return await run_many(BookAgent(model, db_url), questions, concurrency)
 
 
 if __name__ == "__main__":
-    a, calls = asyncio.run(BookAgent().ask(" ".join(sys.argv[1:])))
-    print(a.model_dump_json(indent=2), "\ntools:", calls)
+    a, meta = asyncio.run(BookAgent().ask(" ".join(sys.argv[1:])))
+    print(a.model_dump_json(indent=2), "\n", meta)

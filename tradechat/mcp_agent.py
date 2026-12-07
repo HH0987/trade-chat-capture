@@ -1,29 +1,69 @@
 """Shared plumbing for agents that get their tools from one MCP server.
 
-The MCP adapter's default starts a new server process for every tool call (measured at
-~0.6s per call here). This class opens one session and reuses it for every call in a run:
+Production concerns handled here, once, for all three agents:
+- One MCP session per run (the adapter's default starts a server process per tool call).
+- Rate limiting to the provider's quota (TRADECHAT_RPM requests per minute).
+- Retries: the provider client retries transient errors; on top of that each item is retried
+  with backoff on rate-limit errors, and a daily-quota error stops the batch cleanly instead
+  of failing every remaining item.
+- Timeouts per model call (TRADECHAT_TIMEOUT) and a cap on agent steps (TRADECHAT_MAX_STEPS),
+  so one confused conversation can't loop or hang.
+- Usage per item: tool calls, input/output tokens, model calls, seconds.
+- Fails fast with a clear message if the provider's API key isn't set.
 
     async with TicketAgent() as agent:          # one MCP server process for the whole batch
-        tickets = [await agent.extract(c) for c in chats]
-
-Calling extract()/ask() outside `async with` still works: it opens a session for that one
-request (one process per request rather than per tool call), which suits a web handler.
+        ticket, meta = await agent.extract(chat)
 """
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sys
+import time
 from contextlib import AsyncExitStack
 from pathlib import Path
 
 from langchain.agents import create_agent
+from langchain.agents.structured_output import ToolStrategy
 from langchain.chat_models import init_chat_model
+from langchain_core.rate_limiters import InMemoryRateLimiter
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MODEL = os.environ.get("TRADECHAT_MODEL", "anthropic:claude-sonnet-5-5")
+DEFAULT_MODEL = os.environ.get("TRADECHAT_MODEL", "google_genai:gemini-flash-latest")
+log = logging.getLogger("tradechat.agent")
+
+KEY_FOR_PROVIDER = {"google_genai": ("GOOGLE_API_KEY", "GEMINI_API_KEY"), "anthropic": ("ANTHROPIC_API_KEY",),
+                    "openai": ("OPENAI_API_KEY",)}
+
+
+class QuotaExhausted(RuntimeError):
+    """The provider's daily quota is used up; retrying today won't help."""
+
+
+def check_model_config(model: str) -> None:
+    provider = model.split(":", 1)[0]
+    keys = KEY_FOR_PROVIDER.get(provider)
+    if keys and not any(os.environ.get(k) for k in keys):
+        raise RuntimeError(f"model {model!r} needs one of {', '.join(keys)} set in the environment")
+    if provider == "google_genai" and not os.environ.get("GOOGLE_API_KEY") and os.environ.get("GEMINI_API_KEY"):
+        os.environ["GOOGLE_API_KEY"] = os.environ["GEMINI_API_KEY"]
+
+
+_limiters: dict[float, InMemoryRateLimiter] = {}
+
+
+def make_llm(model: str):
+    check_model_config(model)
+    rpm = float(os.environ.get("TRADECHAT_RPM", "0"))
+    kw = {"temperature": 0, "max_retries": int(os.environ.get("TRADECHAT_MAX_RETRIES", "4")),
+          "timeout": float(os.environ.get("TRADECHAT_TIMEOUT", "90"))}
+    if rpm > 0:
+        kw["rate_limiter"] = _limiters.setdefault(rpm, InMemoryRateLimiter(
+            requests_per_second=rpm / 60, check_every_n_seconds=0.2, max_bucket_size=1))
+    return init_chat_model(model, **kw)
 
 
 def stdio_client(name: str, module: str, extra_env: dict | None = None) -> MultiServerMCPClient:
@@ -38,6 +78,16 @@ def stdio_client(name: str, module: str, extra_env: dict | None = None) -> Multi
     })
 
 
+def _is_rate_limit(e: Exception) -> bool:
+    s = f"{type(e).__name__} {e}".lower()
+    return any(k in s for k in ("429", "resource_exhausted", "rate limit", "ratelimit", "quota"))
+
+
+def _is_daily_quota(e: Exception) -> bool:
+    s = str(e).lower()
+    return any(k in s for k in ("perday", "per day", "per_day", "requests per day", "daily"))
+
+
 class MCPAgent:
     server_name: str
     system_prompt: str
@@ -47,14 +97,23 @@ class MCPAgent:
         self.model_name = model
         self._stack: AsyncExitStack | None = None
         self._agent = None
+        self.max_steps = int(os.environ.get("TRADECHAT_MAX_STEPS", "24"))
 
     def client(self) -> MultiServerMCPClient:
         raise NotImplementedError
 
     def build(self, tools):
-        """Make the agent graph. Override to swap in a different model (tests use a scripted one)."""
-        llm = init_chat_model(self.model_name, temperature=0)
-        return create_agent(llm, tools, system_prompt=self.system_prompt, response_format=self.response_format)
+        """Make the agent graph. Override to swap in a different model (tests use a scripted one).
+
+        ToolStrategy returns the structured answer as a final tool call, which works the same
+        on every provider that supports tool calling.
+        """
+        return create_agent(make_llm(self.model_name), tools, system_prompt=self.system_prompt,
+                            response_format=ToolStrategy(self.response_format))
+
+    @property
+    def actor(self) -> str:
+        return f"agent:{self.model_name}"
 
     async def __aenter__(self):
         self._stack = AsyncExitStack()
@@ -66,25 +125,73 @@ class MCPAgent:
         await self._stack.aclose()
         self._stack, self._agent = None, None
 
-    async def run(self, content: str) -> tuple[object, list[str]]:
+    async def run(self, content: str) -> tuple[object, dict]:
+        """One item. Returns (structured result, meta: tool_calls, tokens, model_calls, seconds)."""
         if self._agent is None:
             async with self:
                 return await self.run(content)
-        res = await self._agent.ainvoke({"messages": [{"role": "user", "content": content}]})
-        calls = [tc["name"] for m in res["messages"] for tc in (getattr(m, "tool_calls", None) or [])]
-        return res["structured_response"], calls
+        t0 = time.monotonic()
+        res = await self._agent.ainvoke({"messages": [{"role": "user", "content": content}]},
+                                        config={"recursion_limit": self.max_steps})
+        meta = {"tool_calls": [], "model_calls": 0, "input_tokens": 0, "output_tokens": 0}
+        for m in res["messages"]:
+            meta["tool_calls"] += [tc["name"] for tc in (getattr(m, "tool_calls", None) or [])]
+            u = getattr(m, "usage_metadata", None)
+            if u:
+                meta["model_calls"] += 1
+                meta["input_tokens"] += u.get("input_tokens", 0)
+                meta["output_tokens"] += u.get("output_tokens", 0)
+        meta["seconds"] = round(time.monotonic() - t0, 2)
+        if res.get("structured_response") is None:
+            raise RuntimeError("agent finished without a structured answer")
+        return res["structured_response"], meta
 
 
-async def run_many(agent: MCPAgent, contents: list[str], concurrency: int = 4):
-    """Run a batch over one shared MCP session. A failed item returns (None, [error])."""
+async def run_many(agent: MCPAgent, contents: list[str], concurrency: int | None = None,
+                   attempts: int = 3) -> list[tuple[object | None, dict]]:
+    """Run a batch over one shared MCP session.
+
+    Each failed item returns (None, {"error": ...}). Rate-limit errors are retried with backoff.
+    If the daily quota runs out, the remaining items return {"error": "skipped: daily quota"}
+    so the caller can score what did complete.
+    """
+    concurrency = concurrency or int(os.environ.get("TRADECHAT_CONCURRENCY", "2"))
     sem = asyncio.Semaphore(concurrency)
+    stop = asyncio.Event()
 
-    async def one(c):
+    async def one(i: int, c: str):
         async with sem:
-            try:
-                return await agent.run(c)
-            except Exception as e:
-                return None, [f"error: {type(e).__name__}: {e}"]
+            for attempt in range(attempts):
+                if stop.is_set():
+                    return None, {"error": "skipped: daily quota"}
+                try:
+                    return await agent.run(c)
+                except Exception as e:  # noqa: BLE001 - one bad item must not sink the batch
+                    if _is_rate_limit(e) and _is_daily_quota(e):
+                        stop.set()
+                        log.warning("daily quota exhausted at item %d: %s", i, str(e)[:200])
+                        return None, {"error": f"quota: {str(e)[:300]}"}
+                    if _is_rate_limit(e) and attempt < attempts - 1:
+                        wait = float(os.environ.get("TRADECHAT_RETRY_WAIT", "20")) * (attempt + 1)
+                        log.warning("rate limited on item %d, retrying in %ds", i, wait)
+                        await asyncio.sleep(wait)
+                        continue
+                    log.warning("item %d failed: %s", i, str(e)[:300])
+                    return None, {"error": f"{type(e).__name__}: {str(e)[:500]}"}
 
     async with agent:
-        return await asyncio.gather(*(one(c) for c in contents))
+        return await asyncio.gather(*(one(i, c) for i, c in enumerate(contents)))
+
+
+def usage_summary(metas: list[dict]) -> dict:
+    done = [m for m in metas if "error" not in m]
+    errors = [m["error"] for m in metas if "error" in m]
+    return {
+        "completed": len(done), "failed": len(errors),
+        "skipped_quota": sum(e.startswith("skipped") for e in errors),
+        "model_calls": sum(m.get("model_calls", 0) for m in done),
+        "input_tokens": sum(m.get("input_tokens", 0) for m in done),
+        "output_tokens": sum(m.get("output_tokens", 0) for m in done),
+        "avg_seconds": round(sum(m.get("seconds", 0) for m in done) / max(len(done), 1), 2),
+        "error_samples": errors[:5],
+    }

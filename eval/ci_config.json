@@ -1,0 +1,10 @@
+{
+  "run": 1,
+  "note": "First live run: small dev subsets to prove the pipeline end to end within free-tier quota",
+  "model": "auto",
+  "rpm": 8,
+  "concurrency": 2,
+  "futures": {"data": "data/dev_set.jsonl", "limit": 12},
+  "physical": {"data": "data/physical_dev.jsonl", "limit": 12},
+  "book": {"n": 10}
+}

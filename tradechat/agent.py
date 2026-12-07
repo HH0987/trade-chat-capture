@@ -68,17 +68,11 @@ class TicketAgent(MCPAgent):
         return f"agent:{self.model_name}"
 
     async def extract(self, chat: Chat) -> tuple[TradeTicket, dict]:
-        ticket, calls = await self.run(render_chat(chat))
-        return enrich(ticket), {"tool_calls": calls}
+        ticket, meta = await self.run(render_chat(chat))
+        return enrich(ticket), meta
 
 
-async def extract_many(chats: list[Chat], model: str = DEFAULT_MODEL, concurrency: int = 4):
-    """All chats over one MCP session. Returns [(ticket or None, {"tool_calls"} or {"error"})]."""
+async def extract_many(chats: list[Chat], model: str = DEFAULT_MODEL, concurrency: int | None = None):
+    """All chats over one MCP session. Returns [(ticket or None, meta)]; failed items carry meta["error"]."""
     out = await run_many(TicketAgent(model), [render_chat(c) for c in chats], concurrency)
-    results = []
-    for ticket, calls in out:
-        if ticket is None:
-            results.append((None, {"error": calls[0]}))
-        else:
-            results.append((enrich(ticket), {"tool_calls": calls}))
-    return results
+    return [((enrich(t) if t is not None else None), meta) for t, meta in out]

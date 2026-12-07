@@ -1,3 +1,2 @@
-# Optional model providers. Anthropic and OpenAI are in requirements.txt.
-langchain-google-genai>=2.0   # --model google_genai:<gemini model>
+# Optional extra model providers. Anthropic, OpenAI and Google are in requirements.txt.
 langchain-ollama>=0.3         # --model ollama:qwen3:8b (local, free)

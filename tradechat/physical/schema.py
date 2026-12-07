@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 from enum import Enum
-from typing import Annotated, Literal, Optional, Union
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -40,28 +40,46 @@ class TolOption(str, Enum):
     SELLER = "seller"
 
 
-class BLWindow(BaseModel):
-    """Average of quotations around the bill of lading date. 2-1-2 = 2 before, BL day, 2 after."""
-    kind: Literal["bl_window"] = "bl_window"
-    quotes_before: int = Field(ge=0, le=10)
-    include_bl: bool
-    quotes_after: int = Field(ge=0, le=10)
+class PricingWindow(BaseModel):
+    """How the benchmark is averaged. One flat object (not a union) so every model provider's
+    schema format can express it; `kind` says which fields apply.
+
+    bl_window:     quotes around the bill of lading date. 2-1-2 = 2 before, BL day, 2 after.
+    fixed_range:   every quotation between two calendar dates, both included.
+    month_average: every quotation in a calendar month, e.g. JAN27.
+    """
+    kind: Literal["bl_window", "fixed_range", "month_average"]
+    quotes_before: Optional[int] = Field(default=None, ge=0, le=10, description="bl_window only")
+    include_bl: Optional[bool] = Field(default=None, description="bl_window only: is the BL day itself priced")
+    quotes_after: Optional[int] = Field(default=None, ge=0, le=10, description="bl_window only")
+    start: Optional[date] = Field(default=None, description="fixed_range only")
+    end: Optional[date] = Field(default=None, description="fixed_range only")
+    month: Optional[str] = Field(default=None, pattern=r"^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\d{2}$",
+                                 description="month_average only, e.g. JAN27")
+
+    @model_validator(mode="after")
+    def _fields_match_kind(self) -> "PricingWindow":
+        need = {"bl_window": ("quotes_before", "include_bl", "quotes_after"),
+                "fixed_range": ("start", "end"), "month_average": ("month",)}[self.kind]
+        missing = [f for f in need if getattr(self, f) is None]
+        if missing:
+            raise ValueError(f"{self.kind} needs {', '.join(missing)}")
+        for f in ("quotes_before", "include_bl", "quotes_after", "start", "end", "month"):
+            if f not in need:
+                object.__setattr__(self, f, None)
+        return self
 
 
-class FixedRange(BaseModel):
-    """Average over fixed calendar dates, both included."""
-    kind: Literal["fixed_range"] = "fixed_range"
-    start: date
-    end: date
+def BLWindow(quotes_before: int, include_bl: bool, quotes_after: int) -> PricingWindow:  # noqa: N802
+    return PricingWindow(kind="bl_window", quotes_before=quotes_before, include_bl=include_bl, quotes_after=quotes_after)
 
 
-class MonthAverage(BaseModel):
-    """Average of all quotations in a calendar month, e.g. JAN27."""
-    kind: Literal["month_average"] = "month_average"
-    month: str = Field(pattern=r"^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\d{2}$")
+def FixedRange(start: date, end: date) -> PricingWindow:  # noqa: N802
+    return PricingWindow(kind="fixed_range", start=start, end=end)
 
 
-PricingWindow = Annotated[Union[BLWindow, FixedRange, MonthAverage], Field(discriminator="kind")]
+def MonthAverage(month: str) -> PricingWindow:  # noqa: N802
+    return PricingWindow(kind="month_average", month=month)
 
 
 class PriceFormula(BaseModel):

@@ -131,12 +131,12 @@ def t_bench(rng, d: PhysicalDeal) -> str:
 
 def t_window(rng, d: PhysicalDeal) -> str:
     w = d.price.window
-    if isinstance(w, BLWindow):
+    if w.kind == "bl_window":
         if w.include_bl:
             code = f"{w.quotes_before}-1-{w.quotes_after}"
             return rng.choice([f"{code} around BL", f"{code} BL", f"{w.quotes_before + 1 + w.quotes_after} quotes {code} around BL"])
         return rng.choice([f"{w.quotes_after} quotes after BL", f"{w.quotes_after} days post BL (BL excluded)"])
-    if isinstance(w, FixedRange):
+    if w.kind == "fixed_range":
         m = MONTH_NAMES[w.start.month - 1][:3]
         if w.start.month == w.end.month:
             return rng.choice([f"fixed pricing {w.start.day}-{w.end.day} {m}", f"priced {m} {w.start.day}-{w.end.day} fixed dates"])
@@ -166,12 +166,12 @@ def recap_text(d: PhysicalDeal, cp_company: str, rng) -> str:
     x = d.price.differential
     price = f"{BENCHMARKS[d.price.benchmark]['name']} {'+' if x >= 0 else '-'} USD {abs(x):.2f}/{d.price.per.value}"
     w = d.price.window
-    if isinstance(w, BLWindow):
+    if w.kind == "bl_window":
         if w.include_bl:
             period = f"Average of {w.quotes_before + 1 + w.quotes_after} quotations, {w.quotes_before}-1-{w.quotes_after} around BL date (BL = day 0)"
         else:
             period = f"Average of {w.quotes_after} quotations after BL date (BL excluded)"
-    elif isinstance(w, FixedRange):
+    elif w.kind == "fixed_range":
         period = f"Fixed {w.start.isoformat()} to {w.end.isoformat()} (both dates included)"
     else:
         mi = MON.index(w.month[:3])

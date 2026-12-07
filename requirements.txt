@@ -8,6 +8,7 @@ langchain>=1.0,<2
 langchain-core>=1.0,<2
 langchain-anthropic>=1.0
 langchain-openai>=1.0
+langchain-google-genai>=2.0
 langchain-mcp-adapters>=0.3,<0.4
 langgraph>=1.0
 sqlalchemy>=2.0,<3

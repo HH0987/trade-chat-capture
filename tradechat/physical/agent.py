@@ -63,11 +63,11 @@ class PhysicalAgent(MCPAgent):
     def client(self):
         return physical_client()
 
-    async def extract(self, thread: Thread) -> tuple[PhysicalExtraction, list[str]]:
-        x, calls = await self.run(thread.render())
-        return x.model_copy(update={"deal": enrich(x.deal)}), calls
+    async def extract(self, thread: Thread) -> tuple[PhysicalExtraction, dict]:
+        x, meta = await self.run(thread.render())
+        return x.model_copy(update={"deal": enrich(x.deal)}), meta
 
 
-async def extract_many(threads: list[Thread], model: str = DEFAULT_MODEL, concurrency: int = 4):
+async def extract_many(threads: list[Thread], model: str = DEFAULT_MODEL, concurrency: int | None = None):
     out = await run_many(PhysicalAgent(model), [t.render() for t in threads], concurrency)
-    return [((x.model_copy(update={"deal": enrich(x.deal)}) if x else None), calls) for x, calls in out]
+    return [((x.model_copy(update={"deal": enrich(x.deal)}) if x else None), meta) for x, meta in out]

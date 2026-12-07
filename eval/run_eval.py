@@ -99,7 +99,7 @@ def score(rows: list[dict], preds: list[TradeTicket | None]) -> dict:
         "n_chats": n,
         "n_real_trades": n_done,
         "errors": errors,
-        "status_accuracy": round(sum(v for (t, p), v in confusion.items() if t == p) / n, 4),
+        "status_accuracy": round(sum(v for (t, p), v in confusion.items() if t == p) / max(n, 1), 4),
         "false_bookings": len(false_bookings),
         "false_booking_rate": round(len(false_bookings) / max(n_not_done, 1), 4),
         "missed_trades": len(missed),
@@ -125,6 +125,9 @@ def to_markdown(name: str, s: dict) -> str:
         f"| Ticket exact match (all fields right) | {s['ticket_exact_match']:.1%} |",
         f"| Flag precision / recall | {s['flag_precision']:.1%} / {s['flag_recall']:.1%} |",
         f"| Run errors | {s['errors']} |",
+        *([f"| Completed / failed | {s['usage']['completed']} / {s['usage']['failed']} |",
+           f"| Model calls, tokens in/out | {s['usage']['model_calls']}, {s['usage']['input_tokens']:,} / {s['usage']['output_tokens']:,} |",
+           f"| Avg seconds per chat | {s['usage']['avg_seconds']} |"] if "usage" in s else []),
         "", "| Field | Accuracy |", "|---|---|",
         *[f"| {f} | {v:.1%} |" for f, v in s["field_accuracy"].items()],
         "", "| Scenario | Correct |", "|---|---|",
@@ -150,7 +153,7 @@ def main() -> None:
     ap.add_argument("--data", default=str(ROOT / "data" / "test_set.jsonl"))
     ap.add_argument("--model", default=None)
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--concurrency", type=int, default=4)
+    ap.add_argument("--concurrency", type=int, default=None)
     a = ap.parse_args()
 
     rows = [json.loads(l) for l in open(a.data)][: a.limit]
@@ -164,14 +167,16 @@ def main() -> None:
         model = a.model or DEFAULT_MODEL
         preds, meta = run_agent(chats, model, a.concurrency)
         name = f"agent ({model})"
-    s = score(rows, preds)
+    # Score only the items the engine actually completed; failures are reported, not counted as wrong answers.
+    done = [i for i, m in enumerate(meta) if "error" not in m]
+    s = score([rows[i] for i in done], [preds[i] for i in done])
     s["engine"], s["seconds"] = name, round(time.time() - t0, 1)
     tool_counts = Counter(t for m in meta for t in m.get("tool_calls", []))
     if tool_counts:
         s["tool_calls"] = dict(tool_counts)
-    run_errors = [m["error"] for m in meta if "error" in m]
-    if run_errors:
-        s["run_error_samples"] = run_errors[:5]
+    if a.engine == "agent":
+        from tradechat.mcp_agent import usage_summary
+        s["usage"] = usage_summary(meta)
 
     out = ROOT / "results"
     out.mkdir(exist_ok=True)

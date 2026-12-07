@@ -107,7 +107,7 @@ def test_physical_agent_loop_through_mcp():
             return create_agent(Scripted(), tools, system_prompt=SYSTEM_PROMPT, response_format=PhysicalExtraction)
 
     _, thread, _ = first("clean_recap")
-    x, calls = asyncio.run(ScriptedAgent().extract(thread))
-    assert calls == ["parse_dates", "PhysicalExtraction"]
+    x, meta = asyncio.run(ScriptedAgent().extract(thread))
+    assert meta["tool_calls"] == ["parse_dates", "PhysicalExtraction"]
     assert str(x.deal.laycan_start) == "2027-01-12"
     assert x.deal.counterparty == "CALD"  # model said WRONG; code resolved it from the handle

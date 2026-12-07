@@ -174,25 +174,36 @@ def main() -> None:
 
     if a.engine == "tools":
         got = [tool_answer(store, q) for q in qs]
-        meta = [[] for _ in qs]
+        meta = [{} for _ in qs]
         name = "tools called directly"
     else:
         from tradechat.agent import DEFAULT_MODEL
         from tradechat.ask import ask_many
         out = asyncio.run(ask_many([q["question"] for q in qs], model=a.model or DEFAULT_MODEL, db_url=a.db))
         got = [ans.value if ans else None for ans, _ in out]
-        meta = [calls for _, calls in out]
+        meta = [m for _, m in out]
         name = f"agent ({a.model or DEFAULT_MODEL})"
 
     results = [{"id": q["id"], "question": q["question"], "truth": t, "got": g, "unit": q["unit"],
-                "correct": close(g, t, q["tol"]), "tools": m} for q, t, g, m in zip(qs, truths, got, meta)]
-    n_ok = sum(r["correct"] for r in results)
+                "correct": close(g, t, q["tol"]), "meta": m} for q, t, g, m in zip(qs, truths, got, meta)]
+    # Questions the agent failed to run are reported separately, not scored as wrong.
+    ran = [r for r in results if "error" not in (r["meta"] or {})]
+    n_ok = sum(r["correct"] for r in ran)
+    usage = None
+    if a.engine == "agent":
+        from tradechat.mcp_agent import usage_summary
+        usage = usage_summary(meta)
     out_dir = ROOT / "results"
     out_dir.mkdir(exist_ok=True)
     slug = "book_tools" if a.engine == "tools" else "book_agent"
-    (out_dir / f"{slug}.json").write_text(json.dumps({"engine": name, "correct": n_ok, "n": len(qs),
-                                                       "results": results}, indent=2))
-    print(f"## Book questions: {name}\n\n{n_ok}/{len(qs)} answers match the independent SQL\n")
+    (out_dir / f"{slug}.json").write_text(json.dumps({"engine": name, "correct": n_ok, "n": len(ran),
+                                                       "usage": usage, "results": results}, indent=2, default=str))
+    summary = f"## Book questions: {name}\n\n{n_ok}/{len(ran)} answers match the independent SQL\n"
+    if usage:
+        summary += (f"\n{usage['completed']} completed, {usage['failed']} failed; {usage['model_calls']} model calls, "
+                    f"{usage['input_tokens']:,} tokens in / {usage['output_tokens']:,} out\n")
+    (out_dir / f"{slug}.md").write_text(summary)
+    print(summary)
     for r in results[:12]:
         mark = "" if r["correct"] else f"  (got {r['got']})"
         print(f"- {r['question']} -> {r['truth']:g} {r['unit']}{mark}")
