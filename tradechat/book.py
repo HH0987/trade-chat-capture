@@ -68,7 +68,7 @@ def list_trades(store: TradeStore, product=None, tenor=None, counterparty=None, 
                 state: str | None = None) -> list[dict]:
     states = (state,) if state else LIVE
     rows = _filter(store.trades(states), product, counterparty, side, tenor)
-    keep = ("trade_id", "state", "side", "product", "structure", "tenor", "volume_lots", "price",
+    keep = ("trade_id", "version", "state", "side", "product", "structure", "tenor", "volume_lots", "price",
             "counterparty", "flags")
     return [{k: r[k] for k in keep} for r in rows]
 

@@ -35,6 +35,13 @@ def extract_all(engine: str, rows: list[dict], model: str | None = None) -> list
     return [t for t, _ in asyncio.run(extract_many(chats, model=model or DEFAULT_MODEL))]
 
 
+def actor_for(engine: str, model: str | None) -> str:
+    if engine == "agent":
+        from .agent import DEFAULT_MODEL
+        return f"agent:{model or DEFAULT_MODEL}"
+    return engine
+
+
 def build_book(store: TradeStore, rows: list[dict], tickets: list[TradeTicket | None], actor: str) -> dict:
     store.reset()
     captured = confirmed = left = 0
@@ -42,13 +49,14 @@ def build_book(store: TradeStore, rows: list[dict], tickets: list[TradeTicket | 
         if t is None:
             continue
         flags = validate(t)
-        tid = store.record_capture(row["chat"]["chat_id"], row["chat"]["trade_date"], t, flags, actor)
+        c = row["chat"]
+        tid = store.record_capture(c["chat_id"], c["trade_date"], c["our_trader"], t, flags, actor)
         if tid and t.status == Status.DONE:
             captured += 1
             if flags:
                 left += 1
             else:
-                store.confirm(tid, "trader-review")
+                store.confirm(tid, "middle-office-auto")
                 confirmed += 1
     return {"captured": captured, "auto_confirmed_clean": confirmed, "flagged_for_review": left}
 
@@ -99,7 +107,7 @@ def main() -> None:
     rows = [json.loads(l) for l in open(a.data)]
     tickets = extract_all(a.engine, rows, a.model)
     store = TradeStore(a.db)
-    stats = build_book(store, rows, tickets, actor=a.engine)
+    stats = build_book(store, rows, tickets, actor=actor_for(a.engine, a.model))
     confirms, injected = generate_confirms(rows)
     store.load_confirms(confirms)
     recon = reconcile(store)

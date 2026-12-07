@@ -11,8 +11,8 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
-from tradechat.agent import SYSTEM_PROMPT, mcp_client
-from tradechat.schema import TradeTicket
+from tradechat.agent import SYSTEM_PROMPT, TicketAgent
+from tradechat.schema import Chat, Message, TradeTicket
 
 
 SEEN_TOOL_RESULTS: list = []
@@ -42,13 +42,20 @@ class ScriptedModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=msg)])
 
 
-def test_agent_loop_with_mcp_tools():
-    async def run():
-        tools = await mcp_client().get_tools()
-        agent = create_agent(ScriptedModel(), tools, system_prompt=SYSTEM_PROMPT, response_format=TradeTicket)
-        return await agent.ainvoke({"messages": [{"role": "user", "content": "chat goes here"}]})
+class ScriptedTicketAgent(TicketAgent):
+    def build(self, tools):
+        return create_agent(ScriptedModel(), tools, system_prompt=SYSTEM_PROMPT, response_format=TradeTicket)
 
-    result = asyncio.run(run())
-    t = result["structured_response"]
+
+def test_agent_loop_with_mcp_tools():
+    chat = Chat(chat_id="x", trade_date="2026-12-04", our_trader="jfox",
+                messages=[Message(ts="08:00:00", speaker="lucia.calder", text="hi")])
+
+    async def run():
+        async with ScriptedTicketAgent() as agent:       # one MCP session for both chats
+            return [await agent.extract(chat) for _ in range(2)]
+
+    (t, meta), _ = asyncio.run(run())
     assert isinstance(t, TradeTicket) and t.counterparty == "CALD" and t.price == 72.31
+    assert meta["tool_calls"] == ["lookup_counterparty", "TradeTicket"]
     assert "CALD" in str(SEEN_TOOL_RESULTS[0])  # the MCP server answered the lookup

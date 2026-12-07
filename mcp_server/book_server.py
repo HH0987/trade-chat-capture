@@ -21,7 +21,7 @@ _store: TradeStore | None = None
 def store() -> TradeStore:
     global _store
     if _store is None:
-        _store = TradeStore(DEFAULT_URL)
+        _store = TradeStore(DEFAULT_URL, read_only=True)  # the database refuses writes from here
     return _store
 
 

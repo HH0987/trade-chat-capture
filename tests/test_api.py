@@ -22,10 +22,12 @@ def test_extract_store_review_flow(monkeypatch, tmp_path):
     assert tid and body["needs_review"]  # baseline misses the price, so it is flagged
     assert [t["trade_id"] for t in client.get("/trades?state=inferred").json()] == [tid]
 
-    r = client.post(f"/trades/{tid}/reject", json={"user": "harry", "reason": "price missing"})
+    assert client.post(f"/trades/{tid}/reject", json={"user": chat["our_trader"], "version": 1}).status_code == 403
+    assert client.post(f"/trades/{tid}/confirm", json={"user": "harry", "version": 7}).status_code == 409
+    r = client.post(f"/trades/{tid}/reject", json={"user": "harry", "version": 1, "reason": "price missing"})
     assert r.status_code == 200 and [e["event_type"] for e in r.json()["history"]] == ["CAPTURED", "REJECTED"]
-    assert client.post(f"/trades/{tid}/confirm", json={"user": "harry"}).status_code == 409
-    assert client.post("/trades/nope/confirm", json={"user": "harry"}).status_code == 404
+    assert client.post(f"/trades/{tid}/confirm", json={"user": "harry", "version": 2}).status_code == 409
+    assert client.post("/trades/nope/confirm", json={"user": "harry", "version": 1}).status_code == 404
     assert "matched" in client.get("/reconcile").json()
 
     monkeypatch.setenv("API_TOKEN", "secret")

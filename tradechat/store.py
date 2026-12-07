@@ -10,6 +10,14 @@ Lifecycle:  inferred --confirm--> confirmed
             any      --cancel---> cancelled
             confirmed --amend---> inferred (a changed trade needs confirming again)
 
+Controls:
+- Optimistic locking: every write is `UPDATE ... WHERE version = <the version read>`, and a
+  confirm must name the version the person looked at. If the trade changed in between, the
+  write is refused with ConflictError rather than confirming terms nobody reviewed.
+- Segregation of duties: the trader on the chat cannot confirm or reject their own trade.
+- Read-only mode (TradeStore(read_only=True)) for anything that only answers questions; the
+  database itself refuses writes on those connections.
+
 Works on Postgres (TRADECHAT_DB_URL=postgresql+psycopg://...) and on SQLite for local use.
 """
 from __future__ import annotations
@@ -18,6 +26,7 @@ import os
 from datetime import datetime, timezone
 
 import sqlalchemy as sa
+from sqlalchemy.pool import NullPool
 
 from .refdata import FORWARD_CURVES, TRADE_DATE
 from .schema import TERM_FIELDS, Status, TradeTicket
@@ -31,6 +40,7 @@ trades = sa.Table(
     sa.Column("trade_id", sa.String(40), primary_key=True),
     sa.Column("chat_id", sa.String(40), nullable=False, unique=True),
     sa.Column("trade_date", sa.String(10), nullable=False),
+    sa.Column("our_trader", sa.String(40), nullable=False),
     sa.Column("state", sa.String(12), nullable=False),  # inferred | confirmed | rejected | cancelled
     sa.Column("version", sa.Integer, nullable=False),
     sa.Column("side", sa.String(4)),
@@ -79,6 +89,14 @@ market_curves = sa.Table(
 )
 
 
+class ConflictError(ValueError):
+    """The trade changed since it was read; re-read and try again."""
+
+
+class SegregationError(PermissionError):
+    """The person who did the trade cannot approve it."""
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -89,8 +107,24 @@ def _terms(t: TradeTicket) -> dict:
 
 
 class TradeStore:
-    def __init__(self, url: str = DEFAULT_URL):
-        self.engine = sa.create_engine(url, future=True)
+    def __init__(self, url: str = DEFAULT_URL, read_only: bool = False):
+        # Lambda freezes between invocations, so pooled connections go stale: don't pool there.
+        # Put RDS Proxy in front of Postgres to do the pooling instead.
+        kw = {"poolclass": NullPool} if os.environ.get("AWS_LAMBDA_FUNCTION_NAME") else {}
+        self.engine = sa.create_engine(url, future=True, **kw)
+        self.read_only = read_only
+        if read_only:
+            dialect = self.engine.dialect.name
+
+            @sa.event.listens_for(self.engine, "connect")
+            def _ro(dbapi_conn, _):
+                cur = dbapi_conn.cursor()
+                if dialect == "postgresql":
+                    cur.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+                    dbapi_conn.commit()
+                elif dialect == "sqlite":
+                    cur.execute("PRAGMA query_only = ON")
+                cur.close()
 
     # ---- setup ----
     def reset(self) -> None:
@@ -111,7 +145,17 @@ class TradeStore:
             trade_id=trade_id, version=version, event_type=kind, actor=actor,
             note=note, snapshot=snapshot, at=_now()))
 
-    def record_capture(self, chat_id: str, trade_date: str, ticket: TradeTicket,
+    def _update(self, cx, row, **values) -> int:
+        """Bump the version, guarded by the version we read. Raises ConflictError if it moved."""
+        v = row["version"] + 1
+        res = cx.execute(trades.update()
+                         .where(trades.c.trade_id == row["trade_id"], trades.c.version == row["version"])
+                         .values(version=v, updated_at=_now(), **values))
+        if res.rowcount != 1:
+            raise ConflictError(f"{row['trade_id']} changed since version {row['version']}")
+        return v
+
+    def record_capture(self, chat_id: str, trade_date: str, our_trader: str, ticket: TradeTicket,
                        flags: list[dict], actor: str) -> str | None:
         """Write what the extractor read from a chat. Re-reading the same chat updates the trade.
 
@@ -127,7 +171,7 @@ class TradeStore:
                     return None
                 state = "inferred" if ticket.status == Status.DONE else "cancelled"
                 cx.execute(trades.insert().values(
-                    trade_id=trade_id, chat_id=chat_id, trade_date=trade_date, state=state,
+                    trade_id=trade_id, chat_id=chat_id, trade_date=trade_date, our_trader=our_trader, state=state,
                     version=1, flags=flag_list, updated_at=_now(), **terms))
                 self._event(cx, trade_id, 1, "CAPTURED" if state == "inferred" else "CANCELLED",
                             actor, {**terms, "flags": flag_list})
@@ -135,36 +179,37 @@ class TradeStore:
 
             if ticket.status != Status.DONE:
                 if row["state"] != "cancelled":
-                    cx.execute(trades.update().where(trades.c.trade_id == row["trade_id"]).values(
-                        state="cancelled", version=row["version"] + 1, updated_at=_now()))
-                    self._event(cx, row["trade_id"], row["version"] + 1, "CANCELLED", actor,
-                                {f: row[f] for f in TERM_FIELDS})
+                    v = self._update(cx, row, state="cancelled")
+                    self._event(cx, row["trade_id"], v, "CANCELLED", actor, {f: row[f] for f in TERM_FIELDS})
                 return row["trade_id"]
 
             if {f: row[f] for f in TERM_FIELDS} != terms or row["state"] == "cancelled":
-                v = row["version"] + 1
-                cx.execute(trades.update().where(trades.c.trade_id == row["trade_id"]).values(
-                    state="inferred", version=v, flags=flag_list, updated_at=_now(), **terms))
+                v = self._update(cx, row, state="inferred", flags=flag_list, **terms)
                 self._event(cx, row["trade_id"], v, "AMENDED", actor, {**terms, "flags": flag_list})
             return row["trade_id"]
 
-    def _transition(self, trade_id: str, frm: set[str], to: str, kind: str, actor: str, note=None) -> None:
+    def _transition(self, trade_id: str, frm: set[str], to: str, kind: str, user: str,
+                    seen_version: int | None, note=None) -> int:
         with self.engine.begin() as cx:
             row = cx.execute(sa.select(trades).where(trades.c.trade_id == trade_id)).mappings().first()
             if row is None:
                 raise KeyError(trade_id)
+            if user == row["our_trader"]:
+                raise SegregationError(f"{user} did this trade and cannot {kind.lower()} it")
+            if seen_version is not None and seen_version != row["version"]:
+                raise ConflictError(f"{trade_id} is at version {row['version']}, you reviewed {seen_version}")
             if row["state"] not in frm:
                 raise ValueError(f"{trade_id} is {row['state']}; cannot {kind.lower()}")
-            v = row["version"] + 1
-            cx.execute(trades.update().where(trades.c.trade_id == trade_id).values(
-                state=to, version=v, updated_at=_now()))
-            self._event(cx, trade_id, v, kind, actor, {f: row[f] for f in TERM_FIELDS}, note)
+            v = self._update(cx, row, state=to)
+            self._event(cx, trade_id, v, kind, user, {f: row[f] for f in TERM_FIELDS}, note)
+            return v
 
-    def confirm(self, trade_id: str, user: str) -> None:
-        self._transition(trade_id, {"inferred"}, "confirmed", "CONFIRMED", user)
+    def confirm(self, trade_id: str, user: str, seen_version: int | None = None) -> int:
+        """Approve a ticket. Pass the version the person reviewed; the API always does."""
+        return self._transition(trade_id, {"inferred"}, "confirmed", "CONFIRMED", user, seen_version)
 
-    def reject(self, trade_id: str, user: str, reason: str) -> None:
-        self._transition(trade_id, {"inferred"}, "rejected", "REJECTED", user, reason)
+    def reject(self, trade_id: str, user: str, reason: str, seen_version: int | None = None) -> int:
+        return self._transition(trade_id, {"inferred"}, "rejected", "REJECTED", user, seen_version, reason)
 
     def load_confirms(self, rows: list[dict]) -> None:
         with self.engine.begin() as cx:

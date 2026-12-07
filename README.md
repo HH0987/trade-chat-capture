@@ -76,7 +76,17 @@ inferred --confirm--> confirmed          any --cancel--> cancelled
 inferred --reject---> rejected           confirmed --amend--> inferred (needs confirming again)
 ```
 
-Reading a chat again after it has moved on (a late amendment, say) creates an AMENDED event and sends the trade back for confirmation. It doesn't silently change a confirmed trade. The Pydantic schema enforces the ticket rules: tenor format, positive volume, and spread structure matching the tenor. The database enforces valid states and positive volume a second time.
+Reading a chat again after it has moved on (a late amendment, say) creates an AMENDED event and sends the trade back for confirmation. It doesn't silently change a confirmed trade.
+
+### Controls
+
+| Control | How it's enforced |
+|---|---|
+| Nobody approves terms they didn't see | Optimistic locking. Every write is `UPDATE … WHERE version = <version read>`, and a confirm must name the version the person reviewed. If the ticket changed in between, the confirm is refused (HTTP 409). |
+| The trader can't approve their own trade | The chat's trader is stored on the trade; their confirm or reject is refused (HTTP 403). |
+| The question agent can't change the book | Its MCP server opens read-only database sessions (Postgres `READ ONLY` transactions, SQLite `query_only`), so the database itself refuses writes. |
+| Every change can be traced to a person or model | Each event records the actor, including the model name for agent captures (`agent:<model>`). |
+| Ticket rules | The Pydantic schema checks tenor format, positive volume, and spread structure matching the tenor. Database constraints check valid states and positive volume a second time. |
 
 ## Test set
 
@@ -150,7 +160,7 @@ Any LangChain provider works: `--model openai:gpt-5.1`.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q                                      # 17 tests, no API key needed
+pytest -q                                      # 18 tests (23 with Postgres), no API key needed
 docker compose up                              # Postgres + API on :8000 (/docs for the UI)
 python -m tradechat.pipeline --engine baseline # chats -> book -> reconciliation
 python -m eval.book_questions --engine tools
@@ -184,15 +194,18 @@ The database is any Postgres the function can reach (RDS or Aurora Serverless). 
 
 ## Design choices
 
-- **The model extracts; code checks; a person confirms.** Flags are recomputed from the final ticket by `tradechat/validate.py`. Nothing reaches "confirmed" without a person, or a rule a person set.
+- **The model extracts; code checks and enriches; a person confirms.** Flags are recomputed from the final ticket by `tradechat/validate.py`, and the counterparty code is resolved in code from the chat handle rather than taken from the model. Nothing reaches "confirmed" without a person, or a rule a person set.
 - **False bookings are reported separately.** A missed trade turns up at reconciliation. A trade booked that never happened creates a position, a confirmation and a settlement that all have to be unwound.
 - **Book what was agreed, flag what looks wrong.** The extractor never corrects a fat-fingered price.
 - **History, not overwrites.** Amendments and cancellations are events, so the book can always say what it looked like at any point and who changed it.
 - **No model-written SQL.** The question agent only has fixed, read-only tools. That's less flexible than text-to-SQL, but it can't run a bad query against the book, and each tool can be tested against independent SQL.
-- **MCP rather than in-process tools.** Reference data and the book are separate services. The agents, Claude Desktop and any future tool can use them without copying the logic.
+- **MCP rather than in-process tools, with one session per run.** Reference data and the book are separate services that the agents, Claude Desktop or any future tool can use. The LangChain adapter's default starts a new server process for every tool call (measured at about 0.6s each). Both agents keep one session open for a whole batch instead (about 2ms per call), and the API opens one per request.
+- **Lambda-safe database connections.** No connection pool inside Lambda, because frozen containers leave stale connections; RDS Proxy does the pooling.
 
 ## Limits and next steps
 
+- The API takes the approving user from the request body. In production it would come from the SSO token, and the segregation check would use that identity.
+- MCP runs over stdio inside the Lambda container. At higher volume the two MCP servers would run as their own services over streamable HTTP (both already support `--transport streamable-http`).
 - One trade per chat. Real chats often hold several trades, part-fills and give-ups.
 - Exchange spreads are matched as one line; real clearing reports split them into legs.
 - Curves are static, and there's one trade date.

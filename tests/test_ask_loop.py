@@ -8,7 +8,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
-from tradechat.ask import SYSTEM_PROMPT, BookAnswer, book_client
+from tradechat.ask import SYSTEM_PROMPT, BookAgent, BookAnswer
 from tradechat.pipeline import build_book
 from tradechat.schema import TradeTicket
 from tradechat.store import TradeStore
@@ -43,10 +43,10 @@ def test_ask_agent_reads_book_through_mcp(tmp_path):
     build_book(s, rows, [TradeTicket.model_validate(r["truth"]) for r in rows], "truth")
     expected = len(s.trades(("inferred",)))
 
-    async def run():
-        tools = await book_client(url).get_tools()
-        agent = create_agent(Scripted(), tools, system_prompt=SYSTEM_PROMPT, response_format=BookAnswer)
-        return await agent.ainvoke({"messages": [{"role": "user", "content": "how many unconfirmed?"}]})
+    class ScriptedBookAgent(BookAgent):
+        def build(self, tools):
+            return create_agent(Scripted(), tools, system_prompt=SYSTEM_PROMPT, response_format=BookAnswer)
 
-    ans = asyncio.run(run())["structured_response"]
+    ans, calls = asyncio.run(ScriptedBookAgent(db_url=url).ask("how many unconfirmed?"))
+    assert calls == ["list_trades", "BookAnswer"]
     assert ans.value == expected > 0

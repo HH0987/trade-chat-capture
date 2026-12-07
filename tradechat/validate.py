@@ -19,6 +19,13 @@ class Flag(str, Enum):
     COUNTERPARTY_SUSPENDED = "COUNTERPARTY_SUSPENDED"
 
 
+def enrich(ticket: TradeTicket) -> TradeTicket:
+    """Resolve the counterparty code from the chat handle in code, whatever the extractor said."""
+    if ticket.status != Status.DONE or ticket.counterparty_trader is None:
+        return ticket
+    return ticket.model_copy(update={"counterparty": TRADER_DIRECTORY.get(ticket.counterparty_trader)})
+
+
 REQUIRED = ["side", "product", "structure", "tenor", "volume_lots", "price", "counterparty_trader"]
 
 

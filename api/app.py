@@ -24,7 +24,7 @@ from pydantic import BaseModel
 
 from tradechat import baseline, book
 from tradechat.schema import Chat, TradeTicket
-from tradechat.store import TradeStore
+from tradechat.store import ConflictError, SegregationError, TradeStore
 from tradechat.validate import validate
 
 app = FastAPI(title="Trade chat capture", version="0.1.0")
@@ -82,13 +82,17 @@ async def extract(
         except Exception as e:
             raise HTTPException(status_code=502, detail=f"agent failed: {type(e).__name__}: {e}")
     flags = validate(ticket)
-    trade_id = get_store().record_capture(chat.chat_id, chat.trade_date, ticket, flags, engine) if store else None
+    actor = _agent.actor if engine == "agent" else engine
+    trade_id = (get_store().record_capture(chat.chat_id, chat.trade_date, chat.our_trader, ticket, flags, actor)
+                if store else None)
     return ExtractResponse(engine=engine, ticket=ticket, flags=flags, needs_review=bool(flags),
                            tool_calls=meta.get("tool_calls", []), trade_id=trade_id)
 
 
 class Decision(BaseModel):
+    # In production the user comes from the SSO token, not the request body.
     user: str
+    version: int  # the version of the ticket the person reviewed
     reason: str | None = None
 
 
@@ -102,13 +106,13 @@ def get_trades(state: str | None = None, product: str | None = None, counterpart
 @app.post("/trades/{trade_id}/confirm")
 def confirm(trade_id: str, d: Decision, x_api_token: str | None = Header(default=None)) -> dict:
     _check_token(x_api_token)
-    return _decide(lambda: get_store().confirm(trade_id, d.user), trade_id)
+    return _decide(lambda: get_store().confirm(trade_id, d.user, d.version), trade_id)
 
 
 @app.post("/trades/{trade_id}/reject")
 def reject(trade_id: str, d: Decision, x_api_token: str | None = Header(default=None)) -> dict:
     _check_token(x_api_token)
-    return _decide(lambda: get_store().reject(trade_id, d.user, d.reason or ""), trade_id)
+    return _decide(lambda: get_store().reject(trade_id, d.user, d.reason or "", d.version), trade_id)
 
 
 def _decide(fn, trade_id: str) -> dict:
@@ -116,7 +120,9 @@ def _decide(fn, trade_id: str) -> dict:
         fn()
     except KeyError:
         raise HTTPException(404, f"no trade {trade_id}")
-    except ValueError as e:
+    except SegregationError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:  # includes ConflictError: ticket changed since it was reviewed
         raise HTTPException(409, str(e))
     return {"trade_id": trade_id, "history": get_store().history(trade_id)}
 

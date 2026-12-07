@@ -5,16 +5,12 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import sys
 from typing import Optional
 
-from langchain.agents import create_agent
-from langchain.chat_models import init_chat_model
-from langchain_mcp_adapters.client import MultiServerMCPClient
 from pydantic import BaseModel, Field
 
-from .agent import DEFAULT_MODEL, ROOT
+from .mcp_agent import DEFAULT_MODEL, MCPAgent, run_many, stdio_client
 from .store import DEFAULT_URL
 
 
@@ -34,49 +30,28 @@ Every number must come from a tool result; never estimate or work numbers out fr
 - Give value as the exact number from the tool (no rounding), with its unit."""
 
 
-def book_client(db_url: str = DEFAULT_URL) -> MultiServerMCPClient:
-    return MultiServerMCPClient({
-        "desk-book": {
-            "transport": "stdio",
-            "command": sys.executable,
-            "args": ["-m", "mcp_server.book_server"],
-            "cwd": str(ROOT),
-            "env": {**os.environ, "PYTHONPATH": str(ROOT), "TRADECHAT_DB_URL": db_url},
-        }
-    })
+def book_client(db_url: str = DEFAULT_URL):
+    return stdio_client("desk-book", "mcp_server.book_server", {"TRADECHAT_DB_URL": db_url})
 
 
-class BookAgent:
+class BookAgent(MCPAgent):
+    server_name = "desk-book"
+    system_prompt = SYSTEM_PROMPT
+    response_format = BookAnswer
+
     def __init__(self, model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL):
-        self.model_name, self.db_url = model, db_url
-        self._agent, self._lock = None, asyncio.Lock()
+        super().__init__(model)
+        self.db_url = db_url
 
-    async def _ensure(self):
-        async with self._lock:
-            if self._agent is None:
-                tools = await book_client(self.db_url).get_tools()
-                llm = init_chat_model(self.model_name, temperature=0)
-                self._agent = create_agent(llm, tools, system_prompt=SYSTEM_PROMPT, response_format=BookAnswer)
-        return self._agent
+    def client(self):
+        return book_client(self.db_url)
 
     async def ask(self, question: str) -> tuple[BookAnswer, list[str]]:
-        agent = await self._ensure()
-        res = await agent.ainvoke({"messages": [{"role": "user", "content": question}]})
-        calls = [tc["name"] for m in res["messages"] for tc in (getattr(m, "tool_calls", None) or [])]
-        return res["structured_response"], calls
+        return await self.run(question)
 
 
 async def ask_many(questions: list[str], model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL, concurrency: int = 4):
-    agent, sem = BookAgent(model, db_url), asyncio.Semaphore(concurrency)
-
-    async def one(q):
-        async with sem:
-            try:
-                return await agent.ask(q)
-            except Exception as e:
-                return None, [f"error: {type(e).__name__}: {e}"]
-
-    return await asyncio.gather(*(one(q) for q in questions))
+    return await run_many(BookAgent(model, db_url), questions, concurrency)
 
 
 if __name__ == "__main__":
