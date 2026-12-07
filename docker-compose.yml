@@ -1,0 +1,23 @@
+# Local stack: Postgres + the API.  docker compose up, then http://localhost:8000/docs
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: tradechat
+      POSTGRES_DB: tradechat
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 20
+  api:
+    build: .
+    entrypoint: ["python", "-m", "uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      TRADECHAT_DB_URL: postgresql+psycopg://postgres:tradechat@db:5432/tradechat
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      API_TOKEN: ${API_TOKEN:-}
+    ports: ["8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy

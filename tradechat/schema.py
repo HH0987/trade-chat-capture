@@ -4,7 +4,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Status(str, Enum):
@@ -51,9 +51,10 @@ class TradeTicket(BaseModel):
     structure: Optional[Structure] = None
     tenor: Optional[str] = Field(
         default=None,
+        pattern=r"^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\d{2}(/(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\d{2})?$",
         description="Canonical tenor: MON + 2-digit year, e.g. FEB27; spreads as FEB27/MAR27",
     )
-    volume_lots: Optional[float] = Field(default=None, description="Volume in exchange lots")
+    volume_lots: Optional[float] = Field(default=None, gt=0, description="Volume in exchange lots")
     price: Optional[float] = Field(
         default=None, description="Agreed price; for spreads, first leg minus second leg"
     )
@@ -62,6 +63,21 @@ class TradeTicket(BaseModel):
         default=None, description="Counterparty code from reference data; null if not found"
     )
 
+    @model_validator(mode="after")
+    def _consistent(self) -> "TradeTicket":
+        # Only a standing trade has terms. Cancelled or discussed chats carry status alone.
+        if self.status != Status.DONE:
+            for f in TERM_FIELDS:
+                object.__setattr__(self, f, None)
+            return self
+        if self.tenor is not None and self.structure is not None:
+            if ("/" in self.tenor) != (self.structure == Structure.SPREAD):
+                raise ValueError(f"tenor {self.tenor} does not match structure {self.structure.value}")
+        return self
+
+
+TERM_FIELDS = ["side", "product", "structure", "tenor", "volume_lots", "price",
+               "counterparty_trader", "counterparty"]
 
 # Fields scored in the eval, for tickets whose true status is DONE.
 SCORED_FIELDS = [

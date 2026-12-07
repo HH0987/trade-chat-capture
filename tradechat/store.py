@@ -1,0 +1,189 @@
+"""Trade store: current trades plus an append-only event history.
+
+Every change to a trade (captured by the agent, amended by a later read of the chat,
+cancelled, confirmed or rejected by a person) is written as an event, and the `trades`
+row is updated in the same transaction. `trades` answers "what is the book now";
+`trade_events` answers "who changed what, and when".
+
+Lifecycle:  inferred --confirm--> confirmed
+            inferred --reject---> rejected
+            any      --cancel---> cancelled
+            confirmed --amend---> inferred (a changed trade needs confirming again)
+
+Works on Postgres (TRADECHAT_DB_URL=postgresql+psycopg://...) and on SQLite for local use.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+
+import sqlalchemy as sa
+
+from .refdata import FORWARD_CURVES, TRADE_DATE
+from .schema import TERM_FIELDS, Status, TradeTicket
+
+DEFAULT_URL = os.environ.get("TRADECHAT_DB_URL", "sqlite:///data/book.db")
+
+meta = sa.MetaData()
+
+trades = sa.Table(
+    "trades", meta,
+    sa.Column("trade_id", sa.String(40), primary_key=True),
+    sa.Column("chat_id", sa.String(40), nullable=False, unique=True),
+    sa.Column("trade_date", sa.String(10), nullable=False),
+    sa.Column("state", sa.String(12), nullable=False),  # inferred | confirmed | rejected | cancelled
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("side", sa.String(4)),
+    sa.Column("product", sa.String(10)),
+    sa.Column("structure", sa.String(10)),
+    sa.Column("tenor", sa.String(11)),
+    sa.Column("volume_lots", sa.Float),
+    sa.Column("price", sa.Float),
+    sa.Column("counterparty_trader", sa.String(40)),
+    sa.Column("counterparty", sa.String(10)),
+    sa.Column("flags", sa.JSON, nullable=False, default=list),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+    sa.CheckConstraint("state in ('inferred','confirmed','rejected','cancelled')", name="ck_state"),
+    sa.CheckConstraint("volume_lots is null or volume_lots > 0", name="ck_volume"),
+)
+
+trade_events = sa.Table(
+    "trade_events", meta,
+    sa.Column("event_id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("trade_id", sa.String(40), sa.ForeignKey("trades.trade_id"), nullable=False, index=True),
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("event_type", sa.String(12), nullable=False),  # CAPTURED AMENDED CANCELLED CONFIRMED REJECTED
+    sa.Column("actor", sa.String(40), nullable=False),
+    sa.Column("note", sa.String(200)),
+    sa.Column("snapshot", sa.JSON, nullable=False),
+    sa.Column("at", sa.DateTime(timezone=True), nullable=False),
+)
+
+clearing_confirms = sa.Table(
+    "clearing_confirms", meta,
+    sa.Column("confirm_id", sa.String(40), primary_key=True),
+    sa.Column("trade_date", sa.String(10), nullable=False),
+    sa.Column("side", sa.String(4), nullable=False),
+    sa.Column("product", sa.String(10), nullable=False),
+    sa.Column("tenor", sa.String(11), nullable=False),
+    sa.Column("volume_lots", sa.Float, nullable=False),
+    sa.Column("price", sa.Float, nullable=False),
+)
+
+market_curves = sa.Table(
+    "market_curves", meta,
+    sa.Column("as_of", sa.String(10), primary_key=True),
+    sa.Column("product", sa.String(10), primary_key=True),
+    sa.Column("tenor", sa.String(5), primary_key=True),
+    sa.Column("price", sa.Float, nullable=False),
+)
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _terms(t: TradeTicket) -> dict:
+    d = t.model_dump(mode="json")
+    return {f: d[f] for f in TERM_FIELDS}
+
+
+class TradeStore:
+    def __init__(self, url: str = DEFAULT_URL):
+        self.engine = sa.create_engine(url, future=True)
+
+    # ---- setup ----
+    def reset(self) -> None:
+        meta.drop_all(self.engine)
+        meta.create_all(self.engine)
+        with self.engine.begin() as cx:
+            cx.execute(market_curves.insert(), [
+                {"as_of": TRADE_DATE, "product": p, "tenor": t, "price": px}
+                for p, curve in FORWARD_CURVES.items() for t, px in curve.items()
+            ])
+
+    def create(self) -> None:
+        meta.create_all(self.engine)
+
+    # ---- writes ----
+    def _event(self, cx, trade_id: str, version: int, kind: str, actor: str, snapshot: dict, note=None):
+        cx.execute(trade_events.insert().values(
+            trade_id=trade_id, version=version, event_type=kind, actor=actor,
+            note=note, snapshot=snapshot, at=_now()))
+
+    def record_capture(self, chat_id: str, trade_date: str, ticket: TradeTicket,
+                       flags: list[dict], actor: str) -> str | None:
+        """Write what the extractor read from a chat. Re-reading the same chat updates the trade.
+
+        Returns the trade_id, or None for a chat with nothing to book.
+        """
+        trade_id = f"T-{chat_id}"
+        terms = _terms(ticket)
+        flag_list = [f["flag"] for f in flags]
+        with self.engine.begin() as cx:
+            row = cx.execute(sa.select(trades).where(trades.c.chat_id == chat_id)).mappings().first()
+            if row is None:
+                if ticket.status == Status.DISCUSSED:
+                    return None
+                state = "inferred" if ticket.status == Status.DONE else "cancelled"
+                cx.execute(trades.insert().values(
+                    trade_id=trade_id, chat_id=chat_id, trade_date=trade_date, state=state,
+                    version=1, flags=flag_list, updated_at=_now(), **terms))
+                self._event(cx, trade_id, 1, "CAPTURED" if state == "inferred" else "CANCELLED",
+                            actor, {**terms, "flags": flag_list})
+                return trade_id
+
+            if ticket.status != Status.DONE:
+                if row["state"] != "cancelled":
+                    cx.execute(trades.update().where(trades.c.trade_id == row["trade_id"]).values(
+                        state="cancelled", version=row["version"] + 1, updated_at=_now()))
+                    self._event(cx, row["trade_id"], row["version"] + 1, "CANCELLED", actor,
+                                {f: row[f] for f in TERM_FIELDS})
+                return row["trade_id"]
+
+            if {f: row[f] for f in TERM_FIELDS} != terms or row["state"] == "cancelled":
+                v = row["version"] + 1
+                cx.execute(trades.update().where(trades.c.trade_id == row["trade_id"]).values(
+                    state="inferred", version=v, flags=flag_list, updated_at=_now(), **terms))
+                self._event(cx, row["trade_id"], v, "AMENDED", actor, {**terms, "flags": flag_list})
+            return row["trade_id"]
+
+    def _transition(self, trade_id: str, frm: set[str], to: str, kind: str, actor: str, note=None) -> None:
+        with self.engine.begin() as cx:
+            row = cx.execute(sa.select(trades).where(trades.c.trade_id == trade_id)).mappings().first()
+            if row is None:
+                raise KeyError(trade_id)
+            if row["state"] not in frm:
+                raise ValueError(f"{trade_id} is {row['state']}; cannot {kind.lower()}")
+            v = row["version"] + 1
+            cx.execute(trades.update().where(trades.c.trade_id == trade_id).values(
+                state=to, version=v, updated_at=_now()))
+            self._event(cx, trade_id, v, kind, actor, {f: row[f] for f in TERM_FIELDS}, note)
+
+    def confirm(self, trade_id: str, user: str) -> None:
+        self._transition(trade_id, {"inferred"}, "confirmed", "CONFIRMED", user)
+
+    def reject(self, trade_id: str, user: str, reason: str) -> None:
+        self._transition(trade_id, {"inferred"}, "rejected", "REJECTED", user, reason)
+
+    def load_confirms(self, rows: list[dict]) -> None:
+        with self.engine.begin() as cx:
+            cx.execute(clearing_confirms.delete())
+            if rows:
+                cx.execute(clearing_confirms.insert(), rows)
+
+    # ---- reads ----
+    def trades(self, states=("inferred", "confirmed")) -> list[dict]:
+        with self.engine.connect() as cx:
+            q = sa.select(trades).where(trades.c.state.in_(states)).order_by(trades.c.trade_id)
+            return [dict(r) for r in cx.execute(q).mappings()]
+
+    def history(self, trade_id: str) -> list[dict]:
+        with self.engine.connect() as cx:
+            q = (sa.select(trade_events).where(trade_events.c.trade_id == trade_id)
+                 .order_by(trade_events.c.event_id))
+            return [{**dict(r), "at": r["at"].isoformat()} for r in cx.execute(q).mappings()]
+
+    def confirms(self) -> list[dict]:
+        with self.engine.connect() as cx:
+            return [dict(r) for r in cx.execute(sa.select(clearing_confirms)).mappings()]

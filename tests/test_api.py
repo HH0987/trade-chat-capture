@@ -3,21 +3,31 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from api.app import app
+import api.app as appmod
+from tradechat.store import TradeStore
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_extract_baseline_and_auth(monkeypatch):
-    client = TestClient(app)
+def test_extract_store_review_flow(monkeypatch, tmp_path):
+    store = TradeStore(f"sqlite:///{tmp_path}/book.db")
+    store.reset()
+    monkeypatch.setattr(appmod, "_store", store)
+    client = TestClient(appmod.app)
     chat = json.loads((ROOT / "examples" / "chat.json").read_text())
     assert client.get("/health").json() == {"ok": True}
 
-    r = client.post("/extract?engine=baseline", json=chat)
-    assert r.status_code == 200
-    body = r.json()
-    assert body["engine"] == "baseline" and "ticket" in body and "flags" in body
+    body = client.post("/extract?engine=baseline&store=true", json=chat).json()
+    tid = body["trade_id"]
+    assert tid and body["needs_review"]  # baseline misses the price, so it is flagged
+    assert [t["trade_id"] for t in client.get("/trades?state=inferred").json()] == [tid]
+
+    r = client.post(f"/trades/{tid}/reject", json={"user": "harry", "reason": "price missing"})
+    assert r.status_code == 200 and [e["event_type"] for e in r.json()["history"]] == ["CAPTURED", "REJECTED"]
+    assert client.post(f"/trades/{tid}/confirm", json={"user": "harry"}).status_code == 409
+    assert client.post("/trades/nope/confirm", json={"user": "harry"}).status_code == 404
+    assert "matched" in client.get("/reconcile").json()
 
     monkeypatch.setenv("API_TOKEN", "secret")
-    assert client.post("/extract?engine=baseline", json=chat).status_code == 401
-    assert client.post("/extract?engine=baseline", json=chat, headers={"x-api-token": "secret"}).status_code == 200
+    assert client.get("/trades").status_code == 401
+    assert client.get("/trades", headers={"x-api-token": "secret"}).status_code == 200

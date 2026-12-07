@@ -1,4 +1,11 @@
-"""HTTP API: POST a chat, get back a trade ticket and the desk's validation flags.
+"""HTTP API for the desk.
+
+POST /extract           chat -> ticket + flags (and, with store=true, written to the book as "inferred")
+GET  /trades            the live book; ?state=inferred for the review queue
+POST /trades/{id}/confirm, /trades/{id}/reject   a person approves or rejects a ticket
+GET  /trades/{id}/history                        every event on a trade
+GET  /reconcile         book vs exchange clearing confirms
+POST /ask               plain-English question about the book, answered by the agent
 
 Local:   uvicorn api.app:app --reload
 Lambda:  handler = api.app.handler (container image, see infra/template.yaml)
@@ -15,12 +22,23 @@ from fastapi import FastAPI, Header, HTTPException
 from mangum import Mangum
 from pydantic import BaseModel
 
-from tradechat import baseline
+from tradechat import baseline, book
 from tradechat.schema import Chat, TradeTicket
+from tradechat.store import TradeStore
 from tradechat.validate import validate
 
 app = FastAPI(title="Trade chat capture", version="0.1.0")
 _agent = None
+_book_agent = None
+_store: TradeStore | None = None
+
+
+def get_store() -> TradeStore:
+    global _store
+    if _store is None:
+        _store = TradeStore()
+        _store.create()
+    return _store
 
 
 class ExtractResponse(BaseModel):
@@ -29,6 +47,7 @@ class ExtractResponse(BaseModel):
     flags: list[dict]
     needs_review: bool
     tool_calls: list[str] = []
+    trade_id: str | None = None
 
 
 def _check_token(token: str | None) -> None:
@@ -46,6 +65,7 @@ def health() -> dict:
 async def extract(
     chat: Chat,
     engine: Literal["agent", "baseline"] = "agent",
+    store: bool = False,
     x_api_token: str | None = Header(default=None),
 ) -> ExtractResponse:
     _check_token(x_api_token)
@@ -62,8 +82,73 @@ async def extract(
         except Exception as e:
             raise HTTPException(status_code=502, detail=f"agent failed: {type(e).__name__}: {e}")
     flags = validate(ticket)
-    return ExtractResponse(engine=engine, ticket=ticket, flags=flags,
-                           needs_review=bool(flags), tool_calls=meta.get("tool_calls", []))
+    trade_id = get_store().record_capture(chat.chat_id, chat.trade_date, ticket, flags, engine) if store else None
+    return ExtractResponse(engine=engine, ticket=ticket, flags=flags, needs_review=bool(flags),
+                           tool_calls=meta.get("tool_calls", []), trade_id=trade_id)
+
+
+class Decision(BaseModel):
+    user: str
+    reason: str | None = None
+
+
+@app.get("/trades")
+def get_trades(state: str | None = None, product: str | None = None, counterparty: str | None = None,
+               x_api_token: str | None = Header(default=None)) -> list[dict]:
+    _check_token(x_api_token)
+    return book.list_trades(get_store(), product=product, counterparty=counterparty, state=state)
+
+
+@app.post("/trades/{trade_id}/confirm")
+def confirm(trade_id: str, d: Decision, x_api_token: str | None = Header(default=None)) -> dict:
+    _check_token(x_api_token)
+    return _decide(lambda: get_store().confirm(trade_id, d.user), trade_id)
+
+
+@app.post("/trades/{trade_id}/reject")
+def reject(trade_id: str, d: Decision, x_api_token: str | None = Header(default=None)) -> dict:
+    _check_token(x_api_token)
+    return _decide(lambda: get_store().reject(trade_id, d.user, d.reason or ""), trade_id)
+
+
+def _decide(fn, trade_id: str) -> dict:
+    try:
+        fn()
+    except KeyError:
+        raise HTTPException(404, f"no trade {trade_id}")
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    return {"trade_id": trade_id, "history": get_store().history(trade_id)}
+
+
+@app.get("/trades/{trade_id}/history")
+def history(trade_id: str, x_api_token: str | None = Header(default=None)) -> list[dict]:
+    _check_token(x_api_token)
+    return get_store().history(trade_id)
+
+
+@app.get("/reconcile")
+def reconcile(x_api_token: str | None = Header(default=None)) -> dict:
+    _check_token(x_api_token)
+    return book.reconcile(get_store())
+
+
+class Question(BaseModel):
+    question: str
+
+
+@app.post("/ask")
+async def ask(q: Question, x_api_token: str | None = Header(default=None)) -> dict:
+    _check_token(x_api_token)
+    global _book_agent
+    if _book_agent is None:
+        from tradechat.ask import BookAgent
+        _book_agent = BookAgent(db_url=str(get_store().engine.url.render_as_string(hide_password=False)))
+    try:
+        ans, calls = await _book_agent.ask(q.question)
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"agent failed: {type(e).__name__}: {e}")
+    return {**ans.model_dump(), "tool_calls": calls}
 
 
 handler = Mangum(app, lifespan="off")

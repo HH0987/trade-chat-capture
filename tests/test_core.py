@@ -67,3 +67,16 @@ def test_committed_test_set_matches_generator():
     """data/test_set.jsonl must be reproducible from the generator (no hand edits)."""
     rows = [json.loads(l) for l in open(ROOT / "data" / "test_set.jsonl")]
     assert rows == generate(len(rows), 7)
+
+
+def test_schema_rules():
+    import pytest
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        ticket(tenor="March27")
+    with pytest.raises(ValidationError):
+        ticket(volume_lots=-5)
+    with pytest.raises(ValidationError):
+        ticket(structure=Structure.SPREAD, tenor="MAR27")
+    t = TradeTicket(status=Status.CANCELLED, side=Side.BUY, price=70.0)
+    assert t.side is None and t.price is None

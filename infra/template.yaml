@@ -4,7 +4,8 @@ Description: Trade chat capture - LangChain agent + MCP reference-data server be
 
 # Deploy (from the repo root):
 #   aws secretsmanager create-secret --name tradechat/model-keys \
-#     --secret-string '{"ANTHROPIC_API_KEY":"...","API_TOKEN":"pick-a-long-random-string"}'
+#     --secret-string '{"ANTHROPIC_API_KEY":"...","API_TOKEN":"pick-a-long-random-string",
+#                       "TRADECHAT_DB_URL":"postgresql+psycopg://user:pass@host:5432/tradechat"}'
 #   sam build -t infra/template.yaml
 #   sam deploy --guided
 # Then: curl -X POST "$URL/extract" -H "x-api-token: ..." -H "content-type: application/json" -d @examples/chat.json
@@ -30,6 +31,8 @@ Resources:
           TRADECHAT_MODEL: !Ref ModelName
           ANTHROPIC_API_KEY: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:ANTHROPIC_API_KEY}}"
           API_TOKEN: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:API_TOKEN}}"
+          # Postgres URL, e.g. an RDS or Aurora Serverless instance reachable from the function.
+          TRADECHAT_DB_URL: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:TRADECHAT_DB_URL}}"
       Events:
         Api:
           Type: HttpApi

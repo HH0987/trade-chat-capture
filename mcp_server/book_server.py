@@ -1,0 +1,91 @@
+"""MCP server for questions about the trade book. Read-only.
+
+Tools are fixed, parameterised queries over the trade store (tradechat.book). The model
+picks the tool and the filters; it never writes SQL, and nothing here can change a trade.
+
+    TRADECHAT_DB_URL=postgresql+psycopg://... python -m mcp_server.book_server
+"""
+from __future__ import annotations
+
+import argparse
+
+from mcp.server.fastmcp import FastMCP
+
+from tradechat import book
+from tradechat.store import DEFAULT_URL, TradeStore
+
+mcp = FastMCP("desk-book")
+_store: TradeStore | None = None
+
+
+def store() -> TradeStore:
+    global _store
+    if _store is None:
+        _store = TradeStore(DEFAULT_URL)
+    return _store
+
+
+@mcp.tool()
+def list_counterparties() -> dict:
+    """All counterparties: code, legal name and credit status. Use it to turn a name into a code."""
+    rows = book.list_counterparties()
+    return {"count": len(rows), "counterparties": rows}
+
+
+@mcp.tool()
+def get_positions(product: str | None = None, tenor: str | None = None, counterparty: str | None = None,
+                  include_unconfirmed: bool = True) -> dict:
+    """Net position in lots (positive = long) by product and month.
+
+    Spreads are split into their two legs. product: BRENT, WTI, GASOIL, TTF or HH.
+    tenor: a single month like MAR27. counterparty: a code like NGET (see list_counterparties).
+    include_unconfirmed=False counts only trades a person has confirmed.
+    """
+    rows = book.positions(store(), product, tenor, counterparty, include_unconfirmed)
+    return {"total_net_lots": sum(r["net_lots"] for r in rows), "by_month": rows}
+
+
+@mcp.tool()
+def list_trades(product: str | None = None, tenor: str | None = None, counterparty: str | None = None,
+                side: str | None = None, state: str | None = None) -> dict:
+    """Trades in the book. side: buy or sell (our side). state: inferred (waiting for a person
+    to confirm), confirmed, rejected or cancelled; default is inferred and confirmed together.
+    tenor matches either leg of a spread."""
+    rows = book.list_trades(store(), product, tenor, counterparty, side, state)
+    return {"count": len(rows), "total_lots": sum(r["volume_lots"] or 0 for r in rows), "trades": rows}
+
+
+@mcp.tool()
+def get_mark_to_market(product: str | None = None, counterparty: str | None = None,
+                       include_unconfirmed: bool = True) -> dict:
+    """P&L of live trades against today's curve, split by currency (USD or EUR)."""
+    return book.mark_to_market(store(), product, counterparty, include_unconfirmed)
+
+
+@mcp.tool()
+def get_curve_shift_pnl(product: str, shift: float, include_unconfirmed: bool = True) -> dict:
+    """P&L change if the whole curve for one product moves by `shift` in its price unit
+    (e.g. 1.0 = one dollar per barrel for BRENT). Spreads are unaffected by a parallel move."""
+    return book.curve_shift_pnl(store(), product, shift, include_unconfirmed)
+
+
+@mcp.tool()
+def reconcile_with_exchange() -> dict:
+    """Match the book against exchange clearing confirms and list the breaks."""
+    return book.reconcile(store())
+
+
+@mcp.tool()
+def get_trade_history(trade_id: str) -> dict:
+    """Every event on a trade: captured, amended, cancelled, confirmed, rejected; who and when."""
+    return {"trade_id": trade_id, "events": store().history(trade_id)}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--transport", default="stdio", choices=["stdio", "sse", "streamable-http"])
+    mcp.run(transport=ap.parse_args().transport)
+
+
+if __name__ == "__main__":
+    main()
