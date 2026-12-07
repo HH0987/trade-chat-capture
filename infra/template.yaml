@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Trade chat capture - LangChain agent + MCP reference-data server behind an HTTP API.
+
+# Deploy (from the repo root):
+#   aws secretsmanager create-secret --name tradechat/model-keys \
+#     --secret-string '{"ANTHROPIC_API_KEY":"...","API_TOKEN":"pick-a-long-random-string"}'
+#   sam build -t infra/template.yaml
+#   sam deploy --guided
+# Then: curl -X POST "$URL/extract" -H "x-api-token: ..." -H "content-type: application/json" -d @examples/chat.json
+
+Parameters:
+  ModelName:
+    Type: String
+    Default: anthropic:claude-sonnet-5-5
+  SecretName:
+    Type: String
+    Default: tradechat/model-keys
+
+Resources:
+  ExtractFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      MemorySize: 1024
+      Timeout: 60
+      Architectures: [x86_64]
+      Environment:
+        Variables:
+          TRADECHAT_MODEL: !Ref ModelName
+          ANTHROPIC_API_KEY: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:ANTHROPIC_API_KEY}}"
+          API_TOKEN: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:API_TOKEN}}"
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+    Metadata:
+      DockerContext: ..
+      Dockerfile: Dockerfile
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the HTTP API
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"

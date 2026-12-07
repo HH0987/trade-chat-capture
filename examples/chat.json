@@ -1,0 +1,52 @@
+{
+  "chat_id": "c7-0059",
+  "trade_date": "2026-12-04",
+  "our_trader": "jfox",
+  "messages": [
+    {
+      "ts": "08:30:54",
+      "speaker": "jfox",
+      "text": "2 secs, on the phone"
+    },
+    {
+      "ts": "08:31:43",
+      "speaker": "jfox",
+      "text": "Henry May-27-Jun-27 pls"
+    },
+    {
+      "ts": "08:33:09",
+      "speaker": "s.okafor",
+      "text": "+0.077 bid, +0.080 offered"
+    },
+    {
+      "ts": "08:34:16",
+      "speaker": "jfox",
+      "text": "mine x10"
+    },
+    {
+      "ts": "08:34:38",
+      "speaker": "s.okafor",
+      "text": "deal"
+    },
+    {
+      "ts": "08:35:37",
+      "speaker": "jfox",
+      "text": "cxl that pls, wrong size"
+    },
+    {
+      "ts": "08:36:54",
+      "speaker": "s.okafor",
+      "text": "ok cxl"
+    },
+    {
+      "ts": "08:37:46",
+      "speaker": "jfox",
+      "text": "redo 15 same level?"
+    },
+    {
+      "ts": "08:38:01",
+      "speaker": "s.okafor",
+      "text": "done"
+    }
+  ]
+}

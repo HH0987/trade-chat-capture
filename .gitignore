@@ -1,0 +1,5 @@
+results/agent_*
+__pycache__/
+.pytest_cache/
+.aws-sam/
+.env
