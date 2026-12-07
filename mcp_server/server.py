@@ -12,6 +12,7 @@ Run over stdio (default, for the LangChain agent or Claude Desktop):
 or over HTTP:
     python -m mcp_server.server --transport streamable-http
 """
+
 from __future__ import annotations
 
 import argparse
@@ -20,7 +21,12 @@ from mcp.server.fastmcp import FastMCP
 
 from tradechat.baseline import find_tenor
 from tradechat.refdata import (
-    CONTRACT_SPECS, COUNTERPARTIES, FORWARD_CURVES, TRADE_DATE, TRADER_DIRECTORY, curve_price,
+    CONTRACT_SPECS,
+    COUNTERPARTIES,
+    FORWARD_CURVES,
+    TRADE_DATE,
+    TRADER_DIRECTORY,
+    curve_price,
 )
 from tradechat.schema import TradeTicket
 from tradechat.validate import validate
@@ -89,16 +95,14 @@ def normalise_tenor(text: str) -> dict:
 
 
 @mcp.tool()
-def check_ticket(ticket: dict) -> dict:
-    """Run the desk's deterministic checks on a draft ticket.
+def check_ticket(ticket: TradeTicket) -> dict:
+    """Run the desk's deterministic checks on your draft ticket (the full ticket object).
 
-    Fields: status, side, product, structure, tenor, volume_lots, price,
-    counterparty_trader, counterparty. Returns any flags (off-market price, off-tick,
-    unknown or suspended counterparty, invalid tenor, missing fields). Flags are for a
-    human to review; still report the price and size that were actually agreed.
+    Returns any flags (off-market price, off-tick, unknown or suspended counterparty, invalid
+    tenor, missing fields). Flags are for a human to review; still report the price and size
+    that were actually agreed.
     """
-    t = TradeTicket.model_validate(ticket)
-    return {"flags": validate(t)}
+    return {"flags": validate(ticket)}
 
 
 def main() -> None:

@@ -5,6 +5,7 @@ lifted, whether a later chat message overrides the recap. Exact conversions (dat
 pricing windows, differentials) go through the MCP parsing tools, and every value must be
 backed by a quote that code later checks against the thread.
 """
+
 from __future__ import annotations
 
 from ..mcp_agent import DEFAULT_MODEL, MCPAgent, run_many, stdio_client
@@ -55,7 +56,7 @@ def physical_client():
     return stdio_client("desk-physical", "mcp_server.physical_server")
 
 
-class PhysicalAgent(MCPAgent):
+class PhysicalAgent(MCPAgent[PhysicalExtraction]):
     server_name = "desk-physical"
     system_prompt = SYSTEM_PROMPT
     response_format = PhysicalExtraction

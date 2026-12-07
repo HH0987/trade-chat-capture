@@ -45,19 +45,40 @@ Trusting the recap alone would auto-book 48 of 120 test deals, and 19 of those w
 
 ```mermaid
 flowchart LR
-    C[Trader chat] --> X[Capture agent]
-    X <-->|MCP| R[desk-refdata server<br/>counterparties, specs, curves]
-    X --> V[Deterministic checks]
-    V --> B[(Postgres<br/>trades + trade_events)]
-    P[Trader] -->|confirm / reject| B
-    E[Exchange clearing confirms] --> RC[Reconciliation]
-    B --> RC
-    Q[Question] --> A[Book agent]
-    A <-->|MCP, read-only| K[desk-book server<br/>positions, trades, MTM, breaks]
-    K --> B
+    C[Chat / webhook] -->|JWT| API[FastAPI on Lambda]
+    API -->|job row + 202| DB[(Postgres<br/>trades, physical deals,<br/>events, jobs)]
+    API -->|job id| Q[SQS] --> W[Worker Lambda]
+    Q -->|3 failures| DLQ[Dead-letter queue] --> AL[Alarm]
+    W --> X[Capture agents<br/>LangChain]
+    X <-->|MCP| R[desk-refdata / desk-physical<br/>reference data, parsers, checks]
+    W -->|deterministic checks| DB
+    P[Middle office] -->|confirm / reject, version-checked| API
+    E[Exchange confirms] --> RC[Reconciliation] --- DB
+    QA[Question] --> A[Book agent] <-->|MCP, read-only DB| K[desk-book]
 ```
 
-Everything is exposed through a FastAPI app (`/extract`, `/extract/physical`, `/trades`, `/trades/{id}/confirm`, `/trades/{id}/reject`, `/trades/{id}/history`, `/reconcile`, `/ask`). It runs on AWS Lambda from a container image.
+- **The API never waits on a model.** Anything that calls one is recorded as a job, returns `202`, and runs in the worker, because API Gateway stops waiting after 30 seconds. Jobs are idempotent, failures are retried by SQS, and permanent failures alarm from the dead-letter queue.
+- **Signed tokens with roles.** Callers authenticate with JWTs (your identity provider's published keys in production) and get roles: `trader`, `middle_office`, `viewer`, `service`. The approver's identity comes from the token, so the segregation-of-duties check means something.
+- **Versioned migrations.** The schema changes only through Alembic migrations, and CI fails if the code and the migrations disagree.
+- **One validated settings object.** The app refuses to start in production with unsafe settings (no auth, a short secret, SQLite).
+- **Reference data comes from validated files**, swappable per environment.
+- **JSON logs with request and job IDs.** Every model and tool call is logged with its timing and token counts.
+
+Deploying and operating it: [docs/deploy.md](docs/deploy.md).
+
+### API (v1)
+
+| Route | Who | What |
+|---|---|---|
+| `POST /v1/jobs/futures-extract` | trader, middle_office, service | Chat → ticket, as a job |
+| `POST /v1/jobs/physical-extract` | trader, middle_office, service | Negotiation thread → deal, as a job |
+| `POST /v1/jobs/ask` | any | Question about the book, as a job |
+| `GET /v1/jobs/{id}` | any | Status, result or error |
+| `GET /v1/trades`, `/v1/physical-deals` | any | The book; `?state=inferred` is the review queue |
+| `POST /v1/trades/{id}/confirm`, `/reject` (same for physical deals) | middle_office | Must send the `version` reviewed; refused for your own trade |
+| `GET /v1/trades/{id}/history` | any | Every event: who, what, when |
+| `GET /v1/reconcile` | middle_office | Book vs exchange confirms |
+| `GET /health`, `/ready` | public | Liveness; readiness (DB, migrations at head, model key) |
 
 ### MCP tools
 
@@ -180,38 +201,30 @@ Any LangChain provider works: `--model openai:gpt-5.1`.
 ## Running it
 
 ```bash
-pip install -r requirements-dev.txt
-pytest -q                                      # 32 tests (37 with Postgres), no API key needed
-docker compose up                              # Postgres + API on :8000 (/docs for the UI)
-python -m tradechat.pipeline --engine baseline # chats -> book -> reconciliation
-python -m eval.book_questions --engine tools
-python -m tradechat.ask "How many trades are waiting for confirmation?"
+pip install -r requirements-dev.lock
+pytest -q                          # 44 tests with Postgres (TRADECHAT_TEST_PG), 39 without; no API key needed
+ruff check . && mypy               # lint and type check, as CI does
+
+# Local stack: Postgres + migrations + API
+export TRADECHAT_JWT_SECRET=$(python -c "import secrets;print(secrets.token_hex(32))")
+docker compose up --build
+TOKEN=$(python scripts/mint_token.py --sub you --roles trader middle_office)
+curl -X POST localhost:8000/v1/jobs/futures-extract -H "Authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d "{\"chat\": $(cat examples/chat.json), \"engine\": \"baseline\"}"
 ```
 
-Set `TRADECHAT_DB_URL=postgresql+psycopg://...` to use Postgres; the default is a local SQLite file. Store and book tests run on SQLite, and on Postgres too when `TRADECHAT_TEST_PG` is set (CI does this). The agent tests start the real MCP servers over stdio and run the full LangChain graph, with a scripted model standing in for the LLM. That checks the wiring without an API key. Quality is only measured by the evals.
-
-**Use the MCP servers from Claude Desktop** (`claude_desktop_config.json`):
-
-```json
-{"mcpServers": {
-  "desk-refdata": {"command": "python", "args": ["-m", "mcp_server.server"], "cwd": "/path/to/trade-chat-capture"},
-  "desk-book": {"command": "python", "args": ["-m", "mcp_server.book_server"], "cwd": "/path/to/trade-chat-capture",
-                "env": {"TRADECHAT_DB_URL": "postgresql+psycopg://..."}}
-}}
-```
+The tests run the real Alembic migration, sign real tokens, process jobs through the in-process queue, and start the MCP servers over stdio. The agent tests run the full LangChain graph with a scripted model standing in for the LLM. Live model quality is measured by the evals, which run in CI against Gemini.
 
 ## Deploying to AWS
 
-```bash
-aws secretsmanager create-secret --name tradechat/model-keys --secret-string \
-  '{"ANTHROPIC_API_KEY":"...","API_TOKEN":"<long random string>","TRADECHAT_DB_URL":"postgresql+psycopg://..."}'
-sam build -t infra/template.yaml
-sam deploy --guided
-curl -X POST "$API_URL/extract?store=true" -H "x-api-token: <token>" \
-  -H "content-type: application/json" -d @examples/chat.json
-```
+`infra/template.yaml` (SAM) sets up:
+- the API function, the worker function and the migration function, all from one image
+- the jobs queue and its dead-letter queue
+- alarms for the dead-letter queue, the queue backlog and API errors
+- API throttling and 30-day log retention
+- an optional VPC for the database
 
-The database is any Postgres the function can reach (RDS or Aurora Serverless). The API refuses requests without the `x-api-token` header whenever `API_TOKEN` is set. Every agent call costs model tokens, so don't skip this.
+Runbook: [docs/deploy.md](docs/deploy.md).
 
 ## Design choices
 
@@ -225,8 +238,9 @@ The database is any Postgres the function can reach (RDS or Aurora Serverless). 
 
 ## Limits and next steps
 
-- The API takes the approving user from the request body. In production it would come from the SSO token, and the segregation check would use that identity.
-- MCP runs over stdio inside the Lambda container. At higher volume the two MCP servers would run as their own services over streamable HTTP (both already support `--transport streamable-http`).
+- No live chat connectors (Bloomberg IB, ICE Chat, Symphony). Chats arrive through the API; a connector would be a small service that posts to it as the `service` role.
+- MCP runs over stdio inside the Lambda container. At higher volume the MCP servers would run as their own services over streamable HTTP (all three already support `--transport streamable-http`).
+- Jobs and trades are visible to every authenticated user. Several desks sharing one deployment would need per-desk scoping.
 - One trade per chat. Real chats often hold several trades, part-fills and give-ups.
 - Exchange spreads are matched as one line; real clearing reports split them into legs.
 - Curves are static, and there's one trade date.

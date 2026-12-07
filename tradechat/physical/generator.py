@@ -13,6 +13,7 @@ email listing the terms. The traps are the ones that cause real disputes:
 
 Usage: python -m tradechat.physical.generator --n 120 --seed 21 --out data/physical_test.jsonl
 """
+
 from __future__ import annotations
 
 import argparse
@@ -22,22 +23,53 @@ from datetime import timedelta
 
 from ..refdata import COUNTERPARTIES, TRADER_DIRECTORY, UNKNOWN_HANDLES
 from .refdata import BENCHMARKS, DISCHARGE_PORTS, GRADES, GTCS, OUR_COMPANY, SECURITY_WORDS, TRADE_DATE
-from .schema import (BLWindow, DealStatus, FixedRange, Incoterm, MonthAverage, PhysicalDeal, PriceFormula,
-                     QtyUnit, Side, Thread, ThreadMessage, TolOption)
+from .schema import (
+    BLWindow,
+    DealStatus,
+    FixedRange,
+    Incoterm,
+    MonthAverage,
+    PhysicalDeal,
+    PriceFormula,
+    QtyUnit,
+    Side,
+    Thread,
+    ThreadMessage,
+    TolOption,
+)
 
 MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
-MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August",
-               "September", "October", "November", "December"]
+MONTH_NAMES = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+]
 OUR_TRADERS = ["jfox", "e.hart"]
 UNKNOWN_COMPANY = "Brightwater Oil DMCC"
 SMALL_TALK = [
-    "morning", "busy one today", "ha yes", "2 mins, on a call", "screens are a mess this morning",
-    "fyi Hound Point berth looks congested 8-10 Jan", "our ops team are out until the 9th",
-    "did you see the freight numbers", "will be in Geneva on the 15th if you're around",
+    "morning",
+    "busy one today",
+    "ha yes",
+    "2 mins, on a call",
+    "screens are a mess this morning",
+    "fyi Hound Point berth looks congested 8-10 Jan",
+    "our ops team are out until the 9th",
+    "did you see the freight numbers",
+    "will be in Geneva on the 15th if you're around",
 ]
 
 
 # ---------------------------------------------------------------- terms
+
 
 def round_to(x: float, step: float) -> float:
     return round(round(x / step) * step, 4)
@@ -47,7 +79,11 @@ def make_terms(rng: random.Random, cp: str, off_market: bool = False) -> Physica
     grade = rng.choice(list(GRADES))
     g = GRADES[grade]
     unit = QtyUnit(g["unit"])
-    qty = g["typical_qty"] * rng.choice([1, 1, 1, 0.5, 1.5]) if unit == QtyUnit.BBL else g["typical_qty"] * rng.choice([1, 1, 0.5, 1.5, 2])
+    qty = (
+        g["typical_qty"] * rng.choice([1, 1, 1, 0.5, 1.5])
+        if unit == QtyUnit.BBL
+        else g["typical_qty"] * rng.choice([1, 1, 0.5, 1.5, 2])
+    )
     side = rng.choice([Side.BUY, Side.SELL])
 
     if g["load_ports"] and rng.random() < 0.6:
@@ -65,9 +101,13 @@ def make_terms(rng: random.Random, cp: str, off_market: bool = False) -> Physica
 
     w = rng.random()
     if w < 0.55:
-        window = rng.choice([BLWindow(quotes_before=2, include_bl=True, quotes_after=2),
-                             BLWindow(quotes_before=0, include_bl=True, quotes_after=4),
-                             BLWindow(quotes_before=0, include_bl=False, quotes_after=5)])
+        window = rng.choice(
+            [
+                BLWindow(quotes_before=2, include_bl=True, quotes_after=2),
+                BLWindow(quotes_before=0, include_bl=True, quotes_after=4),
+                BLWindow(quotes_before=0, include_bl=False, quotes_after=5),
+            ]
+        )
     elif w < 0.8:
         ps = start - timedelta(days=rng.randint(0, 5))
         window = FixedRange(start=ps, end=ps + timedelta(days=rng.choice([4, 9, 10])))
@@ -75,17 +115,30 @@ def make_terms(rng: random.Random, cp: str, off_market: bool = False) -> Physica
         window = MonthAverage(month=f"{MON[start.month - 1]}{str(start.year)[2:]}")
 
     return PhysicalDeal(
-        status=DealStatus.AGREED, side=side, counterparty_trader=cp, counterparty=TRADER_DIRECTORY.get(cp),
-        grade=grade, quantity=float(qty), quantity_unit=unit,
-        tolerance_pct=float(rng.choice([5, 5, 10, 2])), tolerance_option=rng.choice([TolOption.BUYER, TolOption.SELLER]),
-        incoterm=inco, load_port=load, discharge_port=disch, laycan_start=start, laycan_end=end,
+        status=DealStatus.AGREED,
+        side=side,
+        counterparty_trader=cp,
+        counterparty=TRADER_DIRECTORY.get(cp),
+        grade=grade,
+        quantity=float(qty),
+        quantity_unit=unit,
+        tolerance_pct=float(rng.choice([5, 5, 10, 2])),
+        tolerance_option=rng.choice([TolOption.BUYER, TolOption.SELLER]),
+        incoterm=inco,
+        load_port=load,
+        discharge_port=disch,
+        laycan_start=start,
+        laycan_end=end,
         price=PriceFormula(benchmark=g["benchmark"], window=window, differential=diff, per=unit),
-        payment_days=rng.choice([30, 30, 15, 5]), security=rng.choice(["LC", "LC", "SBLC", "OPEN"]),
-        gtc=rng.choice(GTCS), law=rng.choice(["English", "English", "New York"]),
+        payment_days=rng.choice([30, 30, 15, 5]),
+        security=rng.choice(["LC", "LC", "SBLC", "OPEN"]),
+        gtc=rng.choice(GTCS),
+        law=rng.choice(["English", "English", "New York"]),
     )
 
 
 # ---------------------------------------------------------------- how traders write each term
+
 
 def t_qty(rng, d: PhysicalDeal) -> str:
     q = int(d.quantity)
@@ -124,9 +177,11 @@ def t_diff(rng, d: PhysicalDeal, diff: float | None = None) -> str:
 
 
 def t_bench(rng, d: PhysicalDeal) -> str:
-    return {"DATED_BRENT": rng.choice(["Dated", "Dated Brent", "DTD"]),
-            "PLATTS_CIF_NWE_ULSD": rng.choice(["Platts CIF NWE ULSD", "CIF NWE 10ppm"]),
-            "PLATTS_CIF_NWE_FO1": rng.choice(["Platts CIF NWE 1% FO", "CIF NWE 1.0% fuel"])}[d.price.benchmark]
+    return {
+        "DATED_BRENT": rng.choice(["Dated", "Dated Brent", "DTD"]),
+        "PLATTS_CIF_NWE_ULSD": rng.choice(["Platts CIF NWE ULSD", "CIF NWE 10ppm"]),
+        "PLATTS_CIF_NWE_FO1": rng.choice(["Platts CIF NWE 1% FO", "CIF NWE 1.0% fuel"]),
+    }[d.price.benchmark]
 
 
 def t_window(rng, d: PhysicalDeal) -> str:
@@ -134,15 +189,21 @@ def t_window(rng, d: PhysicalDeal) -> str:
     if w.kind == "bl_window":
         if w.include_bl:
             code = f"{w.quotes_before}-1-{w.quotes_after}"
-            return rng.choice([f"{code} around BL", f"{code} BL", f"{w.quotes_before + 1 + w.quotes_after} quotes {code} around BL"])
+            return rng.choice(
+                [f"{code} around BL", f"{code} BL", f"{w.quotes_before + 1 + w.quotes_after} quotes {code} around BL"]
+            )
         return rng.choice([f"{w.quotes_after} quotes after BL", f"{w.quotes_after} days post BL (BL excluded)"])
     if w.kind == "fixed_range":
         m = MONTH_NAMES[w.start.month - 1][:3]
         if w.start.month == w.end.month:
-            return rng.choice([f"fixed pricing {w.start.day}-{w.end.day} {m}", f"priced {m} {w.start.day}-{w.end.day} fixed dates"])
+            return rng.choice(
+                [f"fixed pricing {w.start.day}-{w.end.day} {m}", f"priced {m} {w.start.day}-{w.end.day} fixed dates"]
+            )
         return f"fixed pricing {w.start.day} {m} - {w.end.day} {MONTH_NAMES[w.end.month - 1][:3]}"
     mi = MON.index(w.month[:3])
-    return rng.choice([f"{MONTH_NAMES[mi][:3]} avg", f"average of {MONTH_NAMES[mi]}", f"full month {MONTH_NAMES[mi][:3]} average"])
+    return rng.choice(
+        [f"{MONTH_NAMES[mi][:3]} avg", f"average of {MONTH_NAMES[mi]}", f"full month {MONTH_NAMES[mi][:3]} average"]
+    )
 
 
 def t_pay(rng, d: PhysicalDeal) -> str:
@@ -154,15 +215,18 @@ def t_pay(rng, d: PhysicalDeal) -> str:
 
 # ---------------------------------------------------------------- recap email (semi-structured)
 
+
 def recap_text(d: PhysicalDeal, cp_company: str, rng) -> str:
     buyer, seller = (OUR_COMPANY, cp_company) if d.side == Side.BUY else (cp_company, OUR_COMPANY)
     g = GRADES[d.grade]
     q = f"{int(d.quantity):,} {d.quantity_unit.value}"
     tol = f"+/- {d.tolerance_pct:g}% in {d.tolerance_option.value.title()}'s option"
     port = d.load_port or d.discharge_port
-    lay = f"{d.laycan_start.day}-{d.laycan_end.day} {MONTH_NAMES[d.laycan_start.month - 1]} {d.laycan_start.year}" \
-        if d.laycan_start.month == d.laycan_end.month else \
-        f"{d.laycan_start.day} {MONTH_NAMES[d.laycan_start.month - 1]} - {d.laycan_end.day} {MONTH_NAMES[d.laycan_end.month - 1]} {d.laycan_end.year}"
+    lay = (
+        f"{d.laycan_start.day}-{d.laycan_end.day} {MONTH_NAMES[d.laycan_start.month - 1]} {d.laycan_start.year}"
+        if d.laycan_start.month == d.laycan_end.month
+        else f"{d.laycan_start.day} {MONTH_NAMES[d.laycan_start.month - 1]} - {d.laycan_end.day} {MONTH_NAMES[d.laycan_end.month - 1]} {d.laycan_end.year}"
+    )
     x = d.price.differential
     price = f"{BENCHMARKS[d.price.benchmark]['name']} {'+' if x >= 0 else '-'} USD {abs(x):.2f}/{d.price.per.value}"
     w = d.price.window
@@ -177,7 +241,13 @@ def recap_text(d: PhysicalDeal, cp_company: str, rng) -> str:
         mi = MON.index(w.month[:3])
         period = f"Monthly average {MONTH_NAMES[mi]} 20{w.month[3:]}"
     lines = [
-        rng.choice(["Pls find recap below as agreed:", "Recap of our deal today:", "Further to our conversation, recap as follows:"]),
+        rng.choice(
+            [
+                "Pls find recap below as agreed:",
+                "Recap of our deal today:",
+                "Further to our conversation, recap as follows:",
+            ]
+        ),
         "",
         f"Seller: {seller}",
         f"Buyer: {buyer}",
@@ -198,6 +268,7 @@ def recap_text(d: PhysicalDeal, cp_company: str, rng) -> str:
 
 
 # ---------------------------------------------------------------- conversation helpers
+
 
 class Conv:
     def __init__(self, rng, our, cp):
@@ -223,14 +294,27 @@ def negotiate(c: Conv, d: PhysicalDeal, agreed_word: str | None = "done") -> Non
     first = round_to(d.price.differential + rng.choice([2, 3, 4]) * step, step)
     counter = round_to(d.price.differential - rng.choice([2, 3]) * step, step)
     c.noise()
-    c.say(seller, rng.choice([
-        f"have a {g['name']} cargo to place: {t_qty(rng, d)} {t_tol(rng, d)}, {t_basis(rng, d)}, laycan {t_laycan(rng, d)}",
-        f"offering {t_qty(rng, d)} {g['name']} {t_basis(rng, d)} {t_laycan(rng, d)} laycan, {t_tol(rng, d)}",
-    ]))
+    c.say(
+        seller,
+        rng.choice(
+            [
+                f"have a {g['name']} cargo to place: {t_qty(rng, d)} {t_tol(rng, d)}, {t_basis(rng, d)}, laycan {t_laycan(rng, d)}",
+                f"offering {t_qty(rng, d)} {g['name']} {t_basis(rng, d)} {t_laycan(rng, d)} laycan, {t_tol(rng, d)}",
+            ]
+        ),
+    )
     c.say(seller, f"{t_bench(rng, d)} {t_diff(rng, d, first)}, {t_window(rng, d)}")
     c.noise(0.25)
-    c.say(buyer, rng.choice([f"interested but that's rich. {t_diff(rng, d, counter)}?",
-                             f"can bid {t_diff(rng, d, counter)}", f"{t_diff(rng, d, counter)} works for us"]))
+    c.say(
+        buyer,
+        rng.choice(
+            [
+                f"interested but that's rich. {t_diff(rng, d, counter)}?",
+                f"can bid {t_diff(rng, d, counter)}",
+                f"{t_diff(rng, d, counter)} works for us",
+            ]
+        ),
+    )
     c.say(seller, rng.choice([f"can't go there. meet at {t_diff(rng, d)}?", f"{t_diff(rng, d)} best"]))
     if agreed_word:
         c.say(buyer, f"{agreed_word} at {t_diff(rng, d)}. terms: {t_pay(rng, d)}")
@@ -242,7 +326,7 @@ def cp_company(cp: str) -> str:
 
 
 def recap_sender(c: Conv, d: PhysicalDeal) -> str:
-    return c.cp if d.side == Side.BUY else c.our   # the seller usually recaps
+    return c.cp if d.side == Side.BUY else c.our  # the seller usually recaps
 
 
 def send_recap(c: Conv, d: PhysicalDeal) -> None:
@@ -250,6 +334,7 @@ def send_recap(c: Conv, d: PhysicalDeal) -> None:
 
 
 # ---------------------------------------------------------------- scenarios -> (truth deal, mismatched fields)
+
 
 def sc_clean_recap(c, d):
     negotiate(c, d)
@@ -309,16 +394,22 @@ def sc_laycan_moved(c, d):
 def sc_subject_lifted(c, d):
     negotiate(c, d, agreed_word="done subject to credit approval")
     c.noise(0.4)
-    c.say(c.our if d.side == Side.BUY else c.cp, c.rng.choice(["credit approved, subs lifted", "credit ok - we're firm"]))
+    c.say(
+        c.our if d.side == Side.BUY else c.cp, c.rng.choice(["credit approved, subs lifted", "credit ok - we're firm"])
+    )
     send_recap(c, d)
     return d, []
 
 
 def sc_subject_failed(c, d):
-    negotiate(c, d, agreed_word=c.rng.choice(["done subject to credit approval", "ok subject to vessel acceptance, done"]))
+    negotiate(
+        c, d, agreed_word=c.rng.choice(["done subject to credit approval", "ok subject to vessel acceptance, done"])
+    )
     c.noise(0.4)
-    c.say(c.our if d.side == Side.BUY else c.cp,
-          c.rng.choice(["credit didn't approve, sorry we have to pass", "vessel not accepted, we're out. apologies"]))
+    c.say(
+        c.our if d.side == Side.BUY else c.cp,
+        c.rng.choice(["credit didn't approve, sorry we have to pass", "vessel not accepted, we're out. apologies"]),
+    )
     return PhysicalDeal(status=DealStatus.NOT_AGREED), []
 
 
@@ -332,7 +423,10 @@ def sc_subject_open(c, d):
 def sc_not_agreed(c, d):
     negotiate(c, d, agreed_word=None)
     buyer = c.our if d.side == Side.BUY else c.cp
-    c.say(buyer, c.rng.choice(["too far apart, we'll pass", "can't make that work, thanks anyway", "let me come back to you"]))
+    c.say(
+        buyer,
+        c.rng.choice(["too far apart, we'll pass", "can't make that work, thanks anyway", "let me come back to you"]),
+    )
     c.noise(0.3)
     return PhysicalDeal(status=DealStatus.NOT_AGREED), []
 
@@ -361,6 +455,7 @@ def pick_cp(rng) -> str:
 
 def generate(n: int, seed: int) -> list[dict]:
     from .validate import validate_deal
+
     rng = random.Random(seed)
     names, weights = zip(*[(k, v[1]) for k, v in SCENARIOS.items()])
     rows = []
@@ -370,12 +465,23 @@ def generate(n: int, seed: int) -> list[dict]:
         cp = pick_cp(rng)
         c = Conv(rng, rng.choice(OUR_TRADERS), cp)
         truth, mism = fn(c, make_terms(rng, cp, off_market=off))
-        thread = Thread(thread_id=f"p{seed}-{i:04d}", trade_date=TRADE_DATE, our_trader=c.our,
-                        our_company=OUR_COMPANY, messages=c.msgs)
+        thread = Thread(
+            thread_id=f"p{seed}-{i:04d}",
+            trade_date=TRADE_DATE,
+            our_trader=c.our,
+            our_company=OUR_COMPANY,
+            messages=c.msgs,
+        )
         flags = sorted({f["flag"] for f in validate_deal(truth)} | ({"RECAP_MISMATCH"} if mism else set()))
-        rows.append({"scenario": name, "thread": thread.model_dump(mode="json"),
-                     "truth": truth.model_dump(mode="json"), "recap_mismatch_fields": mism,
-                     "expected_flags": flags})
+        rows.append(
+            {
+                "scenario": name,
+                "thread": thread.model_dump(mode="json"),
+                "truth": truth.model_dump(mode="json"),
+                "recap_mismatch_fields": mism,
+                "expected_flags": flags,
+            }
+        )
     return rows
 
 

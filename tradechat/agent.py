@@ -7,6 +7,7 @@ then resolves the counterparty code (tradechat.validate.enrich) and decides the 
 
 Model is set with TRADECHAT_MODEL, e.g. "anthropic:claude-sonnet-5-5" or "openai:gpt-5.1".
 """
+
 from __future__ import annotations
 
 from .mcp_agent import DEFAULT_MODEL, ROOT, MCPAgent, run_many, stdio_client  # noqa: F401
@@ -55,7 +56,7 @@ def mcp_client():
     return stdio_client("desk-refdata", "mcp_server.server")
 
 
-class TicketAgent(MCPAgent):
+class TicketAgent(MCPAgent[TradeTicket]):
     server_name = "desk-refdata"
     system_prompt = SYSTEM_PROMPT
     response_format = TradeTicket

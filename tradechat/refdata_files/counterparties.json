@@ -1,0 +1,36 @@
+{
+  "_comment": "Synthetic counterparties and chat-handle directory.",
+  "counterparties": {
+    "NGET": {
+      "name": "Northgate Energy Trading Ltd",
+      "status": "active"
+    },
+    "CALD": {
+      "name": "Calder Commodities SA",
+      "status": "active"
+    },
+    "HALY": {
+      "name": "Halyard Petroleum Pte Ltd",
+      "status": "active"
+    },
+    "FERN": {
+      "name": "Fernhill Power & Gas BV",
+      "status": "active"
+    },
+    "OSTR": {
+      "name": "Ostrava Resources AG",
+      "status": "suspended"
+    }
+  },
+  "trader_directory": {
+    "jmercer_ngt": "NGET",
+    "s.okafor": "NGET",
+    "lucia.calder": "CALD",
+    "pdumont_cc": "CALD",
+    "wei.tan.hal": "HALY",
+    "rk_halyard": "HALY",
+    "a.lindqvist": "FERN",
+    "tvdberg_fern": "FERN",
+    "m.novak_ost": "OSTR"
+  }
+}

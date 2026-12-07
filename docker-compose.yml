@@ -1,4 +1,19 @@
-# Local stack: Postgres + the API.  docker compose up, then http://localhost:8000/docs
+# Local stack: Postgres, migrations, API (jobs run in-process).
+#   export TRADECHAT_JWT_SECRET=$(python -c "import secrets;print(secrets.token_hex(32))")
+#   docker compose up --build
+#   TOKEN=$(python scripts/mint_token.py --sub you --roles trader middle_office)
+#   curl -H "Authorization: Bearer $TOKEN" localhost:8000/v1/trades      (API docs: localhost:8000/docs)
+x-app: &app
+  build: .
+  environment:
+    TRADECHAT_ENV: dev
+    TRADECHAT_DB_URL: postgresql+psycopg://postgres:tradechat@db:5432/tradechat
+    TRADECHAT_AUTH_MODE: hs256
+    TRADECHAT_JWT_SECRET: ${TRADECHAT_JWT_SECRET:?set TRADECHAT_JWT_SECRET}
+    TRADECHAT_JOB_MODE: inline
+    TRADECHAT_MODEL: ${TRADECHAT_MODEL:-google_genai:gemini-3.5-flash-lite}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+
 services:
   db:
     image: postgres:16
@@ -10,14 +25,16 @@ services:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s
       retries: 20
-  api:
-    build: .
-    entrypoint: ["python", "-m", "uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "8000"]
-    environment:
-      TRADECHAT_DB_URL: postgresql+psycopg://postgres:tradechat@db:5432/tradechat
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      API_TOKEN: ${API_TOKEN:-}
-    ports: ["8000:8000"]
+  migrate:
+    <<: *app
+    entrypoint: ["python", "-m", "tradechat.migrate"]
     depends_on:
       db:
         condition: service_healthy
+  api:
+    <<: *app
+    entrypoint: ["python", "-m", "uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["8000:8000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully

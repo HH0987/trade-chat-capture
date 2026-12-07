@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trade-chat-capture"
+version = "0.5.0"
+description = "Commodity trade capture from trader chat: LLM extraction with deterministic controls, review workflow, reconciliation"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.4,<3",
+    "fastapi>=0.115",
+    "mangum>=0.19",
+    "uvicorn>=0.30",
+    "sqlalchemy>=2.0,<3",
+    "psycopg[binary]>=3.1",
+    "alembic>=1.13",
+    "pyjwt[crypto]>=2.8",
+    "boto3>=1.34",
+    # langchain-mcp-adapters does not yet support the MCP 2.x SDK
+    "mcp>=1.20,<2",
+    "langchain>=1.0,<2",
+    "langchain-core>=1.0,<2",
+    "langchain-anthropic>=1.0",
+    "langchain-openai>=1.0",
+    "langchain-google-genai>=2.0",
+    "langchain-mcp-adapters>=0.3,<0.4",
+    "langgraph>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6", "mypy>=1.10", "pip-audit>=2.7", "pip-tools>=7.4"]
+
+[tool.setuptools.packages.find]
+include = ["tradechat*", "mcp_server*", "api*", "migrations*"]
+
+[tool.setuptools.package-data]
+tradechat = ["refdata_files/*.json"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# str+Enum is deliberate (JSON/DB friendly); zip() lengths are checked by tests.
+ignore = ["UP042", "B905"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "api.auth.require"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B017"]
+# Chat templates and report tables read better unwrapped.
+"tradechat/generator.py" = ["E501"]
+"tradechat/physical/generator.py" = ["E501"]
+"eval/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+files = ["tradechat", "api", "mcp_server"]
+
+# Synthetic test-data generators and the rules baseline build fully-populated objects;
+# Optional narrowing there adds noise without catching runtime bugs.
+[[tool.mypy.overrides]]
+module = ["tradechat.generator", "tradechat.physical.generator", "tradechat.confirms", "tradechat.baseline"]
+ignore_errors = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

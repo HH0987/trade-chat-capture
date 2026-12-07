@@ -7,6 +7,7 @@ Python in tradechat/book.py that backs the MCP tools.
     python -m eval.book_questions --engine tools   # check the tools against the SQL (no API key)
     python -m eval.book_questions --engine agent   # the LLM agent answering in plain English
 """
+
 from __future__ import annotations
 
 import argparse
@@ -25,8 +26,20 @@ from tradechat.store import DEFAULT_URL, TradeStore
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = "('inferred','confirmed')"
-MONTH_NAMES = {"JAN": "January", "FEB": "February", "MAR": "March", "APR": "April", "MAY": "May", "JUN": "June",
-               "JUL": "July", "AUG": "August", "SEP": "September", "OCT": "October", "NOV": "November", "DEC": "December"}
+MONTH_NAMES = {
+    "JAN": "January",
+    "FEB": "February",
+    "MAR": "March",
+    "APR": "April",
+    "MAY": "May",
+    "JUN": "June",
+    "JUL": "July",
+    "AUG": "August",
+    "SEP": "September",
+    "OCT": "October",
+    "NOV": "November",
+    "DEC": "December",
+}
 PRODUCT_NAMES = {"BRENT": "Brent", "WTI": "WTI", "GASOIL": "gasoil", "TTF": "TTF", "HH": "Henry Hub"}
 
 LEGS_SQL = f"""
@@ -61,67 +74,151 @@ def make_questions(store: TradeStore, n: int = 50, seed: int = 3) -> list[dict]:
     qs = []
 
     def add(text, kind, sql, params, args, unit, tol=0.01):
-        qs.append({"id": f"q{len(qs) + 1:02d}", "question": text, "kind": kind, "sql": sql,
-                   "params": params, "args": args, "unit": unit, "tol": tol})
+        qs.append(
+            {
+                "id": f"q{len(qs) + 1:02d}",
+                "question": text,
+                "kind": kind,
+                "sql": sql,
+                "params": params,
+                "args": args,
+                "unit": unit,
+                "tol": tol,
+            }
+        )
 
-    templates = ["pos", "pos_product", "count_cp", "bought_cp", "unconfirmed", "mtm", "shift", "largest",
-                 "pos_confirmed", "pos_plain"]
+    templates = [
+        "pos",
+        "pos_product",
+        "count_cp",
+        "bought_cp",
+        "unconfirmed",
+        "mtm",
+        "shift",
+        "largest",
+        "pos_confirmed",
+        "pos_plain",
+    ]
     for i in range(n):
         k = templates[i % len(templates)]
         if k in ("pos", "pos_confirmed"):
             p, t = rng.choice(pts)
             conf = k == "pos_confirmed"
-            sql = (f"SELECT COALESCE(SUM(lots),0) FROM ({LEGS_SQL}) x WHERE product=:p AND m=:t"
-                   + (" AND state='confirmed'" if conf else ""))
-            add(f"What's our net {'confirmed ' if conf else ''}{PRODUCT_NAMES[p]} position in {tenor_words(t)}, in lots?",
-                k, sql, {"p": p, "t": t}, {"product": p, "tenor": t, "confirmed": conf}, "lots")
+            sql = f"SELECT COALESCE(SUM(lots),0) FROM ({LEGS_SQL}) x WHERE product=:p AND m=:t" + (
+                " AND state='confirmed'" if conf else ""
+            )
+            add(
+                f"What's our net {'confirmed ' if conf else ''}{PRODUCT_NAMES[p]} position in {tenor_words(t)}, in lots?",
+                k,
+                sql,
+                {"p": p, "t": t},
+                {"product": p, "tenor": t, "confirmed": conf},
+                "lots",
+            )
         elif k == "pos_plain":
             p = rng.choice(list(CONTRACT_SPECS))
             t = rng.choice([x for x in ["JAN27", "JUN27", "DEC27"] if (p, x) not in pts] or ["DEC27"])
             sql = f"SELECT COALESCE(SUM(lots),0) FROM ({LEGS_SQL}) x WHERE product=:p AND m=:t"
-            add(f"How long or short are we {PRODUCT_NAMES[p]} {tenor_words(t)}?", "pos", sql,
-                {"p": p, "t": t}, {"product": p, "tenor": t, "confirmed": False}, "lots")
+            add(
+                f"How long or short are we {PRODUCT_NAMES[p]} {tenor_words(t)}?",
+                "pos",
+                sql,
+                {"p": p, "t": t},
+                {"product": p, "tenor": t, "confirmed": False},
+                "lots",
+            )
         elif k == "pos_product":
             p = rng.choice(list(CONTRACT_SPECS))
             sql = f"SELECT COALESCE(SUM(lots),0) FROM ({LEGS_SQL}) x WHERE product=:p"
-            add(f"Across all months, what's our net {PRODUCT_NAMES[p]} position in lots?", k, sql,
-                {"p": p}, {"product": p}, "lots")
+            add(
+                f"Across all months, what's our net {PRODUCT_NAMES[p]} position in lots?",
+                k,
+                sql,
+                {"p": p},
+                {"product": p},
+                "lots",
+            )
         elif k == "count_cp":
             c = rng.choice(cps)
             sql = f"SELECT COUNT(*) FROM trades WHERE state IN {LIVE} AND counterparty=:c"
-            add(f"How many trades have we done with {COUNTERPARTIES[c]['name']} today?", k, sql,
-                {"c": c}, {"counterparty": c}, "trades", 0)
+            add(
+                f"How many trades have we done with {COUNTERPARTIES[c]['name']} today?",
+                k,
+                sql,
+                {"c": c},
+                {"counterparty": c},
+                "trades",
+                0,
+            )
         elif k == "bought_cp":
             c = rng.choice(cps)
             side = rng.choice(["buy", "sell"])
-            sql = (f"SELECT COALESCE(SUM(volume_lots),0) FROM trades WHERE state IN {LIVE} "
-                   "AND counterparty=:c AND side=:s")
+            sql = (
+                f"SELECT COALESCE(SUM(volume_lots),0) FROM trades WHERE state IN {LIVE} AND counterparty=:c AND side=:s"
+            )
             verb = "bought from" if side == "buy" else "sold to"
-            add(f"In total, how many lots have we {verb} {COUNTERPARTIES[c]['name']} today?", k, sql,
-                {"c": c, "s": side}, {"counterparty": c, "side": side}, "lots")
+            add(
+                f"In total, how many lots have we {verb} {COUNTERPARTIES[c]['name']} today?",
+                k,
+                sql,
+                {"c": c, "s": side},
+                {"counterparty": c, "side": side},
+                "lots",
+            )
         elif k == "unconfirmed":
             sql = "SELECT COUNT(*) FROM trades WHERE state='inferred'"
-            add(rng.choice(["How many trades are still waiting for someone to confirm them?",
-                            "How many tickets are unconfirmed right now?"]), k, sql, {}, {}, "trades", 0)
+            add(
+                rng.choice(
+                    [
+                        "How many trades are still waiting for someone to confirm them?",
+                        "How many tickets are unconfirmed right now?",
+                    ]
+                ),
+                k,
+                sql,
+                {},
+                {},
+                "trades",
+                0,
+            )
         elif k == "mtm":
             p = rng.choice(list(CONTRACT_SPECS))
             ccy = CONTRACT_SPECS[p]["unit"].split("/")[0]
-            add(f"What's the mark-to-market on our {PRODUCT_NAMES[p]} trades against today's curve, in {ccy}?",
-                k, MTM_SQL, {"p": p, "lot": CONTRACT_SPECS[p]["lot_size"]}, {"product": p, "ccy": ccy}, ccy, 1.0)
+            add(
+                f"What's the mark-to-market on our {PRODUCT_NAMES[p]} trades against today's curve, in {ccy}?",
+                k,
+                MTM_SQL,
+                {"p": p, "lot": CONTRACT_SPECS[p]["lot_size"]},
+                {"product": p, "ccy": ccy},
+                ccy,
+                1.0,
+            )
         elif k == "shift":
             p = rng.choice(list(CONTRACT_SPECS))
             s = {"BRENT": 1.0, "WTI": 1.0, "GASOIL": 10.0, "TTF": 2.0, "HH": 0.1}[p] * rng.choice([1, -1])
             unit = CONTRACT_SPECS[p]["unit"]
             sql = f"SELECT COALESCE(SUM(lots),0) * :lot * :s FROM ({LEGS_SQL}) x WHERE product=:p"
-            add(f"If the whole {PRODUCT_NAMES[p]} curve moved {'up' if s > 0 else 'down'} {abs(s)} {unit}, "
-                f"what would that do to our P&L?", k, sql,
-                {"p": p, "lot": CONTRACT_SPECS[p]["lot_size"], "s": s}, {"product": p, "shift": s},
-                unit.split("/")[0], 1.0)
+            add(
+                f"If the whole {PRODUCT_NAMES[p]} curve moved {'up' if s > 0 else 'down'} {abs(s)} {unit}, "
+                f"what would that do to our P&L?",
+                k,
+                sql,
+                {"p": p, "lot": CONTRACT_SPECS[p]["lot_size"], "s": s},
+                {"product": p, "shift": s},
+                unit.split("/")[0],
+                1.0,
+            )
         elif k == "largest":
             p = rng.choice(sorted({r["product"] for r in trades}))
             sql = f"SELECT COALESCE(MAX(volume_lots),0) FROM trades WHERE state IN {LIVE} AND product=:p"
-            add(f"What was our biggest {PRODUCT_NAMES[p]} trade today, in lots?", k, sql, {"p": p},
-                {"product": p}, "lots")
+            add(
+                f"What was our biggest {PRODUCT_NAMES[p]} trade today, in lots?",
+                k,
+                sql,
+                {"p": p},
+                {"product": p},
+                "lots",
+            )
     return qs
 
 
@@ -159,6 +256,7 @@ def close(x, y, tol) -> bool:
 
 def main() -> None:
     from tradechat.mcp_agent import setup_logging
+
     setup_logging()
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", choices=["tools", "agent"], default="tools")
@@ -168,7 +266,7 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=50)
     a = ap.parse_args()
 
-    rows = [json.loads(l) for l in open(a.data)]
+    rows = [json.loads(line) for line in open(a.data)]
     store = TradeStore(a.db)
     build_book(store, rows, [TradeTicket.model_validate(r["truth"]) for r in rows], actor="truth")
     qs = make_questions(store, a.n)
@@ -181,29 +279,46 @@ def main() -> None:
     else:
         from tradechat.agent import DEFAULT_MODEL
         from tradechat.ask import ask_many
+
         out = asyncio.run(ask_many([q["question"] for q in qs], model=a.model or DEFAULT_MODEL, db_url=a.db))
         got = [ans.value if ans else None for ans, _ in out]
         meta = [m for _, m in out]
         name = f"agent ({a.model or DEFAULT_MODEL})"
 
-    results = [{"id": q["id"], "question": q["question"], "truth": t, "got": g, "unit": q["unit"],
-                "correct": close(g, t, q["tol"]), "meta": m} for q, t, g, m in zip(qs, truths, got, meta)]
+    results = [
+        {
+            "id": q["id"],
+            "question": q["question"],
+            "truth": t,
+            "got": g,
+            "unit": q["unit"],
+            "correct": close(g, t, q["tol"]),
+            "meta": m,
+        }
+        for q, t, g, m in zip(qs, truths, got, meta)
+    ]
     # Questions the agent failed to run are reported separately, not scored as wrong.
     ran = [r for r in results if "error" not in (r["meta"] or {})]
     n_ok = sum(r["correct"] for r in ran)
     usage = None
     if a.engine == "agent":
         from tradechat.mcp_agent import usage_summary
+
         usage = usage_summary(meta)
     out_dir = ROOT / "results"
     out_dir.mkdir(exist_ok=True)
     slug = "book_tools" if a.engine == "tools" else "book_agent"
-    (out_dir / f"{slug}.json").write_text(json.dumps({"engine": name, "correct": n_ok, "n": len(ran),
-                                                       "usage": usage, "results": results}, indent=2, default=str))
+    (out_dir / f"{slug}.json").write_text(
+        json.dumps(
+            {"engine": name, "correct": n_ok, "n": len(ran), "usage": usage, "results": results}, indent=2, default=str
+        )
+    )
     summary = f"## Book questions: {name}\n\n{n_ok}/{len(ran)} answers match the independent SQL\n"
     if usage:
-        summary += (f"\n{usage['completed']} completed, {usage['failed']} failed; {usage['model_calls']} model calls, "
-                    f"{usage['input_tokens']:,} tokens in / {usage['output_tokens']:,} out\n")
+        summary += (
+            f"\n{usage['completed']} completed, {usage['failed']} failed; {usage['model_calls']} model calls, "
+            f"{usage['input_tokens']:,} tokens in / {usage['output_tokens']:,} out\n"
+        )
     (out_dir / f"{slug}.md").write_text(summary)
     print(summary)
     for r in results[:12]:

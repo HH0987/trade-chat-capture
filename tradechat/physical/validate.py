@@ -8,19 +8,32 @@ Three kinds of check:
 3. Cross-check: terms read from the chat vs terms parsed from the recap email. Any
    difference is a RECAP_MISMATCH: someone must challenge the recap before it stands.
 """
+
 from __future__ import annotations
 
 import re
 
-
 from ..refdata import COUNTERPARTIES, TRADER_DIRECTORY
-from .refdata import DISCHARGE_PORTS, GRADES, TRADE_DATE
-from .schema import (TERM_FIELDS, DealStatus, Incoterm, PhysicalDeal,
-                     PhysicalExtraction, Thread)
+from .refdata import DISCHARGE_PORTS, GRADES, GTCS, TRADE_DATE
+from .schema import DealStatus, Incoterm, PhysicalDeal, PhysicalExtraction, Thread
 
-REQUIRED = ["side", "counterparty_trader", "grade", "quantity", "quantity_unit", "tolerance_pct",
-            "tolerance_option", "incoterm", "laycan_start", "laycan_end", "price", "payment_days", "security",
-            "gtc", "law"]
+REQUIRED = [
+    "side",
+    "counterparty_trader",
+    "grade",
+    "quantity",
+    "quantity_unit",
+    "tolerance_pct",
+    "tolerance_option",
+    "incoterm",
+    "laycan_start",
+    "laycan_end",
+    "price",
+    "payment_days",
+    "security",
+    "gtc",
+    "law",
+]
 MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
 
@@ -68,6 +81,8 @@ def validate_deal(d: PhysicalDeal) -> list[dict]:
                 out.append(_f("OFF_MARKET_DIFF", f"{d.price.differential:+.2f} vs market {g['market_diff']:+.2f}"))
         if d.incoterm == Incoterm.FOB and d.load_port and d.load_port not in g["load_ports"]:
             out.append(_f("PORT", f"{d.grade} does not load at {d.load_port}"))
+    if d.gtc and d.gtc not in GTCS:
+        out.append(_f("UNKNOWN_GTC", d.gtc))
     if d.tolerance_pct is not None and d.tolerance_pct > 10:
         out.append(_f("TOLERANCE_HIGH", f"+/-{d.tolerance_pct:g}%"))
     if d.incoterm == Incoterm.FOB and not d.load_port:
@@ -80,10 +95,10 @@ def validate_deal(d: PhysicalDeal) -> list[dict]:
 
     if d.price and d.laycan_start:
         w = d.price.window
-        if w.kind == "fixed_range":
+        if w.kind == "fixed_range" and w.start and w.end:
             if w.end < w.start or abs((w.start - d.laycan_start).days) > 45:
                 out.append(_f("PRICING_WINDOW", f"fixed range {w.start}..{w.end} vs laycan {d.laycan_start}"))
-        elif w.kind == "month_average":
+        elif w.kind == "month_average" and w.month:
             mi = MON.index(w.month[:3])
             if abs((mi - (d.laycan_start.month - 1)) % 12) not in (0, 1, 11):
                 out.append(_f("PRICING_WINDOW", f"{w.month} average vs laycan {d.laycan_start}"))
@@ -92,12 +107,37 @@ def validate_deal(d: PhysicalDeal) -> list[dict]:
 
 # ---------------------------------------------------------------- evidence
 
+
 def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
+# Evidence is checked per term, the way a person reads a recap: one quote such as
+# "600kb +/-5% buyers opt" covers the quantity, its unit, the tolerance and whose option it is.
+TERMS: dict[str, tuple[str, ...]] = {
+    "side": ("side",),
+    "counterparty": ("counterparty_trader",),
+    "grade": ("grade",),
+    "quantity": ("quantity", "quantity_unit", "tolerance_pct", "tolerance_option"),
+    "delivery": ("incoterm", "load_port", "discharge_port"),
+    "laycan": ("laycan_start", "laycan_end"),
+    "price": ("price",),
+    "payment": ("payment_days", "security"),
+    "gtc": ("gtc",),
+    "law": ("law",),
+}
+FIELD_TO_TERM = {f: t for t, fs in TERMS.items() for f in fs}
+# The side is a conclusion (who offered the cargo) and needs no quote of its own.
+NO_QUOTE_NEEDED = {"side"}
+
+
+def _term(field: str) -> str | None:
+    head = field.split(".")[0].strip().lower()
+    return head if head in TERMS else FIELD_TO_TERM.get(head)
+
+
 def check_evidence(x: PhysicalExtraction, thread: Thread) -> list[dict]:
-    """Each filled term needs at least one quote, and every quote must appear in the thread."""
+    """Every filled term needs a quote, and every quote must appear verbatim in the thread."""
     if x.deal.status == DealStatus.NOT_AGREED:
         return []
     source = _norm(" ".join(m.text for m in thread.messages))
@@ -105,10 +145,9 @@ def check_evidence(x: PhysicalExtraction, thread: Thread) -> list[dict]:
     bad = [e.field for e in x.evidence if _norm(e.quote) not in source or len(_norm(e.quote)) < 2]
     if bad:
         out.append(_f("EVIDENCE_NOT_FOUND", ", ".join(sorted(set(bad)))))
-    covered = {e.field.split(".")[0] for e in x.evidence}
-    # The counterparty code comes from the directory, not the text, so it needs no quote.
-    need = [f for f in TERM_FIELDS if f != "counterparty" and getattr(x.deal, f) is not None]
-    uncovered = [f for f in need if f not in covered]
+    covered = {_term(e.field) for e in x.evidence if e.field not in bad}
+    filled = {t for t, fs in TERMS.items() if any(getattr(x.deal, f) is not None for f in fs)}
+    uncovered = sorted(filled - covered - NO_QUOTE_NEEDED)
     if uncovered:
         out.append(_f("EVIDENCE_MISSING", ", ".join(uncovered)))
     return out
@@ -116,9 +155,24 @@ def check_evidence(x: PhysicalExtraction, thread: Thread) -> list[dict]:
 
 # ---------------------------------------------------------------- chat vs recap
 
-COMPARE = ["side", "grade", "quantity", "quantity_unit", "tolerance_pct", "tolerance_option", "incoterm",
-           "load_port", "discharge_port", "laycan_start", "laycan_end", "price", "payment_days", "security",
-           "gtc", "law"]
+COMPARE = [
+    "side",
+    "grade",
+    "quantity",
+    "quantity_unit",
+    "tolerance_pct",
+    "tolerance_option",
+    "incoterm",
+    "load_port",
+    "discharge_port",
+    "laycan_start",
+    "laycan_end",
+    "price",
+    "payment_days",
+    "security",
+    "gtc",
+    "law",
+]
 
 
 def diff_fields(a: PhysicalDeal, b: PhysicalDeal) -> list[str]:
@@ -144,8 +198,22 @@ def cross_check(chat_deal: PhysicalDeal, recap_deal: PhysicalDeal | None) -> lis
     return [_f("RECAP_MISMATCH", ", ".join(fields))] if fields else []
 
 
+def _canon_gtc(name: str | None) -> str | None:
+    """Map a written GTC reference to the known name: 'BP 2015', 'bp gtcs 2015' -> 'BP 2015 GTCs'."""
+    if not name:
+        return name
+    words = set(re.findall(r"[a-z]+|\d+", name.lower())) - {"gtc", "gtcs", "general", "terms", "and", "conditions"}
+    for known in GTCS:
+        kw = set(re.findall(r"[a-z]+|\d+", known.lower())) - {"gtc", "gtcs"}
+        if words and words == kw:
+            return known
+    return name
+
+
 def enrich(d: PhysicalDeal) -> PhysicalDeal:
-    """Counterparty code is looked up in code from the handle, whatever the model said."""
-    if d.counterparty_trader is None:
-        return d
-    return d.model_copy(update={"counterparty": TRADER_DIRECTORY.get(d.counterparty_trader)})
+    """Resolved in code, whatever the model said: the counterparty code from the chat handle,
+    and the GTC name against the known list (unrecognised names stay as written and get flagged)."""
+    upd: dict = {"gtc": _canon_gtc(d.gtc)}
+    if d.counterparty_trader is not None:
+        upd["counterparty"] = TRADER_DIRECTORY.get(d.counterparty_trader)
+    return d.model_copy(update=upd)

@@ -4,6 +4,7 @@ These functions back the MCP "desk-book" tools. They are fixed, parameterised qu
 agent chooses which to call and with what filters, but never writes SQL. The question
 eval checks every one of them against answers computed separately in raw SQL.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -46,8 +47,9 @@ def _filter(rows, product=None, counterparty=None, side=None, tenor=None):
     return out
 
 
-def positions(store: TradeStore, product=None, tenor=None, counterparty=None,
-              include_unconfirmed: bool = True) -> list[dict]:
+def positions(
+    store: TradeStore, product=None, tenor=None, counterparty=None, include_unconfirmed: bool = True
+) -> list[dict]:
     """Net lots by product and month, with spreads split into their legs."""
     rows = _filter(store.trades(_states(include_unconfirmed)), product, counterparty)
     net: dict[tuple, float] = defaultdict(float)
@@ -59,22 +61,40 @@ def positions(store: TradeStore, product=None, tenor=None, counterparty=None,
         if tenor and t != tenor.upper():
             continue
         spec = CONTRACT_SPECS[p]
-        out.append({"product": p, "tenor": t, "net_lots": lots,
-                    "net_quantity": lots * spec["lot_size"], "quantity_unit": spec["lot_unit"]})
+        out.append(
+            {
+                "product": p,
+                "tenor": t,
+                "net_lots": lots,
+                "net_quantity": lots * spec["lot_size"],
+                "quantity_unit": spec["lot_unit"],
+            }
+        )
     return out
 
 
-def list_trades(store: TradeStore, product=None, tenor=None, counterparty=None, side=None,
-                state: str | None = None) -> list[dict]:
+def list_trades(
+    store: TradeStore, product=None, tenor=None, counterparty=None, side=None, state: str | None = None
+) -> list[dict]:
     states = (state,) if state else LIVE
     rows = _filter(store.trades(states), product, counterparty, side, tenor)
-    keep = ("trade_id", "version", "state", "side", "product", "structure", "tenor", "volume_lots", "price",
-            "counterparty", "flags")
+    keep = (
+        "trade_id",
+        "version",
+        "state",
+        "side",
+        "product",
+        "structure",
+        "tenor",
+        "volume_lots",
+        "price",
+        "counterparty",
+        "flags",
+    )
     return [{k: r[k] for k in keep} for r in rows]
 
 
-def mark_to_market(store: TradeStore, product=None, counterparty=None,
-                   include_unconfirmed: bool = True) -> dict:
+def mark_to_market(store: TradeStore, product=None, counterparty=None, include_unconfirmed: bool = True) -> dict:
     """P&L of live trades against today's curve, by currency (products are priced in USD or EUR)."""
     rows = _filter(store.trades(_states(include_unconfirmed)), product, counterparty)
     by_ccy: dict[str, float] = defaultdict(float)
@@ -86,8 +106,7 @@ def mark_to_market(store: TradeStore, product=None, counterparty=None,
     return {"trades": len(rows), "mtm_by_currency": {k: round(v, 2) for k, v in by_ccy.items()}}
 
 
-def curve_shift_pnl(store: TradeStore, product: str, shift: float,
-                    include_unconfirmed: bool = True) -> dict:
+def curve_shift_pnl(store: TradeStore, product: str, shift: float, include_unconfirmed: bool = True) -> dict:
     """P&L change if the whole curve for a product moves by `shift` (in its price unit).
 
     Spreads have no exposure to a parallel move: the legs cancel.
@@ -95,9 +114,13 @@ def curve_shift_pnl(store: TradeStore, product: str, shift: float,
     p = product.upper()
     spec = CONTRACT_SPECS[p]
     net_lots = sum(x["net_lots"] for x in positions(store, product=p, include_unconfirmed=include_unconfirmed))
-    return {"product": p, "shift": shift, "price_unit": spec["unit"],
-            "pnl_change": round(net_lots * spec["lot_size"] * shift, 2),
-            "currency": spec["unit"].split("/")[0]}
+    return {
+        "product": p,
+        "shift": shift,
+        "price_unit": spec["unit"],
+        "pnl_change": round(net_lots * spec["lot_size"] * shift, 2),
+        "currency": spec["unit"].split("/")[0],
+    }
 
 
 def list_counterparties() -> list[dict]:
@@ -136,7 +159,8 @@ def reconcile(store: TradeStore) -> dict:
         while ids:
             cid = ids.pop()
             if cid not in used_c:
-                used_b.add(b["trade_id"]); used_c.add(cid)
+                used_b.add(b["trade_id"])
+                used_c.add(cid)
                 matched.append((b["trade_id"], cid))
                 break
 
@@ -145,20 +169,26 @@ def reconcile(store: TradeStore) -> dict:
     for b in book:
         if b["trade_id"] in used_b:
             continue
-        cands = [c for c in rest_c.values() if key(c, ("side", "product", "tenor")) == key(b, ("side", "product", "tenor"))]
+        cands = [
+            c for c in rest_c.values() if key(c, ("side", "product", "tenor")) == key(b, ("side", "product", "tenor"))
+        ]
         if cands:
-            c = min(cands, key=lambda c: (abs(c["volume_lots"] - (b["volume_lots"] or 0)),
-                                         abs(c["price"] - (b["price"] or 0))))
-            diff = {f: {"book": b[f], "exchange": c[f]} for f in ("volume_lots", "price")
-                    if b[f] is None or abs(b[f] - c[f]) > 1e-9}
+            c = min(
+                cands,
+                key=lambda c: (abs(c["volume_lots"] - (b["volume_lots"] or 0)), abs(c["price"] - (b["price"] or 0))),
+            )
+            diff = {
+                f: {"book": b[f], "exchange": c[f]}
+                for f in ("volume_lots", "price")
+                if b[f] is None or abs(b[f] - c[f]) > 1e-9
+            }
             breaks.append({"type": "MISMATCH", "trade_id": b["trade_id"], "confirm_id": c["confirm_id"], "diff": diff})
             del rest_c[c["confirm_id"]]
         else:
             breaks.append({"type": "NOT_AT_EXCHANGE", "trade_id": b["trade_id"]})
     for c in rest_c.values():
-        breaks.append({"type": "NOT_IN_BOOK", "confirm_id": c["confirm_id"],
-                       "detail": {f: c[f] for f in MATCH_FIELDS}})
-    counts = defaultdict(int)
+        breaks.append({"type": "NOT_IN_BOOK", "confirm_id": c["confirm_id"], "detail": {f: c[f] for f in MATCH_FIELDS}})
+    counts: defaultdict[str, int] = defaultdict(int)
     for b in breaks:
         counts[b["type"]] += 1
     return {"matched": len(matched), "breaks": breaks, "break_counts": dict(counts)}

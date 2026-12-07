@@ -14,6 +14,7 @@ Production concerns handled here, once, for all three agents:
     async with TicketAgent() as agent:          # one MCP server process for the whole batch
         ticket, meta = await agent.extract(chat)
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -23,6 +24,7 @@ import sys
 import time
 from contextlib import AsyncExitStack
 from pathlib import Path
+from typing import Any
 
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
@@ -32,19 +34,26 @@ from langchain_core.rate_limiters import InMemoryRateLimiter
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
 
+from .settings import settings
+
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MODEL = os.environ.get("TRADECHAT_MODEL", "google_genai:gemini-3.5-flash-lite")
+DEFAULT_MODEL = settings().model
 log = logging.getLogger("tradechat.agent")
 
-KEY_FOR_PROVIDER = {"google_genai": ("GOOGLE_API_KEY", "GEMINI_API_KEY"), "anthropic": ("ANTHROPIC_API_KEY",),
-                    "openai": ("OPENAI_API_KEY",)}
+KEY_FOR_PROVIDER = {
+    "google_genai": ("GOOGLE_API_KEY", "GEMINI_API_KEY"),
+    "anthropic": ("ANTHROPIC_API_KEY",),
+    "openai": ("OPENAI_API_KEY",),
+}
 
 
 class CallLogger(AsyncCallbackHandler):
     """Logs every model and tool call with timing, so a slow or stuck run can be diagnosed from CI logs."""
 
     def __init__(self, item: str = ""):
-        self.item, self.t = item, {}
+        self.item = item
+        self.t: dict[Any, float] = {}
+        self.trace: list[str] = []  # compact record, attached to the error if the item fails
 
     async def on_chat_model_start(self, serialized, messages, *, run_id, **kw):
         self.t[run_id] = time.monotonic()
@@ -52,7 +61,7 @@ class CallLogger(AsyncCallbackHandler):
 
     async def on_llm_end(self, response, *, run_id, **kw):
         dt = time.monotonic() - self.t.pop(run_id, time.monotonic())
-        usage = {}
+        usage: dict[str, Any] = {}
         try:
             usage = response.generations[0][0].message.usage_metadata or {}
         except (AttributeError, IndexError):
@@ -62,8 +71,15 @@ class CallLogger(AsyncCallbackHandler):
             calls = [tc["name"] for tc in response.generations[0][0].message.tool_calls]
         except (AttributeError, IndexError):
             pass
-        log.info("%s model call done %.1fs tokens in/out %s/%s -> %s", self.item, dt,
-                 usage.get("input_tokens"), usage.get("output_tokens"), calls or "text")
+        self.trace.append(f"model {dt:.1f}s -> {calls or 'text'}")
+        log.info(
+            "%s model call done %.1fs tokens in/out %s/%s -> %s",
+            self.item,
+            dt,
+            usage.get("input_tokens"),
+            usage.get("output_tokens"),
+            calls or "text",
+        )
 
     async def on_llm_error(self, error, *, run_id, **kw):
         dt = time.monotonic() - self.t.pop(run_id, time.monotonic())
@@ -71,20 +87,21 @@ class CallLogger(AsyncCallbackHandler):
 
     async def on_tool_start(self, serialized, input_str, *, run_id, **kw):
         self.t[run_id] = time.monotonic()
+        self.trace.append(f"tool {(serialized or {}).get('name')}({str(input_str)[:80]})")
         log.info("%s tool %s(%s)", self.item, (serialized or {}).get("name"), str(input_str)[:120])
 
     async def on_tool_end(self, output, *, run_id, **kw):
         log.info("%s tool done %.2fs", self.item, time.monotonic() - self.t.pop(run_id, time.monotonic()))
 
     async def on_tool_error(self, error, *, run_id, **kw):
+        self.trace.append(f"tool error: {str(error)[:120]}")
         log.warning("%s tool FAILED: %s", self.item, str(error)[:300])
 
 
 def setup_logging() -> None:
-    """INFO-level logs for our code, warnings only for noisy libraries."""
-    level = os.environ.get("TRADECHAT_LOG", "INFO").upper()
-    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s %(message)s", force=True)
-    logging.getLogger("tradechat").setLevel(level)
+    from .logs import setup_logging as _setup
+
+    _setup()
 
 
 class QuotaExhausted(RuntimeError):
@@ -105,27 +122,34 @@ _limiters: dict[float, InMemoryRateLimiter] = {}
 
 def make_llm(model: str):
     check_model_config(model)
-    rpm = float(os.environ.get("TRADECHAT_RPM", "0"))
-    kw = {"temperature": 0, "max_retries": int(os.environ.get("TRADECHAT_MAX_RETRIES", "4")),
-          "timeout": float(os.environ.get("TRADECHAT_TIMEOUT", "90"))}
-    if model.startswith("google_genai:") and os.environ.get("TRADECHAT_THINKING_BUDGET"):
-        kw["thinking_budget"] = int(os.environ["TRADECHAT_THINKING_BUDGET"])
+    cfg = settings()
+    rpm = cfg.rpm
+    kw: dict[str, Any] = {
+        "temperature": 0,
+        "max_retries": cfg.max_retries,
+        "timeout": cfg.timeout,
+    }
+    if model.startswith("google_genai:") and cfg.thinking_budget is not None:
+        kw["thinking_budget"] = cfg.thinking_budget
     if rpm > 0:
-        kw["rate_limiter"] = _limiters.setdefault(rpm, InMemoryRateLimiter(
-            requests_per_second=rpm / 60, check_every_n_seconds=0.2, max_bucket_size=1))
+        kw["rate_limiter"] = _limiters.setdefault(
+            rpm, InMemoryRateLimiter(requests_per_second=rpm / 60, check_every_n_seconds=0.2, max_bucket_size=1)
+        )
     return init_chat_model(model, **kw)
 
 
 def stdio_client(name: str, module: str, extra_env: dict | None = None) -> MultiServerMCPClient:
-    return MultiServerMCPClient({
-        name: {
-            "transport": "stdio",
-            "command": sys.executable,
-            "args": ["-m", module],
-            "cwd": str(ROOT),
-            "env": {**os.environ, "PYTHONPATH": str(ROOT), **(extra_env or {})},
+    return MultiServerMCPClient(
+        {
+            name: {
+                "transport": "stdio",
+                "command": sys.executable,
+                "args": ["-m", module],
+                "cwd": str(ROOT),
+                "env": {**os.environ, "PYTHONPATH": str(ROOT), **(extra_env or {})},
+            }
         }
-    })
+    )
 
 
 def _is_rate_limit(e: Exception) -> bool:
@@ -138,16 +162,16 @@ def _is_daily_quota(e: Exception) -> bool:
     return any(k in s for k in ("perday", "per day", "per_day", "requests per day", "daily"))
 
 
-class MCPAgent:
+class MCPAgent[T]:
     server_name: str
     system_prompt: str
-    response_format: type
+    response_format: type[T]
 
     def __init__(self, model: str = DEFAULT_MODEL):
         self.model_name = model
         self._stack: AsyncExitStack | None = None
         self._agent = None
-        self.max_steps = int(os.environ.get("TRADECHAT_MAX_STEPS", "24"))
+        self.max_steps = settings().max_steps
 
     def client(self) -> MultiServerMCPClient:
         raise NotImplementedError
@@ -158,8 +182,12 @@ class MCPAgent:
         ToolStrategy returns the structured answer as a final tool call, which works the same
         on every provider that supports tool calling.
         """
-        return create_agent(make_llm(self.model_name), tools, system_prompt=self.system_prompt,
-                            response_format=ToolStrategy(self.response_format))
+        return create_agent(
+            make_llm(self.model_name),
+            tools,
+            system_prompt=self.system_prompt,
+            response_format=ToolStrategy(self.response_format),
+        )
 
     @property
     def actor(self) -> str:
@@ -172,10 +200,11 @@ class MCPAgent:
         return self
 
     async def __aexit__(self, *exc):
-        await self._stack.aclose()
+        if self._stack is not None:
+            await self._stack.aclose()
         self._stack, self._agent = None, None
 
-    async def run(self, content: str, item: str = "") -> tuple[object, dict]:
+    async def run(self, content: str, item: str = "") -> tuple[T, dict]:
         """One item. Returns (structured result, meta: tool_calls, tokens, model_calls, seconds).
 
         The whole item is bounded by TRADECHAT_ITEM_TIMEOUT seconds, on top of the per-call timeout.
@@ -184,10 +213,18 @@ class MCPAgent:
             async with self:
                 return await self.run(content, item)
         t0 = time.monotonic()
-        res = await asyncio.wait_for(
-            self._agent.ainvoke({"messages": [{"role": "user", "content": content}]},
-                                config={"recursion_limit": self.max_steps, "callbacks": [CallLogger(item)]}),
-            timeout=float(os.environ.get("TRADECHAT_ITEM_TIMEOUT", "300")))
+        cb = CallLogger(item)
+        try:
+            res = await asyncio.wait_for(
+                self._agent.ainvoke(
+                    {"messages": [{"role": "user", "content": content}]},
+                    config={"recursion_limit": self.max_steps, "callbacks": [cb]},
+                ),
+                timeout=settings().item_timeout,
+            )
+        except BaseException as e:
+            e.trace = cb.trace[-30:]
+            raise
         meta = {"tool_calls": [], "model_calls": 0, "input_tokens": 0, "output_tokens": 0}
         for m in res["messages"]:
             meta["tool_calls"] += [tc["name"] for tc in (getattr(m, "tool_calls", None) or [])]
@@ -202,15 +239,16 @@ class MCPAgent:
         return res["structured_response"], meta
 
 
-async def run_many(agent: MCPAgent, contents: list[str], concurrency: int | None = None,
-                   attempts: int = 3) -> list[tuple[object | None, dict]]:
+async def run_many[T](
+    agent: MCPAgent[T], contents: list[str], concurrency: int | None = None, attempts: int = 3
+) -> list[tuple[T | None, dict]]:
     """Run a batch over one shared MCP session.
 
     Each failed item returns (None, {"error": ...}). Rate-limit errors are retried with backoff.
     If the daily quota runs out, the remaining items return {"error": "skipped: daily quota"}
     so the caller can score what did complete.
     """
-    concurrency = concurrency or int(os.environ.get("TRADECHAT_CONCURRENCY", "2"))
+    concurrency = concurrency or settings().concurrency
     sem = asyncio.Semaphore(concurrency)
     stop = asyncio.Event()
 
@@ -224,7 +262,7 @@ async def run_many(agent: MCPAgent, contents: list[str], concurrency: int | None
                     out = await agent.run(c, item=f"[item {i}]")
                     log.info("[item %d] done in %.1fs", i, time.monotonic() - t0)
                     return out
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     log.warning("[item %d] timed out", i)
                     return None, {"error": "TimeoutError: item exceeded TRADECHAT_ITEM_TIMEOUT"}
                 except Exception as e:  # noqa: BLE001 - one bad item must not sink the batch
@@ -233,12 +271,12 @@ async def run_many(agent: MCPAgent, contents: list[str], concurrency: int | None
                         log.warning("daily quota exhausted at item %d: %s", i, str(e)[:200])
                         return None, {"error": f"quota: {str(e)[:300]}"}
                     if _is_rate_limit(e) and attempt < attempts - 1:
-                        wait = float(os.environ.get("TRADECHAT_RETRY_WAIT", "20")) * (attempt + 1)
+                        wait = settings().retry_wait * (attempt + 1)
                         log.warning("rate limited on item %d, retrying in %ds", i, wait)
                         await asyncio.sleep(wait)
                         continue
                     log.warning("item %d failed: %s", i, str(e)[:300])
-                    return None, {"error": f"{type(e).__name__}: {str(e)[:500]}"}
+                    return None, {"error": f"{type(e).__name__}: {str(e)[:500]}", "trace": getattr(e, "trace", [])}
 
     async with agent:
         return await asyncio.gather(*(one(i, c) for i, c in enumerate(contents)))
@@ -248,7 +286,8 @@ def usage_summary(metas: list[dict]) -> dict:
     done = [m for m in metas if "error" not in m]
     errors = [m["error"] for m in metas if "error" in m]
     return {
-        "completed": len(done), "failed": len(errors),
+        "completed": len(done),
+        "failed": len(errors),
         "skipped_quota": sum(e.startswith("skipped") for e in errors),
         "model_calls": sum(m.get("model_calls", 0) for m in done),
         "input_tokens": sum(m.get("input_tokens", 0) for m in done),

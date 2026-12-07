@@ -2,6 +2,7 @@
 
 Flags are for a human to look at before the ticket is booked, not automatic rejections.
 """
+
 from __future__ import annotations
 
 from enum import Enum
@@ -43,11 +44,19 @@ def validate(ticket: TradeTicket) -> list[dict]:
     if ticket.counterparty_trader is not None:
         code = TRADER_DIRECTORY.get(ticket.counterparty_trader)
         if code is None:
-            out.append({"flag": Flag.UNKNOWN_COUNTERPARTY.value,
-                        "detail": f"handle {ticket.counterparty_trader!r} not in trader directory"})
+            out.append(
+                {
+                    "flag": Flag.UNKNOWN_COUNTERPARTY.value,
+                    "detail": f"handle {ticket.counterparty_trader!r} not in trader directory",
+                }
+            )
         elif COUNTERPARTIES[code]["status"] != "active":
-            out.append({"flag": Flag.COUNTERPARTY_SUSPENDED.value,
-                        "detail": f"{code} status is {COUNTERPARTIES[code]['status']}"})
+            out.append(
+                {
+                    "flag": Flag.COUNTERPARTY_SUSPENDED.value,
+                    "detail": f"{code} status is {COUNTERPARTIES[code]['status']}",
+                }
+            )
 
     if ticket.product is None or ticket.tenor is None:
         return out
@@ -61,9 +70,14 @@ def validate(ticket: TradeTicket) -> list[dict]:
     if ticket.price is not None:
         ticks = ticket.price / spec["tick"]
         if abs(ticks - round(ticks)) > 1e-6:
-            out.append({"flag": Flag.OFF_TICK.value,
-                        "detail": f"{ticket.price} is not a multiple of tick {spec['tick']}"})
+            out.append(
+                {"flag": Flag.OFF_TICK.value, "detail": f"{ticket.price} is not a multiple of tick {spec['tick']}"}
+            )
         if abs(ticket.price - mid) > spec["off_market_abs"]:
-            out.append({"flag": Flag.OFF_MARKET.value,
-                        "detail": f"price {ticket.price} vs curve {mid} (limit ±{spec['off_market_abs']})"})
+            out.append(
+                {
+                    "flag": Flag.OFF_MARKET.value,
+                    "detail": f"price {ticket.price} vs curve {mid} (limit ±{spec['off_market_abs']})",
+                }
+            )
     return out

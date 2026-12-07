@@ -8,6 +8,7 @@ refused amendments, small talk with stray numbers, and who-said-"mine" traps.
 
 Usage: python -m tradechat.generator --n 150 --seed 7 --out data/test_set.jsonl
 """
+
 from __future__ import annotations
 
 import argparse
@@ -16,8 +17,16 @@ import random
 from dataclasses import dataclass, field
 
 from .refdata import (
-    CONTRACT_SPECS, MONTH_CODES, OUR_TRADERS, PRODUCT_ALIASES, TENORS, TRADE_DATE,
-    TRADER_DIRECTORY, UNKNOWN_HANDLES, COUNTERPARTIES, curve_price,
+    CONTRACT_SPECS,
+    COUNTERPARTIES,
+    MONTH_CODES,
+    OUR_TRADERS,
+    PRODUCT_ALIASES,
+    TENORS,
+    TRADE_DATE,
+    TRADER_DIRECTORY,
+    UNKNOWN_HANDLES,
+    curve_price,
 )
 from .schema import Chat, Message, Product, Side, Status, Structure, TradeTicket
 
@@ -61,6 +70,7 @@ class Convo:
 
 
 # ---------- formatting helpers ----------
+
 
 def fmt_product(rng: random.Random, prod: str) -> str:
     alias = rng.choice(PRODUCT_ALIASES[prod])
@@ -112,6 +122,7 @@ def round_tick(x: float, tick: float) -> float:
 
 # ---------- the deal itself ----------
 
+
 @dataclass
 class Deal:
     prod: str
@@ -144,30 +155,42 @@ def ticket(d: Deal, status: Status, side: Side, price: float, lots: int, cp: str
     if status != Status.DONE:
         return TradeTicket(status=status)
     return TradeTicket(
-        status=status, side=side, product=Product(d.prod),
+        status=status,
+        side=side,
+        product=Product(d.prod),
         structure=Structure.SPREAD if d.spread else Structure.OUTRIGHT,
-        tenor=d.tenor, volume_lots=float(lots), price=price,
-        counterparty_trader=cp, counterparty=TRADER_DIRECTORY.get(cp),
+        tenor=d.tenor,
+        volume_lots=float(lots),
+        price=price,
+        counterparty_trader=cp,
+        counterparty=TRADER_DIRECTORY.get(cp),
     )
 
 
 def expected_flags(t: TradeTicket) -> list[str]:
     from .validate import validate
+
     return sorted({f["flag"] for f in validate(t)})
 
 
 # ---------- conversation building blocks ----------
 
+
 def open_and_quote(c: Convo, d: Deal, maker: str, taker: str) -> None:
     r = c.rng
     p, t = fmt_product(r, d.prod), fmt_tenor(r, d.tenor)
     kind = " spread" if d.spread and r.random() < 0.5 else ""
-    c.say(taker, r.choice([
-        f"morning, where's {p} {t}{kind}?",
-        f"u got a price in {p} {t}{kind}?",
-        f"{p} {t}{kind} pls",
-        f"can I get a 2 way in {t} {p}{kind}",
-    ]))
+    c.say(
+        taker,
+        r.choice(
+            [
+                f"morning, where's {p} {t}{kind}?",
+                f"u got a price in {p} {t}{kind}?",
+                f"{p} {t}{kind} pls",
+                f"can I get a 2 way in {t} {p}{kind}",
+            ]
+        ),
+    )
     c.noise(0.2)
     b, o = fmt_px(d.prod, d.bid, d.spread), fmt_px(d.prod, d.offer, d.spread)
     if d.prod in OIL and not d.spread and r.random() < 0.4:
@@ -181,24 +204,36 @@ def take(c: Convo, d: Deal, taker: str, taker_buys: bool, price: float, lots: in
     v, px = fmt_vol(r, d.prod, lots), short_px(d.prod, price, d.spread, r)
     word = "mine" if taker_buys else "yours"
     verb_full = "pay" if taker_buys else "sell"
-    c.say(taker, r.choice([
-        f"{word} at {px} for {v}",
-        f"{word} {v} at {px}",
-        f"I'll {verb_full} {fmt_px(d.prod, price, d.spread)} for {v}",
-        f"{'lift' if taker_buys else 'hit'} {v}",
-    ]) if r.random() < 0.8 else f"{word} {v}")
+    c.say(
+        taker,
+        r.choice(
+            [
+                f"{word} at {px} for {v}",
+                f"{word} {v} at {px}",
+                f"I'll {verb_full} {fmt_px(d.prod, price, d.spread)} for {v}",
+                f"{'lift' if taker_buys else 'hit'} {v}",
+            ]
+        )
+        if r.random() < 0.8
+        else f"{word} {v}",
+    )
 
 
 def confirm(c: Convo, d: Deal, maker: str, taker_buys: bool, price: float, lots: int) -> None:
     r = c.rng
     p, t = fmt_product(r, d.prod), fmt_tenor(r, d.tenor)
-    c.say(maker, r.choice([
-        "done",
-        "done, ty",
-        "deal",
-        f"done {fmt_vol(r, d.prod, lots)} {p} {t} at {fmt_px(d.prod, price, d.spread)}",
-        f"agreed, you {'buy' if taker_buys else 'sell'} {lots} at {fmt_px(d.prod, price, d.spread)}",
-    ]))
+    c.say(
+        maker,
+        r.choice(
+            [
+                "done",
+                "done, ty",
+                "deal",
+                f"done {fmt_vol(r, d.prod, lots)} {p} {t} at {fmt_px(d.prod, price, d.spread)}",
+                f"agreed, you {'buy' if taker_buys else 'sell'} {lots} at {fmt_px(d.prod, price, d.spread)}",
+            ]
+        ),
+    )
 
 
 def close(c: Convo) -> None:
@@ -209,6 +244,7 @@ def close(c: Convo) -> None:
 
 # ---------- scenarios ----------
 # Each returns (TradeTicket truth). Our trader may be maker or taker; side is always ours.
+
 
 def roles(c: Convo):
     """Randomly pick who quotes. Returns (maker, taker, we_are_taker)."""
@@ -244,7 +280,15 @@ def sc_negotiated(c: Convo, d: Deal, **_) -> TradeTicket:
     final = d.offer - tick if buys else d.bid + tick
     ask, final = round_tick(ask, tick), round_tick(final, tick)
     c.say(taker, f"can you do {fmt_px(d.prod, ask, d.spread)}? {r.choice(['', 'for ' + str(d.lots)])}".strip())
-    c.say(maker, r.choice([f"{fmt_px(d.prod, final, d.spread)} best", f"can't, {fmt_px(d.prod, final, d.spread)} is the best I've got"]))
+    c.say(
+        maker,
+        r.choice(
+            [
+                f"{fmt_px(d.prod, final, d.spread)} best",
+                f"can't, {fmt_px(d.prod, final, d.spread)} is the best I've got",
+            ]
+        ),
+    )
     c.noise(0.2)
     take(c, d, taker, buys, final, d.lots)
     confirm(c, d, maker, buys, final, d.lots)
@@ -263,7 +307,9 @@ def sc_amend_volume(c: Convo, d: Deal, **_) -> TradeTicket:
     new = max(5, d.lots // 2) if d.prod != "GASOIL" else max(10, (d.lots // 20) * 10)
     if new == d.lots:
         new = d.lots + 10
-    c.say(taker, r.choice([f"sorry, can we make that {new} not {d.lots}?", f"apols - size should be {new}, not {d.lots}"]))
+    c.say(
+        taker, r.choice([f"sorry, can we make that {new} not {d.lots}?", f"apols - size should be {new}, not {d.lots}"])
+    )
     c.say(maker, r.choice([f"ok, amended to {new}", f"fine, {new} it is", f"np, {new} lots"]))
     close(c)
     return ticket(d, Status.DONE, our_side(we_take, buys), price, new, c.cp)
@@ -309,7 +355,10 @@ def sc_cancelled(c: Convo, d: Deal, **_) -> TradeTicket:
     take(c, d, taker, buys, price, d.lots)
     confirm(c, d, maker, buys, price, d.lots)
     c.noise(0.3)
-    c.say(taker, r.choice(["pls cxl that, wrong book", "cancel that one, my mistake", "need to pull that, risk limit, sorry"]))
+    c.say(
+        taker,
+        r.choice(["pls cxl that, wrong book", "cancel that one, my mistake", "need to pull that, risk limit, sorry"]),
+    )
     c.say(maker, r.choice(["cxl'd", "ok cancelled", "np, cancelled"]))
     close(c)
     return ticket(d, Status.CANCELLED, our_side(we_take, buys), price, d.lots, c.cp)
@@ -342,7 +391,9 @@ def sc_cancel_refused(c: Convo, d: Deal, **_) -> TradeTicket:
     take(c, d, taker, buys, price, d.lots)
     confirm(c, d, maker, buys, price, d.lots)
     c.say(taker, r.choice(["any chance we can cxl that?", "can I cancel that one?"]))
-    c.say(maker, r.choice(["no sorry, already hedged it, trade stands", "afraid not, it's done", "no, we're good as is"]))
+    c.say(
+        maker, r.choice(["no sorry, already hedged it, trade stands", "afraid not, it's done", "no, we're good as is"])
+    )
     if r.random() < 0.5:
         c.say(taker, "fair enough")
     close(c)
@@ -354,17 +405,25 @@ def sc_discussed(c: Convo, d: Deal, **_) -> TradeTicket:
     maker, taker, _ = roles(c)
     open_and_quote(c, d, maker, taker)
     c.noise(0.3)
-    end = r.choice([
-        [(taker, "too wide for me, ty")],
-        [(taker, f"would you work {d.lots} at {fmt_px(d.prod, d.bid, d.spread)}?"), (maker, "will check and come back")],
-        [(taker, "let me check with my boss"), (taker, "nothing doing for now, thanks")],
-        [(taker, "indicative only?"), (maker, "yes indicative"), (taker, "ok ty")],
-        [(taker, f"{'mine' if r.random() < .5 else 'yours'} if you can improve by a tick"), (maker, "can't, off")],
-        [(taker, f"done if you can show {fmt_px(d.prod, d.bid, d.spread)}"), (maker, "no, not there")],
-        [(taker, f"could we get {d.lots} done at {fmt_px(d.prod, d.offer, d.spread)}?"), (maker, "price is gone, sorry")],
-        [(maker, "nothing done in that all morning"), (taker, "ok will leave it")],
-        [(taker, f"{'mine' if r.random() < .5 else 'yours'}"), (maker, "sorry, just got lifted, off")],
-    ])
+    end = r.choice(
+        [
+            [(taker, "too wide for me, ty")],
+            [
+                (taker, f"would you work {d.lots} at {fmt_px(d.prod, d.bid, d.spread)}?"),
+                (maker, "will check and come back"),
+            ],
+            [(taker, "let me check with my boss"), (taker, "nothing doing for now, thanks")],
+            [(taker, "indicative only?"), (maker, "yes indicative"), (taker, "ok ty")],
+            [(taker, f"{'mine' if r.random() < 0.5 else 'yours'} if you can improve by a tick"), (maker, "can't, off")],
+            [(taker, f"done if you can show {fmt_px(d.prod, d.bid, d.spread)}"), (maker, "no, not there")],
+            [
+                (taker, f"could we get {d.lots} done at {fmt_px(d.prod, d.offer, d.spread)}?"),
+                (maker, "price is gone, sorry"),
+            ],
+            [(maker, "nothing done in that all morning"), (taker, "ok will leave it")],
+            [(taker, f"{'mine' if r.random() < 0.5 else 'yours'}"), (maker, "sorry, just got lifted, off")],
+        ]
+    )
     for who, text in end:
         c.say(who, text)
     close(c)
@@ -396,8 +455,15 @@ def sc_off_tick(c: Convo, d: Deal, **_) -> TradeTicket:
     price = round((d.offer if buys else d.bid) + spec["tick"] / 2, 6)
     px = f"{price:.{decimals(d.prod) + 1}f}"
     word = "mine" if buys else "yours"
-    c.say(taker, r.choice([f"{word} at {px}{' for ' + str(d.lots) if r.random() < .5 else ''} if you split the tick?",
-                           f"I'll {'pay' if buys else 'sell'} {px}{' for ' + str(d.lots) if r.random() < .5 else ''}, half a tick?"]))
+    c.say(
+        taker,
+        r.choice(
+            [
+                f"{word} at {px}{' for ' + str(d.lots) if r.random() < 0.5 else ''} if you split the tick?",
+                f"I'll {'pay' if buys else 'sell'} {px}{' for ' + str(d.lots) if r.random() < 0.5 else ''}, half a tick?",
+            ]
+        ),
+    )
     c.say(maker, r.choice(["ok done", f"done {d.lots}", "fine, done"]))
     if "done" in c.msgs[-1].text and str(d.lots) not in c.msgs[-1].text and str(d.lots) not in c.msgs[-2].text:
         c.say(taker, f"{d.lots} lots")
@@ -441,12 +507,14 @@ def generate(n: int, seed: int) -> list[dict]:
         c.noise(0.4)
         truth = SCENARIOS[name][0](c, make_deal(rng))
         chat = Chat(chat_id=f"c{seed}-{i:04d}", trade_date=TRADE_DATE, our_trader=c.our, messages=c.msgs)
-        out.append({
-            "scenario": name,
-            "chat": chat.model_dump(mode="json"),
-            "truth": truth.model_dump(mode="json"),
-            "expected_flags": expected_flags(truth),
-        })
+        out.append(
+            {
+                "scenario": name,
+                "chat": chat.model_dump(mode="json"),
+                "truth": truth.model_dump(mode="json"),
+                "expected_flags": expected_flags(truth),
+            }
+        )
     return out
 
 

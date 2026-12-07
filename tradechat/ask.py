@@ -1,12 +1,12 @@
 """Answer questions about the trade book with a LangChain agent over the desk-book MCP server.
 
-    python -m tradechat.ask "What's our net Brent position in March 27?"
+python -m tradechat.ask "What's our net Brent position in March 27?"
 """
+
 from __future__ import annotations
 
 import asyncio
 import sys
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -16,8 +16,10 @@ from .store import DEFAULT_URL
 
 class BookAnswer(BaseModel):
     answer: str = Field(description="One or two plain sentences answering the question")
-    value: Optional[float] = Field(default=None, description="The headline number, unrounded, if the question asks for one")
-    unit: Optional[str] = Field(default=None, description="Unit of value, e.g. lots, USD, EUR, trades")
+    value: float | None = Field(
+        default=None, description="The headline number, unrounded, if the question asks for one"
+    )
+    unit: str | None = Field(default=None, description="Unit of value, e.g. lots, USD, EUR, trades")
 
 
 SYSTEM_PROMPT = """You answer questions from traders and middle office about today's trade book.
@@ -34,7 +36,7 @@ def book_client(db_url: str = DEFAULT_URL):
     return stdio_client("desk-book", "mcp_server.book_server", {"TRADECHAT_DB_URL": db_url})
 
 
-class BookAgent(MCPAgent):
+class BookAgent(MCPAgent[BookAnswer]):
     server_name = "desk-book"
     system_prompt = SYSTEM_PROMPT
     response_format = BookAnswer
@@ -50,8 +52,9 @@ class BookAgent(MCPAgent):
         return await self.run(question)
 
 
-async def ask_many(questions: list[str], model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL,
-                   concurrency: int | None = None):
+async def ask_many(
+    questions: list[str], model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL, concurrency: int | None = None
+):
     return await run_many(BookAgent(model, db_url), questions, concurrency)
 
 

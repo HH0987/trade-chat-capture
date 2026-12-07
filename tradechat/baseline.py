@@ -3,6 +3,7 @@
 It is here to give the LLM agent something to beat, and to show where rules break:
 amendments, refused amendments, re-dos, shorthand prices and who said "mine".
 """
+
 from __future__ import annotations
 
 import re
@@ -85,7 +86,7 @@ def extract(chat: Chat) -> TradeTicket:
         low = m.text.lower()
         if price is None and (pm := re.search(r"\bat\s+([+-]?\d+(?:\.\d+)?)", low)):
             price = float(pm.group(1))
-        if volume is None and (vm := re.search(r"\b(?:x|for\s+)?(\d+)\s*(?:lots|kb|mw)?\b(?!\.)", low)):
+        if volume is None and re.search(r"\b(?:x|for\s+)?(\d+)\s*(?:lots|kb|mw)?\b(?!\.)", low):
             if re.search(r"\b(mine|yours|lift|hit|done|for)\b", low):
                 nums = [n for n in re.findall(r"(?<![\d.])(\d{1,3})(?:\s*(?:lots|kb|mw))?(?![\d.])", low)]
                 if nums:

@@ -4,6 +4,7 @@ For each candidate model it tries: a raw REST call (no LangChain), a LangChain c
 default thinking, one with a small thinking budget, and a tool call. Writes
 results/diagnose.json and prints a table. Uses GEMINI_API_KEY / GOOGLE_API_KEY.
 """
+
 from __future__ import annotations
 
 import json
@@ -24,8 +25,11 @@ BASE = "https://generativelanguage.googleapis.com/v1beta"
 def list_models() -> list[str]:
     req = urllib.request.Request(f"{BASE}/models?pageSize=200", headers={"x-goog-api-key": KEY})
     data = json.load(urllib.request.urlopen(req, timeout=30))
-    return [m["name"].split("/", 1)[1] for m in data.get("models", [])
-            if "generateContent" in m.get("supportedGenerationMethods", [])]
+    return [
+        m["name"].split("/", 1)[1]
+        for m in data.get("models", [])
+        if "generateContent" in m.get("supportedGenerationMethods", [])
+    ]
 
 
 def timed(fn):
@@ -39,14 +43,19 @@ def timed(fn):
 
 def raw(model: str):
     body = json.dumps({"contents": [{"parts": [{"text": "Reply with the single word OK."}]}]}).encode()
-    req = urllib.request.Request(f"{BASE}/models/{model}:generateContent", data=body, method="POST",
-                                 headers={"x-goog-api-key": KEY, "content-type": "application/json"})
+    req = urllib.request.Request(
+        f"{BASE}/models/{model}:generateContent",
+        data=body,
+        method="POST",
+        headers={"x-goog-api-key": KEY, "content-type": "application/json"},
+    )
     data = json.load(urllib.request.urlopen(req, timeout=120))
     return data["candidates"][0]["content"]["parts"][0].get("text"), data.get("usageMetadata")
 
 
 def lc(model: str, **kw):
     from langchain_google_genai import ChatGoogleGenerativeAI
+
     m = ChatGoogleGenerativeAI(model=model, max_retries=0, timeout=120, **kw)
     r = m.invoke("Reply with the single word OK.")
     return r.content, r.usage_metadata
@@ -71,14 +80,16 @@ def main() -> None:
     flash = sorted(n for n in names if "flash" in n)
     chosen = pick(names)
     lite = pick([n for n in names if "lite" in n]) if any("lite" in n for n in names) else None
-    candidates = [m for m in dict.fromkeys([chosen, lite, "gemini-flash-latest"]) if m and m in names + ["gemini-flash-latest"]]
+    candidates = [
+        m for m in dict.fromkeys([chosen, lite, "gemini-flash-latest"]) if m and m in names + ["gemini-flash-latest"]
+    ]
     report = {"flash_models": flash, "results": {}}
     for m in candidates:
         r = {
-            "raw_rest": timed(lambda: raw(m)),
-            "langchain_default": timed(lambda: lc(m)),
-            "langchain_thinking_512": timed(lambda: lc(m, thinking_budget=512)),
-            "tool_call_thinking_512": timed(lambda: lc_tool(m, thinking_budget=512)),
+            "raw_rest": timed(lambda m=m: raw(m)),
+            "langchain_default": timed(lambda m=m: lc(m)),
+            "langchain_thinking_512": timed(lambda m=m: lc(m, thinking_budget=512)),
+            "tool_call_thinking_512": timed(lambda m=m: lc_tool(m, thinking_budget=512)),
         }
         report["results"][m] = r
         for k, v in r.items():

@@ -11,9 +11,17 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def ticket(**kw):
-    base = dict(status=Status.DONE, side=Side.BUY, product=Product.BRENT, structure=Structure.OUTRIGHT,
-                tenor="MAR27", volume_lots=50.0, price=curve_price("BRENT", "MAR27"),
-                counterparty_trader="jmercer_ngt", counterparty="NGET")
+    base = dict(
+        status=Status.DONE,
+        side=Side.BUY,
+        product=Product.BRENT,
+        structure=Structure.OUTRIGHT,
+        tenor="MAR27",
+        volume_lots=50.0,
+        price=curve_price("BRENT", "MAR27"),
+        counterparty_trader="jmercer_ngt",
+        counterparty="NGET",
+    )
     base.update(kw)
     return TradeTicket(**base)
 
@@ -65,13 +73,14 @@ def test_generator_is_deterministic_and_labels_are_valid():
 
 def test_committed_test_set_matches_generator():
     """data/test_set.jsonl must be reproducible from the generator (no hand edits)."""
-    rows = [json.loads(l) for l in open(ROOT / "data" / "test_set.jsonl")]
+    rows = [json.loads(line) for line in open(ROOT / "data" / "test_set.jsonl")]
     assert rows == generate(len(rows), 7)
 
 
 def test_schema_rules():
     import pytest
     from pydantic import ValidationError
+
     with pytest.raises(ValidationError):
         ticket(tenor="March27")
     with pytest.raises(ValidationError):

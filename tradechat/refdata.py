@@ -3,36 +3,22 @@
 All names and prices are invented. Curves are as of TRADE_DATE and are only used to
 sense-check extracted prices, so they need to be plausible, not real.
 """
+
 from __future__ import annotations
 
-TRADE_DATE = "2026-12-04"
+from .refdata_loader import counterparties as _cp
+from .refdata_loader import futures as _fut
+
+TRADE_DATE = "2026-12-04"  # as-of date of the synthetic curves and test chats
 
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 # Exchange month codes, used by traders as shorthand (e.g. H7 = MAR27).
 MONTH_CODES = dict(zip("FGHJKMNQUVXZ", MONTHS))
 TENORS = [f"{m}27" for m in MONTHS]  # curve runs JAN27 to DEC27
 
-CONTRACT_SPECS: dict[str, dict] = {
-    "BRENT": {"name": "ICE Brent", "unit": "USD/bbl", "lot_size": 1000, "lot_unit": "bbl",
-              "tick": 0.01, "off_market_abs": 1.00, "front_price": 72.40, "monthly_roll": -0.38},
-    "WTI": {"name": "WTI Light Sweet", "unit": "USD/bbl", "lot_size": 1000, "lot_unit": "bbl",
-            "tick": 0.01, "off_market_abs": 1.00, "front_price": 68.15, "monthly_roll": -0.31},
-    "GASOIL": {"name": "ICE Low Sulphur Gasoil", "unit": "USD/mt", "lot_size": 100, "lot_unit": "mt",
-               "tick": 0.25, "off_market_abs": 15.0, "front_price": 688.50, "monthly_roll": -4.25},
-    "TTF": {"name": "Dutch TTF Natural Gas", "unit": "EUR/MWh", "lot_size": 1, "lot_unit": "MW",
-            "tick": 0.005, "off_market_abs": 1.50, "front_price": 37.80, "monthly_roll": -0.55},
-    "HH": {"name": "Henry Hub Natural Gas", "unit": "USD/MMBtu", "lot_size": 10000, "lot_unit": "MMBtu",
-           "tick": 0.001, "off_market_abs": 0.15, "front_price": 3.420, "monthly_roll": -0.045},
-}
-
-# Words traders use for each product.
-PRODUCT_ALIASES: dict[str, list[str]] = {
-    "BRENT": ["brent", "ice b", "brt", "b"],
-    "WTI": ["wti", "cl"],
-    "GASOIL": ["gasoil", "ice go", "go", "lsgo"],
-    "TTF": ["ttf", "dutch gas"],
-    "HH": ["hh", "henry", "ng"],
-}
+# Loaded from tradechat/refdata_files (or TRADECHAT_REFDATA_DIR) and validated at import.
+CONTRACT_SPECS: dict[str, dict] = {k: v.model_dump() for k, v in _fut().contracts.items()}
+PRODUCT_ALIASES: dict[str, list[str]] = _fut().product_aliases
 
 
 def _round_tick(x: float, tick: float) -> float:
@@ -54,26 +40,10 @@ def _build_curves() -> dict[str, dict[str, float]]:
 
 FORWARD_CURVES = _build_curves()
 
-COUNTERPARTIES: dict[str, dict] = {
-    "NGET": {"name": "Northgate Energy Trading Ltd", "status": "active"},
-    "CALD": {"name": "Calder Commodities SA", "status": "active"},
-    "HALY": {"name": "Halyard Petroleum Pte Ltd", "status": "active"},
-    "FERN": {"name": "Fernhill Power & Gas BV", "status": "active"},
-    "OSTR": {"name": "Ostrava Resources AG", "status": "suspended"},  # credit line pulled
-}
+COUNTERPARTIES: dict[str, dict] = {k: v.model_dump() for k, v in _cp().counterparties.items()}
 
 # Chat handle -> counterparty code.
-TRADER_DIRECTORY: dict[str, str] = {
-    "jmercer_ngt": "NGET",
-    "s.okafor": "NGET",
-    "lucia.calder": "CALD",
-    "pdumont_cc": "CALD",
-    "wei.tan.hal": "HALY",
-    "rk_halyard": "HALY",
-    "a.lindqvist": "FERN",
-    "tvdberg_fern": "FERN",
-    "m.novak_ost": "OSTR",
-}
+TRADER_DIRECTORY: dict[str, str] = _cp().trader_directory
 
 # Handles that appear in chats but are not in the directory (new or external).
 UNKNOWN_HANDLES = ["brokerdesk_77", "k.walsh_new", "trader_x9"]

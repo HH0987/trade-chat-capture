@@ -11,13 +11,21 @@ from tradechat.schema import Product, Side, Status, Structure, TradeTicket
 from tradechat.store import ConflictError, SegregationError, TradeStore
 
 ROOT = Path(__file__).resolve().parent.parent
-ROWS = [json.loads(l) for l in open(ROOT / "data" / "test_set.jsonl")]
+ROWS = [json.loads(line) for line in open(ROOT / "data" / "test_set.jsonl")]
 
 
 def t(**kw):
-    base = dict(status=Status.DONE, side=Side.BUY, product=Product.BRENT, structure=Structure.SPREAD,
-                tenor="MAR27/APR27", volume_lots=10.0, price=0.38, counterparty_trader="s.okafor",
-                counterparty="NGET")
+    base = dict(
+        status=Status.DONE,
+        side=Side.BUY,
+        product=Product.BRENT,
+        structure=Structure.SPREAD,
+        tenor="MAR27/APR27",
+        volume_lots=10.0,
+        price=0.38,
+        counterparty_trader="s.okafor",
+        counterparty="NGET",
+    )
     return TradeTicket(**{**base, **kw})
 
 
@@ -45,16 +53,16 @@ def test_controls_locking_segregation_read_only(db_url):
     s.reset()
     tid = s.record_capture("c1", "2026-12-04", "jfox", t(), [], "agent")
     with pytest.raises(SegregationError):
-        s.confirm(tid, "jfox", 1)                      # can't approve your own trade
+        s.confirm(tid, "jfox", 1)  # can't approve your own trade
     s.record_capture("c1", "2026-12-04", "jfox", t(volume_lots=20.0), [], "agent")  # now version 2
     with pytest.raises(ConflictError):
-        s.confirm(tid, "harry", 1)                     # reviewed version 1, it has since changed
+        s.confirm(tid, "harry", 1)  # reviewed version 1, it has since changed
     assert s.confirm(tid, "harry", 2) == 3
 
     ro = TradeStore(db_url, read_only=True)
-    assert len(ro.trades()) == 1                       # reads work
+    assert len(ro.trades()) == 1  # reads work
     with pytest.raises(Exception):
-        ro.reject(tid, "harry", "no", 3)               # the database refuses the write
+        ro.reject(tid, "harry", "no", 3)  # the database refuses the write
     assert s.trades()[0]["state"] == "confirmed"
 
 
@@ -62,8 +70,14 @@ def test_spread_positions_split_into_legs(db_url):
     s = TradeStore(db_url)
     s.reset()
     s.record_capture("c1", "2026-12-04", "jfox", t(), [], "agent")
-    s.record_capture("c2", "2026-12-04", "jfox", t(structure=Structure.OUTRIGHT, tenor="APR27", side=Side.SELL,
-                                          volume_lots=4.0, price=71.2), [], "agent")
+    s.record_capture(
+        "c2",
+        "2026-12-04",
+        "jfox",
+        t(structure=Structure.OUTRIGHT, tenor="APR27", side=Side.SELL, volume_lots=4.0, price=71.2),
+        [],
+        "agent",
+    )
     got = {(r["tenor"]): r["net_lots"] for r in positions(s, "BRENT")}
     assert got == {"MAR27": 10.0, "APR27": -14.0}
 

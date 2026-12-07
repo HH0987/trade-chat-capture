@@ -4,6 +4,7 @@ Breaks are injected at fixed rates so the reconciliation can be scored: when the
 built from the true tickets, reconcile() should find exactly the injected breaks and nothing
 else. When the book comes from an extractor, every extra break points at an extraction error.
 """
+
 from __future__ import annotations
 
 import random
@@ -21,8 +22,15 @@ def generate_confirms(rows: list[dict], seed: int = 11) -> tuple[list[dict], lis
             continue
         cid = f"X-{row['chat']['chat_id']}"
         tid = f"T-{row['chat']['chat_id']}"
-        c = {"confirm_id": cid, "trade_date": TRADE_DATE, "side": t.side.value, "product": t.product.value,
-             "tenor": t.tenor, "volume_lots": t.volume_lots, "price": t.price}
+        c = {
+            "confirm_id": cid,
+            "trade_date": TRADE_DATE,
+            "side": t.side.value,
+            "product": t.product.value,
+            "tenor": t.tenor,
+            "volume_lots": t.volume_lots,
+            "price": t.price,
+        }
         x = rng.random()
         if x < 0.04:
             injected.append({"type": "NOT_AT_EXCHANGE", "trade_id": tid})
@@ -41,7 +49,8 @@ def generate_confirms(rows: list[dict], seed: int = 11) -> tuple[list[dict], lis
     # Trades the exchange has that no chat explains (e.g. done on the phone, never booked).
     # Keep them clear of real trades' side/product/tenor so each is unambiguously an orphan.
     taken = {(c["side"], c["product"], c["tenor"]) for c in confirms} | {
-        (r["truth"]["side"], r["truth"]["product"], r["truth"]["tenor"]) for r in rows if r["truth"]["status"] == "done"}
+        (r["truth"]["side"], r["truth"]["product"], r["truth"]["tenor"]) for r in rows if r["truth"]["status"] == "done"
+    }
     for i in range(3):
         while True:
             p, tenor, side = rng.choice(list(CONTRACT_SPECS)), rng.choice(TENORS), rng.choice(["buy", "sell"])
@@ -49,8 +58,16 @@ def generate_confirms(rows: list[dict], seed: int = 11) -> tuple[list[dict], lis
                 taken.add((side, p, tenor))
                 break
         cid = f"X-orphan-{i}"
-        confirms.append({"confirm_id": cid, "trade_date": TRADE_DATE, "side": side,
-                         "product": p, "tenor": tenor, "volume_lots": float(rng.choice([5, 10, 20])),
-                         "price": curve_price(p, tenor)})
+        confirms.append(
+            {
+                "confirm_id": cid,
+                "trade_date": TRADE_DATE,
+                "side": side,
+                "product": p,
+                "tenor": tenor,
+                "volume_lots": float(rng.choice([5, 10, 20])),
+                "price": curve_price(p, tenor),
+            }
+        )
         injected.append({"type": "NOT_IN_BOOK", "confirm_id": cid})
     return confirms, injected

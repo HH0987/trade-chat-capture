@@ -1,4 +1,5 @@
 """Q&A agent graph + real desk-book MCP server, with a scripted model in place of the LLM."""
+
 import asyncio
 import json
 from pathlib import Path
@@ -31,14 +32,22 @@ class Scripted(BaseChatModel):
         else:
             c = tool_msgs[-1].content
             n = json.loads(c if isinstance(c, str) else c[0]["text"])["count"]
-            msg = AIMessage(content="", tool_calls=[{"name": "BookAnswer", "id": "b",
-                                                     "args": {"answer": f"{n} unconfirmed", "value": n, "unit": "trades"}}])
+            msg = AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "BookAnswer",
+                        "id": "b",
+                        "args": {"answer": f"{n} unconfirmed", "value": n, "unit": "trades"},
+                    }
+                ],
+            )
         return ChatResult(generations=[ChatGeneration(message=msg)])
 
 
 def test_ask_agent_reads_book_through_mcp(tmp_path):
     url = f"sqlite:///{tmp_path}/book.db"
-    rows = [json.loads(l) for l in open(ROOT / "data" / "test_set.jsonl")]
+    rows = [json.loads(line) for line in open(ROOT / "data" / "test_set.jsonl")]
     s = TradeStore(url)
     build_book(s, rows, [TradeTicket.model_validate(r["truth"]) for r in rows], "truth")
     expected = len(s.trades(("inferred",)))

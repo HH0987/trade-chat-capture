@@ -6,6 +6,7 @@ Preference: newest stable "flash" (not lite, not preview), then newest flash-lit
 
     python scripts/pick_gemini_model.py            -> google_genai:gemini-3.8-flash (for example)
 """
+
 from __future__ import annotations
 
 import json
@@ -38,11 +39,16 @@ def main() -> None:
         sys.exit("GEMINI_API_KEY not set")
     names, token = [], ""
     while True:
-        url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200" + (f"&pageToken={token}" if token else "")
+        url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200" + (
+            f"&pageToken={token}" if token else ""
+        )
         req = urllib.request.Request(url, headers={"x-goog-api-key": key})
         data = json.load(urllib.request.urlopen(req, timeout=30))
-        names += [m["name"].split("/", 1)[1] for m in data.get("models", [])
-                  if "generateContent" in m.get("supportedGenerationMethods", [])]
+        names += [
+            m["name"].split("/", 1)[1]
+            for m in data.get("models", [])
+            if "generateContent" in m.get("supportedGenerationMethods", [])
+        ]
         token = data.get("nextPageToken", "")
         if not token:
             break

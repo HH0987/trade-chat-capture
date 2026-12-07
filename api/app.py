@@ -1,36 +1,54 @@
-"""HTTP API for the desk.
+"""HTTP API for the desk. All routes except /health and /ready need a bearer token (see api/auth.py).
 
-POST /extract           chat -> ticket + flags (and, with store=true, written to the book as "inferred")
-GET  /trades            the live book; ?state=inferred for the review queue
-POST /trades/{id}/confirm, /trades/{id}/reject   a person approves or rejects a ticket
-GET  /trades/{id}/history                        every event on a trade
-GET  /reconcile         book vs exchange clearing confirms
-POST /ask               plain-English question about the book, answered by the agent
+Anything that calls a model runs as a background job:
+  POST /v1/jobs/futures-extract     {chat, engine}     -> 202 {job}
+  POST /v1/jobs/physical-extract    {thread, engine}   -> 202 {job}
+  POST /v1/jobs/ask                 {question}         -> 202 {job}
+  GET  /v1/jobs/{job_id}                               -> status, result or error
+Submitting the same payload again returns the existing job (200), so retries are safe.
 
-Local:   uvicorn api.app:app --reload
-Lambda:  handler = api.app.handler (container image, see infra/template.yaml)
+The book and review workflow (confirm/reject need middle_office and the version you reviewed):
+  GET  /v1/trades                   ?state=&product=&counterparty=
+  GET  /v1/trades/{id}/history
+  POST /v1/trades/{id}/confirm      {version}
+  POST /v1/trades/{id}/reject       {version, reason}
+  GET  /v1/physical-deals           ?state=
+  GET  /v1/physical-deals/{id}      (+ /history, /confirm, /reject as above)
+  GET  /v1/reconcile                book vs exchange clearing confirms
 
-Set API_TOKEN to require an x-api-token header (do this before exposing it; every agent
-call spends model tokens).
+Run locally:   TRADECHAT_AUTH_MODE=none uvicorn api.app:app   (dev only)
+Lambda:        handler = api.app.handler
 """
+
 from __future__ import annotations
 
-import os
+import logging
+import time
+import uuid
 from typing import Literal
 
-from fastapi import FastAPI, Header, HTTPException
+import sqlalchemy as sa
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from mangum import Mangum
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from tradechat import baseline, book
+from api.auth import Principal, current_user, require
+from tradechat import book
+from tradechat.jobs import JobStore
+from tradechat.logs import request_id, setup_logging
 from tradechat.physical.schema import Thread as PhysicalThread
-from tradechat.schema import Chat, TradeTicket
-from tradechat.store import SegregationError, TradeStore
-from tradechat.validate import validate
+from tradechat.physical.store import PhysicalStore
+from tradechat.queue import enqueue
+from tradechat.schema import Chat
+from tradechat.settings import settings
+from tradechat.store import ConflictError, SegregationError, TradeStore
 
-app = FastAPI(title="Trade chat capture", version="0.1.0")
-_agent = None
-_book_agent = None
+settings()  # fail at import, not on the first request, if configuration is invalid
+setup_logging()
+log = logging.getLogger("tradechat.api")
+
+app = FastAPI(title="Trade chat capture", version="0.5.0")
 _store: TradeStore | None = None
 
 
@@ -38,23 +56,66 @@ def get_store() -> TradeStore:
     global _store
     if _store is None:
         _store = TradeStore()
-        _store.create()
     return _store
 
 
-class ExtractResponse(BaseModel):
-    engine: str
-    ticket: TradeTicket
-    flags: list[dict]
-    needs_review: bool
-    tool_calls: list[str] = []
-    trade_id: str | None = None
+# ---------------------------------------------------------------- middleware and errors
 
 
-def _check_token(token: str | None) -> None:
-    expected = os.environ.get("API_TOKEN")
-    if expected and token != expected:
-        raise HTTPException(status_code=401, detail="bad or missing x-api-token")
+@app.middleware("http")
+async def request_context(request: Request, call_next):
+    rid = request.headers.get("x-request-id") or str(uuid.uuid4())
+    token = request_id.set(rid)
+    t0 = time.monotonic()
+    try:
+        cl = request.headers.get("content-length")
+        if cl and int(cl) > settings().max_payload_chars:
+            response: Response = JSONResponse({"detail": "payload too large"}, status_code=413)
+        else:
+            response = await call_next(request)
+        log.info(
+            "%s %s -> %s in %.0fms",
+            request.method,
+            request.url.path,
+            response.status_code,
+            (time.monotonic() - t0) * 1000,
+        )
+    finally:
+        request_id.reset(token)
+    response.headers["x-request-id"] = rid
+    return response
+
+
+@app.exception_handler(ConflictError)
+async def _conflict(_: Request, e: ConflictError):
+    return JSONResponse({"detail": str(e)}, status_code=409)
+
+
+@app.exception_handler(SegregationError)
+async def _segregation(_: Request, e: SegregationError):
+    return JSONResponse({"detail": str(e)}, status_code=403)
+
+
+@app.exception_handler(KeyError)
+async def _not_found(_: Request, e: KeyError):
+    return JSONResponse({"detail": f"not found: {e.args[0] if e.args else ''}"}, status_code=404)
+
+
+@app.exception_handler(ValueError)
+async def _invalid_state(_: Request, e: ValueError):
+    return JSONResponse({"detail": str(e)}, status_code=409)
+
+
+def check_limits(messages: list) -> None:
+    cfg = settings()
+    if len(messages) > cfg.max_messages:
+        raise HTTPException(413, f"too many messages ({len(messages)} > {cfg.max_messages})")
+    long = [i for i, m in enumerate(messages) if len(m.text) > cfg.max_message_chars]
+    if long:
+        raise HTTPException(413, f"messages {long[:5]} exceed {cfg.max_message_chars} characters")
+
+
+# ---------------------------------------------------------------- health
 
 
 @app.get("/health")
@@ -65,15 +126,17 @@ def health() -> dict:
 
 @app.get("/ready")
 def ready() -> dict:
-    """Readiness: database reachable and a model key configured. 503 if not."""
-    import sqlalchemy as sa
-
+    """Readiness: database reachable, migrations at head, model key configured. 503 if not."""
     from tradechat.mcp_agent import DEFAULT_MODEL, check_model_config
-    checks = {}
+    from tradechat.migrate import current_revision, head_revision
+
+    checks: dict[str, str] = {}
     try:
         with get_store().engine.connect() as cx:
             cx.execute(sa.text("select 1"))
         checks["database"] = "ok"
+        cur, head = current_revision(get_store().engine), head_revision()
+        checks["migrations"] = "ok" if cur == head else f"error: at {cur}, head is {head}"
     except Exception as e:  # noqa: BLE001
         checks["database"] = f"error: {type(e).__name__}"
     try:
@@ -81,136 +144,148 @@ def ready() -> dict:
         checks["model"] = f"ok ({DEFAULT_MODEL})"
     except RuntimeError as e:
         checks["model"] = f"error: {e}"
-    ok = all(v.startswith("ok") for v in checks.values())
-    if not ok:
+    if not all(v.startswith("ok") for v in checks.values()):
         raise HTTPException(status_code=503, detail=checks)
     return {"ok": True, **checks}
 
 
-@app.post("/extract", response_model=ExtractResponse)
-async def extract(
-    chat: Chat,
-    engine: Literal["agent", "baseline"] = "agent",
-    store: bool = False,
-    x_api_token: str | None = Header(default=None),
-) -> ExtractResponse:
-    _check_token(x_api_token)
-    meta: dict = {}
-    if engine == "baseline":
-        ticket = baseline.extract(chat)
-    else:
-        global _agent
-        if _agent is None:
-            from tradechat.agent import TicketAgent
-            _agent = TicketAgent()
-        try:
-            ticket, meta = await _agent.extract(chat)
-        except Exception as e:
-            raise HTTPException(status_code=502, detail=f"agent failed: {type(e).__name__}: {e}")
-    flags = validate(ticket)
-    actor = _agent.actor if engine == "agent" else engine
-    trade_id = (get_store().record_capture(chat.chat_id, chat.trade_date, chat.our_trader, ticket, flags, actor)
-                if store else None)
-    return ExtractResponse(engine=engine, ticket=ticket, flags=flags, needs_review=bool(flags),
-                           tool_calls=meta.get("tool_calls", []), trade_id=trade_id)
+# ---------------------------------------------------------------- jobs
 
 
-_physical_agent = None
+class FuturesJob(BaseModel):
+    chat: Chat
+    engine: Literal["agent", "baseline"] = "agent"
 
 
-@app.post("/extract/physical")
-async def extract_physical(thread: PhysicalThread, engine: Literal["agent", "recap"] = "agent",
-                           x_api_token: str | None = Header(default=None)) -> dict:
-    """A physical cargo negotiation (chat + emails) -> deal, flags, and whether it can be auto-booked."""
-    _check_token(x_api_token)
-    from tradechat.physical.routing import assess
-    from tradechat.physical.recap_parser import parse_recap
-    from tradechat.physical.schema import DealStatus, PhysicalDeal, PhysicalExtraction
-    from tradechat.physical.validate import enrich
-    meta: dict = {"tool_calls": []}
-    if engine == "recap":
-        d = parse_recap(thread)
-        x = PhysicalExtraction(deal=enrich(d) if d else PhysicalDeal(status=DealStatus.NOT_AGREED))
-    else:
-        global _physical_agent
-        if _physical_agent is None:
-            from tradechat.physical.agent import PhysicalAgent
-            _physical_agent = PhysicalAgent()
-        try:
-            x, meta = await _physical_agent.extract(thread)
-        except Exception as e:
-            raise HTTPException(status_code=502, detail=f"agent failed: {type(e).__name__}: {e}")
-    a = assess(thread, x, engine == "agent", engine)
-    return {"engine": engine, "deal": x.deal.model_dump(mode="json"), "evidence": [e.model_dump() for e in x.evidence],
-            "flags": a["flags"], "auto_book": a["auto_two"], "tool_calls": meta["tool_calls"]}
+class PhysicalJob(BaseModel):
+    thread: PhysicalThread
+    engine: Literal["agent", "recap"] = "agent"
+
+
+class AskJob(BaseModel):
+    question: str = Field(min_length=3, max_length=1000)
+
+
+def _public(job: dict) -> dict:
+    return {k: v for k, v in job.items() if k not in ("payload", "idempotency_key")}
+
+
+def _submit(kind: str, payload: dict, user: Principal, bg: BackgroundTasks, response: Response) -> dict:
+    job, created = JobStore(get_store()).submit(kind, payload, created_by=user.sub)
+    if created:
+        enqueue(job["job_id"], bg, get_store())
+        response.status_code = 202
+    return {"job": _public(job), "created": created}
+
+
+@app.post("/v1/jobs/futures-extract")
+def submit_futures(
+    body: FuturesJob,
+    bg: BackgroundTasks,
+    response: Response,
+    user: Principal = Depends(require("trader", "middle_office", "service")),
+) -> dict:
+    check_limits(body.chat.messages)
+    return _submit("futures_extract", body.model_dump(mode="json"), user, bg, response)
+
+
+@app.post("/v1/jobs/physical-extract")
+def submit_physical(
+    body: PhysicalJob,
+    bg: BackgroundTasks,
+    response: Response,
+    user: Principal = Depends(require("trader", "middle_office", "service")),
+) -> dict:
+    check_limits(body.thread.messages)
+    return _submit("physical_extract", body.model_dump(mode="json"), user, bg, response)
+
+
+@app.post("/v1/jobs/ask")
+def submit_ask(body: AskJob, bg: BackgroundTasks, response: Response, user: Principal = Depends(current_user)) -> dict:
+    return _submit("ask", body.model_dump(), user, bg, response)
+
+
+@app.get("/v1/jobs/{job_id}")
+def get_job(job_id: str, user: Principal = Depends(current_user)) -> dict:
+    job = JobStore(get_store()).get(job_id)
+    if job is None:
+        raise HTTPException(404, f"no job {job_id}")
+    return _public(job)
+
+
+# ---------------------------------------------------------------- futures book
 
 
 class Decision(BaseModel):
-    # In production the user comes from the SSO token, not the request body.
-    user: str
-    version: int  # the version of the ticket the person reviewed
-    reason: str | None = None
+    version: int = Field(ge=1, description="The version of the ticket you reviewed")
+    reason: str | None = Field(default=None, max_length=300)
 
 
-@app.get("/trades")
-def get_trades(state: str | None = None, product: str | None = None, counterparty: str | None = None,
-               x_api_token: str | None = Header(default=None)) -> list[dict]:
-    _check_token(x_api_token)
+@app.get("/v1/trades")
+def get_trades(
+    state: str | None = None,
+    product: str | None = None,
+    counterparty: str | None = None,
+    user: Principal = Depends(current_user),
+) -> list[dict]:
     return book.list_trades(get_store(), product=product, counterparty=counterparty, state=state)
 
 
-@app.post("/trades/{trade_id}/confirm")
-def confirm(trade_id: str, d: Decision, x_api_token: str | None = Header(default=None)) -> dict:
-    _check_token(x_api_token)
-    return _decide(lambda: get_store().confirm(trade_id, d.user, d.version), trade_id)
-
-
-@app.post("/trades/{trade_id}/reject")
-def reject(trade_id: str, d: Decision, x_api_token: str | None = Header(default=None)) -> dict:
-    _check_token(x_api_token)
-    return _decide(lambda: get_store().reject(trade_id, d.user, d.reason or "", d.version), trade_id)
-
-
-def _decide(fn, trade_id: str) -> dict:
-    try:
-        fn()
-    except KeyError:
-        raise HTTPException(404, f"no trade {trade_id}")
-    except SegregationError as e:
-        raise HTTPException(403, str(e))
-    except ValueError as e:  # includes ConflictError: ticket changed since it was reviewed
-        raise HTTPException(409, str(e))
-    return {"trade_id": trade_id, "history": get_store().history(trade_id)}
-
-
-@app.get("/trades/{trade_id}/history")
-def history(trade_id: str, x_api_token: str | None = Header(default=None)) -> list[dict]:
-    _check_token(x_api_token)
+@app.get("/v1/trades/{trade_id}/history")
+def trade_history(trade_id: str, user: Principal = Depends(current_user)) -> list[dict]:
     return get_store().history(trade_id)
 
 
-@app.get("/reconcile")
-def reconcile(x_api_token: str | None = Header(default=None)) -> dict:
-    _check_token(x_api_token)
+@app.post("/v1/trades/{trade_id}/confirm")
+def confirm_trade(trade_id: str, d: Decision, user: Principal = Depends(require("middle_office"))) -> dict:
+    get_store().confirm(trade_id, user.identity, d.version)
+    return {"trade_id": trade_id, "history": get_store().history(trade_id)}
+
+
+@app.post("/v1/trades/{trade_id}/reject")
+def reject_trade(trade_id: str, d: Decision, user: Principal = Depends(require("middle_office"))) -> dict:
+    get_store().reject(trade_id, user.identity, d.reason or "", d.version)
+    return {"trade_id": trade_id, "history": get_store().history(trade_id)}
+
+
+@app.get("/v1/reconcile")
+def reconcile(user: Principal = Depends(require("middle_office"))) -> dict:
     return book.reconcile(get_store())
 
 
-class Question(BaseModel):
-    question: str
+# ---------------------------------------------------------------- physical deals
 
 
-@app.post("/ask")
-async def ask(q: Question, x_api_token: str | None = Header(default=None)) -> dict:
-    _check_token(x_api_token)
-    global _book_agent
-    if _book_agent is None:
-        from tradechat.ask import BookAgent
-        _book_agent = BookAgent(db_url=str(get_store().engine.url.render_as_string(hide_password=False)))
-    try:
-        ans, meta = await _book_agent.ask(q.question)
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"agent failed: {type(e).__name__}: {e}")
-    return {**ans.model_dump(), "tool_calls": meta["tool_calls"]}
+@app.get("/v1/physical-deals")
+def list_physical(state: str | None = None, user: Principal = Depends(current_user)) -> list[dict]:
+    return PhysicalStore(get_store()).deals(state)
+
+
+@app.get("/v1/physical-deals/{deal_id}")
+def get_physical(deal_id: str, user: Principal = Depends(current_user)) -> dict:
+    d = PhysicalStore(get_store()).get(deal_id)
+    if d is None:
+        raise HTTPException(404, f"no deal {deal_id}")
+    return d
+
+
+@app.get("/v1/physical-deals/{deal_id}/history")
+def physical_history(deal_id: str, user: Principal = Depends(current_user)) -> list[dict]:
+    return PhysicalStore(get_store()).history(deal_id)
+
+
+@app.post("/v1/physical-deals/{deal_id}/confirm")
+def confirm_physical(deal_id: str, d: Decision, user: Principal = Depends(require("middle_office"))) -> dict:
+    ps = PhysicalStore(get_store())
+    ps.confirm(deal_id, user.identity, d.version)
+    return {"deal_id": deal_id, "history": ps.history(deal_id)}
+
+
+@app.post("/v1/physical-deals/{deal_id}/reject")
+def reject_physical(deal_id: str, d: Decision, user: Principal = Depends(require("middle_office"))) -> dict:
+    ps = PhysicalStore(get_store())
+    ps.reject(deal_id, user.identity, d.reason or "", d.version)
+    return {"deal_id": deal_id, "history": ps.history(deal_id)}
 
 
 handler = Mangum(app, lifespan="off")

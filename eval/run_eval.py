@@ -12,6 +12,7 @@ Metrics
 - Flag precision and recall: flags are recomputed by tradechat.validate from the predicted
   ticket and compared with the flags the true ticket should raise.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -86,15 +87,24 @@ def score(rows: list[dict], preds: list[TradeTicket | None]) -> dict:
             if pred.status == truth.status:
                 exact_by_scn[scn][0] += 1
             else:
-                failures.append({"chat_id": cid, "scenario": scn,
-                                 "errors": [f"status: want {truth.status.value} got {pred.status.value}"]})
+                failures.append(
+                    {
+                        "chat_id": cid,
+                        "scenario": scn,
+                        "errors": [f"status: want {truth.status.value} got {pred.status.value}"],
+                    }
+                )
 
     n_done = sum(v for (t, _), v in confusion.items() if t == "done")
     n_not_done = n - n_done
-    exact_done = sum(1 for r, p in zip(rows, preds) if r["truth"]["status"] == "done" and p is not None
-                     and p.status == Status.DONE and all(
-                         same(field_value(TradeTicket.model_validate(r["truth"]), f), field_value(p, f))
-                         for f in SCORED_FIELDS))
+    exact_done = sum(
+        1
+        for r, p in zip(rows, preds)
+        if r["truth"]["status"] == "done"
+        and p is not None
+        and p.status == Status.DONE
+        and all(same(field_value(TradeTicket.model_validate(r["truth"]), f), field_value(p, f)) for f in SCORED_FIELDS)
+    )
     return {
         "n_chats": n,
         "n_real_trades": n_done,
@@ -116,8 +126,10 @@ def score(rows: list[dict], preds: list[TradeTicket | None]) -> dict:
 
 def to_markdown(name: str, s: dict) -> str:
     lines = [
-        f"## {name}", "",
-        "| Metric | Value |", "|---|---|",
+        f"## {name}",
+        "",
+        "| Metric | Value |",
+        "|---|---|",
         f"| Chats | {s['n_chats']} ({s['n_real_trades']} real trades) |",
         f"| Status accuracy | {s['status_accuracy']:.1%} |",
         f"| False bookings | {s['false_bookings']} ({s['false_booking_rate']:.1%} of chats with no standing trade) |",
@@ -125,12 +137,22 @@ def to_markdown(name: str, s: dict) -> str:
         f"| Ticket exact match (all fields right) | {s['ticket_exact_match']:.1%} |",
         f"| Flag precision / recall | {s['flag_precision']:.1%} / {s['flag_recall']:.1%} |",
         f"| Run errors | {s['errors']} |",
-        *([f"| Completed / failed | {s['usage']['completed']} / {s['usage']['failed']} |",
-           f"| Model calls, tokens in/out | {s['usage']['model_calls']}, {s['usage']['input_tokens']:,} / {s['usage']['output_tokens']:,} |",
-           f"| Avg seconds per chat | {s['usage']['avg_seconds']} |"] if "usage" in s else []),
-        "", "| Field | Accuracy |", "|---|---|",
+        *(
+            [
+                f"| Completed / failed | {s['usage']['completed']} / {s['usage']['failed']} |",
+                f"| Model calls, tokens in/out | {s['usage']['model_calls']}, {s['usage']['input_tokens']:,} / {s['usage']['output_tokens']:,} |",
+                f"| Avg seconds per chat | {s['usage']['avg_seconds']} |",
+            ]
+            if "usage" in s
+            else []
+        ),
+        "",
+        "| Field | Accuracy |",
+        "|---|---|",
         *[f"| {f} | {v:.1%} |" for f, v in s["field_accuracy"].items()],
-        "", "| Scenario | Correct |", "|---|---|",
+        "",
+        "| Scenario | Correct |",
+        "|---|---|",
         *[f"| {k} | {v} |" for k, v in s["correct_by_scenario"].items()],
     ]
     return "\n".join(lines) + "\n"
@@ -138,17 +160,20 @@ def to_markdown(name: str, s: dict) -> str:
 
 def run_baseline(chats: list[Chat]):
     from tradechat.baseline import extract
+
     return [extract(c) for c in chats], [{} for _ in chats]
 
 
 def run_agent(chats: list[Chat], model: str, concurrency: int):
     from tradechat.agent import extract_many
+
     out = asyncio.run(extract_many(chats, model=model, concurrency=concurrency))
     return [t for t, _ in out], [meta for _, meta in out]
 
 
 def main() -> None:
     from tradechat.mcp_agent import setup_logging
+
     setup_logging()
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", choices=["baseline", "agent"], default="baseline")
@@ -158,7 +183,7 @@ def main() -> None:
     ap.add_argument("--concurrency", type=int, default=None)
     a = ap.parse_args()
 
-    rows = [json.loads(l) for l in open(a.data)][: a.limit]
+    rows = [json.loads(line) for line in open(a.data)][: a.limit]
     chats = [Chat.model_validate(r["chat"]) for r in rows]
     t0 = time.time()
     if a.engine == "baseline":
@@ -166,6 +191,7 @@ def main() -> None:
         name = "baseline (rules)"
     else:
         from tradechat.agent import DEFAULT_MODEL
+
         model = a.model or DEFAULT_MODEL
         preds, meta = run_agent(chats, model, a.concurrency)
         name = f"agent ({model})"
@@ -178,11 +204,29 @@ def main() -> None:
         s["tool_calls"] = dict(tool_counts)
     if a.engine == "agent":
         from tradechat.mcp_agent import usage_summary
+
         s["usage"] = usage_summary(meta)
+        # Per-item detail, so a wrong or failed item can be diagnosed from the published results.
+        s["items"] = [
+            {
+                "chat_id": r["chat"]["chat_id"],
+                "scenario": r["scenario"],
+                "truth": r["truth"],
+                "pred": p.model_dump(mode="json") if p is not None else None,
+                "tool_calls": m.get("tool_calls"),
+                "error": m.get("error"),
+                "trace": m.get("trace"),
+            }
+            for r, p, m in zip(rows, preds, meta, strict=True)
+        ]
 
     out = ROOT / "results"
     out.mkdir(exist_ok=True)
-    slug = a.engine if a.engine == "baseline" else f"agent_{(a.model or DEFAULT_MODEL).replace(':', '_').replace('/', '_')}"
+    slug = (
+        a.engine
+        if a.engine == "baseline"
+        else f"agent_{(a.model or DEFAULT_MODEL).replace(':', '_').replace('/', '_')}"
+    )
     (out / f"{slug}.json").write_text(json.dumps(s, indent=2))
     (out / f"{slug}.md").write_text(to_markdown(name, s))
     print(to_markdown(name, s))

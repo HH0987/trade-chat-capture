@@ -1,49 +1,238 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Trade chat capture - LangChain agent + MCP reference-data server behind an HTTP API.
-
-# Deploy (from the repo root):
-#   aws secretsmanager create-secret --name tradechat/model-keys \
-#     --secret-string '{"ANTHROPIC_API_KEY":"...","API_TOKEN":"pick-a-long-random-string",
-#                       "TRADECHAT_DB_URL":"postgresql+psycopg://user:pass@host:5432/tradechat"}'
-#   sam build -t infra/template.yaml
-#   sam deploy --guided
-# Then: curl -X POST "$URL/extract" -H "x-api-token: ..." -H "content-type: application/json" -d @examples/chat.json
+Description: >
+  Trade chat capture. HTTP API (Lambda) records jobs and returns immediately; an SQS-triggered
+  worker Lambda runs the model calls and writes to Postgres; failed jobs land in a dead-letter
+  queue that raises an alarm. See docs/deploy.md.
 
 Parameters:
   ModelName:
     Type: String
-    Default: anthropic:claude-sonnet-5-5
+    Default: google_genai:gemini-3.5-flash-lite
   SecretName:
     Type: String
-    Default: tradechat/model-keys
+    Default: tradechat/prod
+    Description: >
+      Secrets Manager secret (JSON) with TRADECHAT_DB_URL, TRADECHAT_JWT_SECRET (hs256 only) and
+      GEMINI_API_KEY (or the key for whichever provider ModelName uses).
+  AuthMode:
+    Type: String
+    AllowedValues: [jwks, hs256]
+    Default: jwks
+  JwksUrl:
+    Type: String
+    Default: ""
+    Description: Your identity provider's JWKS URL (auth_mode=jwks)
+  JwtIssuer:
+    Type: String
+    Default: ""
+  JwtAudience:
+    Type: String
+    Default: trade-chat-capture
+  SubnetIds:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: Private subnets that can reach the database (leave empty if the database is public)
+  SecurityGroupIds:
+    Type: CommaDelimitedList
+    Default: ""
+  AlarmEmail:
+    Type: String
+    Description: Who gets told when jobs fail permanently
+  WorkerConcurrency:
+    Type: Number
+    Default: 4
+    Description: Max parallel workers; protects the model quota and the database
+
+Conditions:
+  InVpc: !Not [!Equals [!Join ["", !Ref SubnetIds], ""]]
+
+Globals:
+  Function:
+    Architectures: [x86_64]
+    Environment:
+      Variables:
+        TRADECHAT_ENV: prod
+        TRADECHAT_LOG_FORMAT: json
+        TRADECHAT_MODEL: !Ref ModelName
+        TRADECHAT_AUTH_MODE: !Ref AuthMode
+        TRADECHAT_JWKS_URL: !Ref JwksUrl
+        TRADECHAT_JWT_ISSUER: !Ref JwtIssuer
+        TRADECHAT_JWT_AUDIENCE: !Ref JwtAudience
+        TRADECHAT_JOB_MODE: sqs
+        TRADECHAT_SQS_QUEUE_URL: !Ref JobsQueue
+        TRADECHAT_DB_URL: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:TRADECHAT_DB_URL}}"
+        TRADECHAT_JWT_SECRET: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:TRADECHAT_JWT_SECRET}}"
+        GEMINI_API_KEY: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:GEMINI_API_KEY}}"
+    VpcConfig: !If
+      - InVpc
+      - SubnetIds: !Ref SubnetIds
+        SecurityGroupIds: !Ref SecurityGroupIds
+      - !Ref AWS::NoValue
 
 Resources:
-  ExtractFunction:
+  # ------------------------------------------------------------------ queue
+  JobsDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600 # 14 days to investigate
+      SqsManagedSseEnabled: true
+
+  JobsQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 3600 # 6x the worker timeout, as AWS recommends for Lambda sources
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt JobsDeadLetterQueue.Arn
+        maxReceiveCount: 3
+
+  # ------------------------------------------------------------------ functions
+  ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
       PackageType: Image
+      Description: HTTP API; records jobs and serves the book
       MemorySize: 1024
-      Timeout: 60
-      Architectures: [x86_64]
-      Environment:
-        Variables:
-          TRADECHAT_MODEL: !Ref ModelName
-          ANTHROPIC_API_KEY: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:ANTHROPIC_API_KEY}}"
-          API_TOKEN: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:API_TOKEN}}"
-          # Postgres URL, e.g. an RDS or Aurora Serverless instance reachable from the function.
-          TRADECHAT_DB_URL: !Sub "{{resolve:secretsmanager:${SecretName}:SecretString:TRADECHAT_DB_URL}}"
+      Timeout: 29
+      LoggingConfig:
+        LogGroup: !Ref ApiLogs
+      Policies:
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt JobsQueue.QueueName
       Events:
         Api:
           Type: HttpApi
           Properties:
+            ApiId: !Ref HttpApi
             Path: /{proxy+}
             Method: ANY
     Metadata:
       DockerContext: ..
       Dockerfile: Dockerfile
 
+  WorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Description: Runs extraction and question jobs from SQS
+      MemorySize: 2048
+      Timeout: 600
+      ReservedConcurrentExecutions: !Ref WorkerConcurrency
+      ImageConfig:
+        Command: ["api.worker_lambda.handler"]
+      LoggingConfig:
+        LogGroup: !Ref WorkerLogs
+      Events:
+        Jobs:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt JobsQueue.Arn
+            BatchSize: 1
+            FunctionResponseTypes: [ReportBatchItemFailures]
+    Metadata:
+      DockerContext: ..
+      Dockerfile: Dockerfile
+
+  MigrateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Description: Upgrades the database schema; invoke once per deploy
+      MemorySize: 512
+      Timeout: 300
+      ImageConfig:
+        Command: ["api.migrate_lambda.handler"]
+      LoggingConfig:
+        LogGroup: !Ref MigrateLogs
+    Metadata:
+      DockerContext: ..
+      Dockerfile: Dockerfile
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+
+  # ------------------------------------------------------------------ logs (30-day retention)
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 30
+  WorkerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 30
+  MigrateLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 30
+
+  # ------------------------------------------------------------------ alarms
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlarmEmail
+
+  DeadLetterAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A job failed every attempt and is in the dead-letter queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt JobsDeadLetterQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  QueueBacklogAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Oldest job has waited over 15 minutes (workers stuck or quota exhausted)
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt JobsQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 3
+      Threshold: 900
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  ApiErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: API function errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ApiFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
 Outputs:
   ApiUrl:
-    Description: Base URL of the HTTP API
-    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  MigrateFunctionName:
+    Value: !Ref MigrateFunction
+  JobsDeadLetterQueueUrl:
+    Value: !Ref JobsDeadLetterQueue

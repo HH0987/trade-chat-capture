@@ -1,0 +1,83 @@
+# Deploying and running in production
+
+## Architecture
+
+```
+client ──HTTPS + JWT──▶ API Gateway (throttled) ──▶ ApiFunction (Lambda, 29s)
+                                                    │ writes job row (Postgres)
+                                                    │ sends job id ──▶ SQS JobsQueue ──▶ WorkerFunction (Lambda, 600s, max N parallel)
+                                                    │                       │ 3 failed attempts             │ MCP servers (stdio, same image)
+                                                    │                       ▼                               │ model provider API
+                                                    │                 JobsDeadLetterQueue ──▶ alarm (email)   ▼
+                                                    └────────────── reads ◀──────────── Postgres (trades, physical deals, events, jobs)
+```
+
+- **The API never waits on a model.** It records the job and returns `202` with a job id. Clients poll `GET /v1/jobs/{id}`. API Gateway gives up after 30 seconds, and model calls can take longer than that.
+- **Jobs are idempotent.** Submitting the same payload again returns the existing job, so a retry or a duplicate webhook can't create a second trade.
+- **Retries are SQS's job.** A failed attempt is recorded on the job and the message comes back for another try. After 3 attempts it moves to the dead-letter queue, which raises an alarm.
+- **One container image** has three entry points: `api.app.handler`, `api.worker_lambda.handler` and `api.migrate_lambda.handler`.
+
+## Before the first deploy
+
+1. **Postgres.** RDS or Aurora Serverless v2 in private subnets, with RDS Proxy in front so the Lambdas share connections. Pass the subnets and security groups to the template.
+2. **Identity provider.** Register the API with your SSO provider (Entra ID, Okta, Cognito). Use the `jwt_audience` value as its audience, and issue the `roles` claim with any of `trader`, `middle_office`, `viewer` and `service`. Issue `chat_handle` for anyone who trades. The segregation-of-duties check depends on it: without it, a trader's sign-in name won't match their chat handle and they could approve their own trades.
+3. **Secret.** Create one Secrets Manager secret (default name `tradechat/prod`) holding JSON:
+   ```json
+   {"TRADECHAT_DB_URL": "postgresql+psycopg://user:pass@proxy-endpoint:5432/tradechat",
+    "GEMINI_API_KEY": "...",
+    "TRADECHAT_JWT_SECRET": "unused-with-jwks-but-must-exist"}
+   ```
+4. **Model provider.** Use a **paid tier with a data-processing agreement and zero data retention** for real trader chats. Free tiers log prompts, and some train on them. Pin the exact model ID in `ModelName` and change it deliberately, after running the evals on the new one.
+
+## Deploy
+
+```bash
+sam build -t infra/template.yaml
+sam deploy --guided \
+  --parameter-overrides AuthMode=jwks JwksUrl=https://login.example.com/.well-known/jwks.json \
+    JwtIssuer=https://login.example.com/ AlarmEmail=desk-tech@example.com \
+    SubnetIds=subnet-a,subnet-b SecurityGroupIds=sg-123
+aws lambda invoke --function-name <MigrateFunctionName output> /dev/stdout   # schema to head
+curl https://<ApiUrl>/ready                                                    # must be 200
+```
+
+`/ready` returns 503 until the database is reachable, the schema is at the latest migration and the model key is present. Point load balancer health checks or deploy gates at it.
+
+**Schema changes** are Alembic migrations only. CI applies them to a fresh Postgres database and runs `alembic check`, which fails the build if the code's tables and the migrations disagree. To make one: `alembic revision --autogenerate -m "what changed"`. Review it, commit it, and invoke the migrate function on deploy. Make migrations backwards-compatible: add columns before the code uses them, and remove them after the code stops.
+
+**Reference data** (contracts, counterparties, grades, ports) loads from JSON files that are validated at start-up. Set `TRADECHAT_REFDATA_DIR` to an environment's own directory. In a real deployment, counterparty status (active or suspended) should come from the credit system, not a file.
+
+## Configuration
+
+Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/settings.py`. With `TRADECHAT_ENV=prod` the app refuses to start without authentication, with a short signing secret, or on SQLite.
+
+| Setting | Default | Notes |
+|---|---|---|
+| `MODEL` | `google_genai:gemini-3.5-flash-lite` | Any LangChain `provider:model` |
+| `RPM`, `CONCURRENCY` | 0, 2 | Keep within the provider's quota |
+| `TIMEOUT`, `ITEM_TIMEOUT`, `MAX_STEPS` | 90s, 300s, 24 | Per model call, per job, agent step cap |
+| `AUTH_MODE` | `hs256` | `jwks` in production |
+| `JOB_MODE` | `inline` | `sqs` in production |
+| `JOB_MAX_ATTEMPTS` | 3 | Matches the queue's `maxReceiveCount` |
+| `AUTO_CONFIRM_TWO_SOURCE` | false | When true, physical deals that pass the two-source check are confirmed automatically by `policy:two-source` |
+| `MAX_MESSAGES`, `MAX_MESSAGE_CHARS`, `MAX_PAYLOAD_CHARS` | 500, 4000, 200k | Request limits (413 beyond them) |
+
+## Operating it
+
+| Signal | What it means | What to do |
+|---|---|---|
+| DeadLetterAlarm | A job failed 3 times | Read the job: `GET /v1/jobs/{id}` has the error. Fix the cause, then redrive the dead-letter queue from the SQS console. Re-submitting is safe: jobs are idempotent. |
+| QueueBacklogAlarm | Jobs waiting over 15 minutes | Usually the provider's quota or an outage. Check worker logs for `rate limited` or `quota`. Lower `RPM` or raise the quota. |
+| ApiErrorsAlarm | API raising errors | Look up the `request_id` in the API logs. Every log line carries it. |
+| `/ready` is 503 | Database down, a migration not applied, or the key missing | The 503 body names the failing check |
+
+Logs are JSON lines with `request_id`, or `job:<id>` in the worker. Every model call is logged with its duration and token counts, and every tool call with its input.
+
+## Security notes
+
+- Tokens are verified against the provider's published keys (JWKS), issuer, audience and expiry.
+- Roles decide who can do what: only `middle_office` can confirm, reject or reconcile, and the person who did the trade can't approve it.
+- The question agent can't change the book. Its MCP server opens read-only database sessions, so the database itself refuses writes.
+- Chats go to the model provider. Choose the provider and contract with that in mind: see "Model provider" above.
+- Dependencies are pinned (`requirements.lock`) and audited in CI (`pip-audit`).
+- Known gap: jobs and trades are visible to any authenticated user. Add per-desk scoping if several desks share one deployment.

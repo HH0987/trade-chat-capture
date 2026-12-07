@@ -9,17 +9,46 @@ cross-check and not the answer.
 Real recaps vary more than these synthetic ones; in production this parser would be
 extended per counterparty template, and anything it cannot parse goes to the model.
 """
+
 from __future__ import annotations
 
 import re
 from datetime import date
 
 from .refdata import BENCHMARKS, GRADES, OUR_COMPANY
-from .schema import (BLWindow, DealStatus, FixedRange, Incoterm, MonthAverage, PhysicalDeal, PriceFormula,
-                     QtyUnit, Side, Thread, TolOption)
+from .schema import (
+    BLWindow,
+    DealStatus,
+    FixedRange,
+    Incoterm,
+    MonthAverage,
+    PhysicalDeal,
+    PriceFormula,
+    QtyUnit,
+    Side,
+    Thread,
+    TolOption,
+)
 
-MONTHS = {m: i + 1 for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july",
-                                          "august", "september", "october", "november", "december"])}
+MONTHS = {
+    m: i + 1
+    for i, m in enumerate(
+        [
+            "january",
+            "february",
+            "march",
+            "april",
+            "may",
+            "june",
+            "july",
+            "august",
+            "september",
+            "october",
+            "november",
+            "december",
+        ]
+    )
+}
 MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
 
@@ -62,32 +91,89 @@ def _window(s: str):
     raise ValueError(f"pricing period {s!r}")
 
 
+class RecapParseError(ValueError):
+    """A recap email was found but a field could not be read. The deal goes to a person."""
+
+
+def _need(pattern: str, text: str | None, what: str) -> re.Match[str]:
+    m = re.match(pattern, text or "")
+    if m is None:
+        raise RecapParseError(f"cannot read {what} from recap: {text!r}")
+    return m
+
+
+SECURITY = {"documentary lc": "LC", "standby lc": "SBLC", "open credit": "OPEN"}
+LAWS = {"english": "English", "new york": "New York"}
+
+
 def parse_recap(thread: Thread) -> PhysicalDeal | None:
-    """Terms as stated in the last recap email in the thread, or None if there is no recap."""
+    """Terms as stated in the last recap email in the thread.
+
+    Returns None if there is no recap; raises RecapParseError if there is one we can't read.
+    """
     email = find_recap(thread)
     if email is None:
         return None
     f = _fields(email.text)
+    missing = [
+        k
+        for k in (
+            "product",
+            "quantity",
+            "delivery",
+            "laycan",
+            "price",
+            "pricing period",
+            "payment",
+            "security",
+            "gtcs",
+            "law",
+        )
+        if k not in f
+    ]
+    if missing:
+        raise RecapParseError(f"recap is missing: {', '.join(missing)}")
     side = Side.BUY if f.get("buyer") == OUR_COMPANY else Side.SELL
     grade = next((k for k, g in GRADES.items() if g["name"].lower() == f["product"].lower()), None)
 
-    q = re.match(r"([\d,]+) (bbl|mt) \+/- ([\d.]+)% in (Buyer|Seller)'s option", f["quantity"])
-    inco, port = f["delivery"].split(" ", 1)
-    start, end = _laycan(f["laycan"])
-    p = re.match(r"(.+?) ([+-]) USD ([\d.]+)/(bbl|mt)$", f["price"])
-    bench = next(k for k, b in BENCHMARKS.items() if b["name"] == p.group(1))
+    q = _need(r"([\d,]+) (bbl|mt) \+/- ([\d.]+)% in (Buyer|Seller)'s option", f["quantity"], "quantity")
+    inco, _, port = f["delivery"].partition(" ")
+    if inco not in ("FOB", "CIF", "DES") or not port:
+        raise RecapParseError(f"cannot read delivery from recap: {f['delivery']!r}")
+    try:
+        start, end = _laycan(f["laycan"])
+        window = _window(f["pricing period"])
+    except (ValueError, KeyError) as e:
+        raise RecapParseError(str(e)) from e
+    p = _need(r"(.+?) ([+-]) USD ([\d.]+)/(bbl|mt)$", f["price"], "price")
+    bench = next((k for k, b in BENCHMARKS.items() if b["name"] == p.group(1)), None)
+    if bench is None:
+        raise RecapParseError(f"unknown benchmark in recap: {p.group(1)!r}")
     diff = float(p.group(3)) * (1 if p.group(2) == "+" else -1)
-    pay = int(re.match(r"(\d+) days after BL", f["payment"]).group(1))
-    security = {"documentary lc": "LC", "standby lc": "SBLC", "open credit": "OPEN"}[f["security"].lower()]
+    pay = int(_need(r"(\d+) days after BL", f["payment"], "payment").group(1))
+    security = SECURITY.get(f["security"].lower())
+    law = LAWS.get(f["law"].lower())
+    if security is None or law is None:
+        raise RecapParseError(f"cannot read security/law from recap: {f['security']!r} / {f['law']!r}")
     others = [m.speaker for m in thread.messages if m.speaker != thread.our_trader]
 
     return PhysicalDeal(
-        status=DealStatus.AGREED, side=side, counterparty_trader=others[0] if others else None,
-        grade=grade, quantity=float(q.group(1).replace(",", "")), quantity_unit=QtyUnit(q.group(2)),
-        tolerance_pct=float(q.group(3)), tolerance_option=TolOption(q.group(4).lower()),
-        incoterm=Incoterm(inco), load_port=port if inco == "FOB" else None,
-        discharge_port=port if inco != "FOB" else None, laycan_start=start, laycan_end=end,
-        price=PriceFormula(benchmark=bench, window=_window(f["pricing period"]), differential=diff,
-                           per=QtyUnit(p.group(4))),
-        payment_days=pay, security=security, gtc=f["gtcs"], law=f["law"],
+        status=DealStatus.AGREED,
+        side=side,
+        counterparty_trader=others[0] if others else None,
+        grade=grade,
+        quantity=float(q.group(1).replace(",", "")),
+        quantity_unit=QtyUnit(q.group(2)),
+        tolerance_pct=float(q.group(3)),
+        tolerance_option=TolOption(q.group(4).lower()),
+        incoterm=Incoterm(inco),
+        load_port=port if inco == "FOB" else None,
+        discharge_port=port if inco != "FOB" else None,
+        laycan_start=start,
+        laycan_end=end,
+        price=PriceFormula(benchmark=bench, window=window, differential=diff, per=QtyUnit(p.group(4))),
+        payment_days=pay,
+        security=security,  # type: ignore[arg-type]
+        gtc=f["gtcs"],
+        law=law,  # type: ignore[arg-type]
     )

@@ -1,4 +1,5 @@
 """Failure handling and provider compatibility, without calling a real model."""
+
 import asyncio
 
 import pytest
@@ -29,8 +30,13 @@ class FlakyAgent(MCPAgent):
             raise RuntimeError("429 RESOURCE_EXHAUSTED quota GenerateRequestsPerDayPerProjectPerModel")
         if action == "boom":
             raise ValueError("bad output")
-        return content.upper(), {"tool_calls": ["x"], "model_calls": 2, "input_tokens": 100, "output_tokens": 10,
-                                 "seconds": 1.0}
+        return content.upper(), {
+            "tool_calls": ["x"],
+            "model_calls": 2,
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "seconds": 1.0,
+        }
 
 
 def test_rate_limit_is_retried(monkeypatch):
@@ -63,6 +69,7 @@ def test_missing_key_fails_fast(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "x")
     check_model_config("google_genai:gemini-flash-latest")
     import os
+
     assert os.environ["GOOGLE_API_KEY"] == "x"
 
 
@@ -94,5 +101,17 @@ def test_all_schemas_reach_gemini_intact():
 def test_rate_limiter_is_shared(monkeypatch):
     monkeypatch.setenv("TRADECHAT_RPM", "10")
     monkeypatch.setenv("GOOGLE_API_KEY", "x")
-    a, b = mcp_agent.make_llm("google_genai:gemini-flash-latest"), mcp_agent.make_llm("google_genai:gemini-flash-latest")
+    a, b = (
+        mcp_agent.make_llm("google_genai:gemini-flash-latest"),
+        mcp_agent.make_llm("google_genai:gemini-flash-latest"),
+    )
     assert a.rate_limiter is b.rate_limiter is not None
+
+
+def test_inline_retry_loop_is_bounded_when_database_is_broken(tmp_path):
+    """An error before the job's attempt counter moves must not spin forever."""
+    from tradechat.store import TradeStore
+    from tradechat.worker import process_job_with_retries
+
+    broken = TradeStore(f"sqlite:///{tmp_path}/empty.db")  # no tables
+    assert asyncio.run(asyncio.wait_for(process_job_with_retries("job-x", broken), 10)) is None

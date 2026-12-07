@@ -1,0 +1,106 @@
+{
+  "_comment": "Physical grades, benchmarks and ports. Differentials are synthetic.",
+  "our_company": "Fulham Energy Trading Ltd",
+  "benchmarks": {
+    "DATED_BRENT": {
+      "name": "Dated Brent",
+      "per": "bbl"
+    },
+    "PLATTS_CIF_NWE_ULSD": {
+      "name": "Platts CIF NWE ULSD 10ppm",
+      "per": "mt"
+    },
+    "PLATTS_CIF_NWE_FO1": {
+      "name": "Platts CIF NWE Fuel Oil 1.0%",
+      "per": "mt"
+    }
+  },
+  "grades": {
+    "FORTIES": {
+      "name": "Forties",
+      "unit": "bbl",
+      "typical_qty": 600000,
+      "benchmark": "DATED_BRENT",
+      "load_ports": [
+        "Hound Point"
+      ],
+      "market_diff": 0.45,
+      "diff_limit": 1.5
+    },
+    "EKOFISK": {
+      "name": "Ekofisk",
+      "unit": "bbl",
+      "typical_qty": 600000,
+      "benchmark": "DATED_BRENT",
+      "load_ports": [
+        "Teesside"
+      ],
+      "market_diff": 0.95,
+      "diff_limit": 1.5
+    },
+    "JOHAN_SVERDRUP": {
+      "name": "Johan Sverdrup",
+      "unit": "bbl",
+      "typical_qty": 600000,
+      "benchmark": "DATED_BRENT",
+      "load_ports": [
+        "Mongstad"
+      ],
+      "market_diff": -0.8,
+      "diff_limit": 1.5
+    },
+    "WTI_MIDLAND": {
+      "name": "WTI Midland",
+      "unit": "bbl",
+      "typical_qty": 700000,
+      "benchmark": "DATED_BRENT",
+      "load_ports": [],
+      "market_diff": 1.25,
+      "diff_limit": 1.5
+    },
+    "ULSD_10PPM": {
+      "name": "ULSD 10ppm",
+      "unit": "mt",
+      "typical_qty": 30000,
+      "benchmark": "PLATTS_CIF_NWE_ULSD",
+      "load_ports": [
+        "Rotterdam",
+        "Antwerp",
+        "Amsterdam"
+      ],
+      "market_diff": 4.5,
+      "diff_limit": 25.0
+    },
+    "FUEL_OIL_1PCT": {
+      "name": "Fuel oil 1.0%",
+      "unit": "mt",
+      "typical_qty": 30000,
+      "benchmark": "PLATTS_CIF_NWE_FO1",
+      "load_ports": [
+        "Rotterdam",
+        "Gdansk"
+      ],
+      "market_diff": 18.0,
+      "diff_limit": 25.0
+    }
+  },
+  "discharge_ports": [
+    "Rotterdam",
+    "Wilhelmshaven",
+    "Milford Haven",
+    "Fawley",
+    "Gdansk",
+    "Antwerp"
+  ],
+  "gtcs": [
+    "BP 2015 GTCs",
+    "Shell 2020 GTCs",
+    "Northgate 2022 GTCs",
+    "Fulham 2024 GTCs"
+  ],
+  "security_words": {
+    "LC": "Documentary LC",
+    "SBLC": "Standby LC",
+    "OPEN": "Open credit"
+  }
+}

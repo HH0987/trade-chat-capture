@@ -8,6 +8,7 @@ Trader review is simulated: tickets with no flags are confirmed, flagged ones st
 for a person to look at. The report shows whether reconciliation found the breaks injected
 into the exchange confirms, and how many extraction errors it brought to light.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -29,15 +30,19 @@ def extract_all(engine: str, rows: list[dict], model: str | None = None) -> list
         return [TradeTicket.model_validate(r["truth"]) for r in rows]
     if engine == "baseline":
         from .baseline import extract
+
         return [extract(c) for c in chats]
     import asyncio
+
     from .agent import DEFAULT_MODEL, extract_many
+
     return [t for t, _ in asyncio.run(extract_many(chats, model=model or DEFAULT_MODEL))]
 
 
 def actor_for(engine: str, model: str | None) -> str:
     if engine == "agent":
         from .agent import DEFAULT_MODEL
+
         return f"agent:{model or DEFAULT_MODEL}"
     return engine
 
@@ -79,12 +84,24 @@ def score_recon(rows, tickets, recon, injected, store_ref: TradeStore | None = N
     surfaced = wrong & touched
     confirmed_ids = {r["chat_id"] for r in store_ref.trades(("confirmed",))} if store_ref else set()
     # Extraction errors that only affect fields the exchange doesn't see (counterparty).
-    cp_only = {cid for cid in wrong - surfaced
-               if (lambda r, t: t is not None and t.status == Status.DONE and
-                   all(getattr(t, f) == getattr(TradeTicket.model_validate(r["truth"]), f)
-                       for f in TERM_FIELDS if f not in ("counterparty_trader", "counterparty")))(
-                   next(r for r in rows if r["chat"]["chat_id"] == cid),
-                   tickets[[r["chat"]["chat_id"] for r in rows].index(cid)])}
+    cp_only = {
+        cid
+        for cid in wrong - surfaced
+        if (
+            lambda r, t: (
+                t is not None
+                and t.status == Status.DONE
+                and all(
+                    getattr(t, f) == getattr(TradeTicket.model_validate(r["truth"]), f)
+                    for f in TERM_FIELDS
+                    if f not in ("counterparty_trader", "counterparty")
+                )
+            )
+        )(
+            next(r for r in rows if r["chat"]["chat_id"] == cid),
+            tickets[[r["chat"]["chat_id"] for r in rows].index(cid)],
+        )
+    }
     return {
         "injected_breaks": len(want),
         "injected_breaks_found": len(want & found),
@@ -104,7 +121,7 @@ def main() -> None:
     ap.add_argument("--model", default=None)
     a = ap.parse_args()
 
-    rows = [json.loads(l) for l in open(a.data)]
+    rows = [json.loads(line) for line in open(a.data)]
     tickets = extract_all(a.engine, rows, a.model)
     store = TradeStore(a.db)
     stats = build_book(store, rows, tickets, actor=actor_for(a.engine, a.model))
@@ -112,22 +129,26 @@ def main() -> None:
     store.load_confirms(confirms)
     recon = reconcile(store)
     score = score_recon(rows, tickets, recon, injected, store)
-    report = {"engine": a.engine, **stats, "matched": recon["matched"],
-              "break_counts": recon["break_counts"], **score}
+    report = {"engine": a.engine, **stats, "matched": recon["matched"], "break_counts": recon["break_counts"], **score}
 
     out = ROOT / "results"
     out.mkdir(exist_ok=True)
     (out / f"pipeline_{a.engine}.json").write_text(json.dumps({**report, "breaks": recon["breaks"]}, indent=2))
-    md = [f"## Pipeline: {a.engine}", "", "| | |", "|---|---|",
-          f"| Trades captured | {stats['captured']} |",
-          f"| Confirmed (no flags) / left for review | {stats['auto_confirmed_clean']} / {stats['flagged_for_review']} |",
-          f"| Matched to exchange | {recon['matched']} |",
-          f"| Breaks | {', '.join(f'{k} {v}' for k, v in sorted(recon['break_counts'].items()))} |",
-          f"| Injected breaks found | {score['injected_breaks_found']} / {score['injected_breaks']} |",
-          f"| Wrong tickets in book | {score['tickets_wrong']} |",
-          f"| ...passed the checks and were auto-confirmed | {score['wrong_but_auto_confirmed']} |",
-          f"| ...surfaced by reconciliation | {score['wrong_tickets_surfaced_by_recon']} |",
-          f"| ...wrong only in counterparty (exchange can't see it) | {score['wrong_only_in_counterparty']} |"]
+    md = [
+        f"## Pipeline: {a.engine}",
+        "",
+        "| | |",
+        "|---|---|",
+        f"| Trades captured | {stats['captured']} |",
+        f"| Confirmed (no flags) / left for review | {stats['auto_confirmed_clean']} / {stats['flagged_for_review']} |",
+        f"| Matched to exchange | {recon['matched']} |",
+        f"| Breaks | {', '.join(f'{k} {v}' for k, v in sorted(recon['break_counts'].items()))} |",
+        f"| Injected breaks found | {score['injected_breaks_found']} / {score['injected_breaks']} |",
+        f"| Wrong tickets in book | {score['tickets_wrong']} |",
+        f"| ...passed the checks and were auto-confirmed | {score['wrong_but_auto_confirmed']} |",
+        f"| ...surfaced by reconciliation | {score['wrong_tickets_surfaced_by_recon']} |",
+        f"| ...wrong only in counterparty (exchange can't see it) | {score['wrong_only_in_counterparty']} |",
+    ]
     (out / f"pipeline_{a.engine}.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

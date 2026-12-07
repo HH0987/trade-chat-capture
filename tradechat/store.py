@@ -20,23 +20,26 @@ Controls:
 
 Works on Postgres (TRADECHAT_DB_URL=postgresql+psycopg://...) and on SQLite for local use.
 """
+
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import sqlalchemy as sa
 from sqlalchemy.pool import NullPool
 
 from .refdata import FORWARD_CURVES, TRADE_DATE
 from .schema import TERM_FIELDS, Status, TradeTicket
+from .settings import settings
 
-DEFAULT_URL = os.environ.get("TRADECHAT_DB_URL", "sqlite:///data/book.db")
+DEFAULT_URL = settings().db_url
 
 meta = sa.MetaData()
 
 trades = sa.Table(
-    "trades", meta,
+    "trades",
+    meta,
     sa.Column("trade_id", sa.String(40), primary_key=True),
     sa.Column("chat_id", sa.String(40), nullable=False, unique=True),
     sa.Column("trade_date", sa.String(10), nullable=False),
@@ -58,7 +61,8 @@ trades = sa.Table(
 )
 
 trade_events = sa.Table(
-    "trade_events", meta,
+    "trade_events",
+    meta,
     sa.Column("event_id", sa.Integer, primary_key=True, autoincrement=True),
     sa.Column("trade_id", sa.String(40), sa.ForeignKey("trades.trade_id"), nullable=False, index=True),
     sa.Column("version", sa.Integer, nullable=False),
@@ -70,7 +74,8 @@ trade_events = sa.Table(
 )
 
 clearing_confirms = sa.Table(
-    "clearing_confirms", meta,
+    "clearing_confirms",
+    meta,
     sa.Column("confirm_id", sa.String(40), primary_key=True),
     sa.Column("trade_date", sa.String(10), nullable=False),
     sa.Column("side", sa.String(4), nullable=False),
@@ -81,7 +86,8 @@ clearing_confirms = sa.Table(
 )
 
 market_curves = sa.Table(
-    "market_curves", meta,
+    "market_curves",
+    meta,
     sa.Column("as_of", sa.String(10), primary_key=True),
     sa.Column("product", sa.String(10), primary_key=True),
     sa.Column("tenor", sa.String(5), primary_key=True),
@@ -98,7 +104,7 @@ class SegregationError(PermissionError):
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _terms(t: TradeTicket) -> dict:
@@ -131,32 +137,47 @@ class TradeStore:
         meta.drop_all(self.engine)
         meta.create_all(self.engine)
         with self.engine.begin() as cx:
-            cx.execute(market_curves.insert(), [
-                {"as_of": TRADE_DATE, "product": p, "tenor": t, "price": px}
-                for p, curve in FORWARD_CURVES.items() for t, px in curve.items()
-            ])
+            cx.execute(
+                market_curves.insert(),
+                [
+                    {"as_of": TRADE_DATE, "product": p, "tenor": t, "price": px}
+                    for p, curve in FORWARD_CURVES.items()
+                    for t, px in curve.items()
+                ],
+            )
 
     def create(self) -> None:
         meta.create_all(self.engine)
 
     # ---- writes ----
     def _event(self, cx, trade_id: str, version: int, kind: str, actor: str, snapshot: dict, note=None):
-        cx.execute(trade_events.insert().values(
-            trade_id=trade_id, version=version, event_type=kind, actor=actor,
-            note=note, snapshot=snapshot, at=_now()))
+        cx.execute(
+            trade_events.insert().values(
+                trade_id=trade_id,
+                version=version,
+                event_type=kind,
+                actor=actor,
+                note=note,
+                snapshot=snapshot,
+                at=_now(),
+            )
+        )
 
     def _update(self, cx, row, **values) -> int:
         """Bump the version, guarded by the version we read. Raises ConflictError if it moved."""
         v = row["version"] + 1
-        res = cx.execute(trades.update()
-                         .where(trades.c.trade_id == row["trade_id"], trades.c.version == row["version"])
-                         .values(version=v, updated_at=_now(), **values))
+        res = cx.execute(
+            trades.update()
+            .where(trades.c.trade_id == row["trade_id"], trades.c.version == row["version"])
+            .values(version=v, updated_at=_now(), **values)
+        )
         if res.rowcount != 1:
             raise ConflictError(f"{row['trade_id']} changed since version {row['version']}")
         return v
 
-    def record_capture(self, chat_id: str, trade_date: str, our_trader: str, ticket: TradeTicket,
-                       flags: list[dict], actor: str) -> str | None:
+    def record_capture(
+        self, chat_id: str, trade_date: str, our_trader: str, ticket: TradeTicket, flags: list[dict], actor: str
+    ) -> str | None:
         """Write what the extractor read from a chat. Re-reading the same chat updates the trade.
 
         Returns the trade_id, or None for a chat with nothing to book.
@@ -170,11 +191,27 @@ class TradeStore:
                 if ticket.status == Status.DISCUSSED:
                     return None
                 state = "inferred" if ticket.status == Status.DONE else "cancelled"
-                cx.execute(trades.insert().values(
-                    trade_id=trade_id, chat_id=chat_id, trade_date=trade_date, our_trader=our_trader, state=state,
-                    version=1, flags=flag_list, updated_at=_now(), **terms))
-                self._event(cx, trade_id, 1, "CAPTURED" if state == "inferred" else "CANCELLED",
-                            actor, {**terms, "flags": flag_list})
+                cx.execute(
+                    trades.insert().values(
+                        trade_id=trade_id,
+                        chat_id=chat_id,
+                        trade_date=trade_date,
+                        our_trader=our_trader,
+                        state=state,
+                        version=1,
+                        flags=flag_list,
+                        updated_at=_now(),
+                        **terms,
+                    )
+                )
+                self._event(
+                    cx,
+                    trade_id,
+                    1,
+                    "CAPTURED" if state == "inferred" else "CANCELLED",
+                    actor,
+                    {**terms, "flags": flag_list},
+                )
                 return trade_id
 
             if ticket.status != Status.DONE:
@@ -188,8 +225,9 @@ class TradeStore:
                 self._event(cx, row["trade_id"], v, "AMENDED", actor, {**terms, "flags": flag_list})
             return row["trade_id"]
 
-    def _transition(self, trade_id: str, frm: set[str], to: str, kind: str, user: str,
-                    seen_version: int | None, note=None) -> int:
+    def _transition(
+        self, trade_id: str, frm: set[str], to: str, kind: str, user: str, seen_version: int | None, note=None
+    ) -> int:
         with self.engine.begin() as cx:
             row = cx.execute(sa.select(trades).where(trades.c.trade_id == trade_id)).mappings().first()
             if row is None:
@@ -225,8 +263,7 @@ class TradeStore:
 
     def history(self, trade_id: str) -> list[dict]:
         with self.engine.connect() as cx:
-            q = (sa.select(trade_events).where(trade_events.c.trade_id == trade_id)
-                 .order_by(trade_events.c.event_id))
+            q = sa.select(trade_events).where(trade_events.c.trade_id == trade_id).order_by(trade_events.c.event_id)
             return [{**dict(r), "at": r["at"].isoformat()} for r in cx.execute(q).mappings()]
 
     def confirms(self) -> list[dict]:

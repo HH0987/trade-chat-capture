@@ -5,6 +5,7 @@ picks the tool and the filters; it never writes SQL, and nothing here can change
 
     TRADECHAT_DB_URL=postgresql+psycopg://... python -m mcp_server.book_server
 """
+
 from __future__ import annotations
 
 import argparse
@@ -33,8 +34,12 @@ def list_counterparties() -> dict:
 
 
 @mcp.tool()
-def get_positions(product: str | None = None, tenor: str | None = None, counterparty: str | None = None,
-                  include_unconfirmed: bool = True) -> dict:
+def get_positions(
+    product: str | None = None,
+    tenor: str | None = None,
+    counterparty: str | None = None,
+    include_unconfirmed: bool = True,
+) -> dict:
     """Net position in lots (positive = long) by product and month.
 
     Spreads are split into their two legs. product: BRENT, WTI, GASOIL, TTF or HH.
@@ -46,8 +51,13 @@ def get_positions(product: str | None = None, tenor: str | None = None, counterp
 
 
 @mcp.tool()
-def list_trades(product: str | None = None, tenor: str | None = None, counterparty: str | None = None,
-                side: str | None = None, state: str | None = None) -> dict:
+def list_trades(
+    product: str | None = None,
+    tenor: str | None = None,
+    counterparty: str | None = None,
+    side: str | None = None,
+    state: str | None = None,
+) -> dict:
     """Trades in the book. side: buy or sell (our side). state: inferred (waiting for a person
     to confirm), confirmed, rejected or cancelled; default is inferred and confirmed together.
     tenor matches either leg of a spread."""
@@ -56,8 +66,9 @@ def list_trades(product: str | None = None, tenor: str | None = None, counterpar
 
 
 @mcp.tool()
-def get_mark_to_market(product: str | None = None, counterparty: str | None = None,
-                       include_unconfirmed: bool = True) -> dict:
+def get_mark_to_market(
+    product: str | None = None, counterparty: str | None = None, include_unconfirmed: bool = True
+) -> dict:
     """P&L of live trades against today's curve, split by currency (USD or EUR)."""
     return book.mark_to_market(store(), product, counterparty, include_unconfirmed)
 

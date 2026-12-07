@@ -3,6 +3,7 @@
 The model decides WHICH text is the agreed laycan or quantity; these functions turn that
 text into exact values, so date arithmetic and unit conversion are never left to the model.
 """
+
 from __future__ import annotations
 
 import re
@@ -10,8 +11,9 @@ from datetime import date
 
 from .refdata import TRADE_DATE
 
-MONTHS = {m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep",
-                                          "oct", "nov", "dec"])}
+MONTHS = {
+    m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])
+}
 MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
 
@@ -72,7 +74,12 @@ def parse_pricing_window(text: str, trade_date: date = TRADE_DATE) -> dict:
     """
     t = text.lower()
     if m := re.search(r"(\d+)-1-(\d+)", t):
-        return {"kind": "bl_window", "quotes_before": int(m.group(1)), "include_bl": True, "quotes_after": int(m.group(2))}
+        return {
+            "kind": "bl_window",
+            "quotes_before": int(m.group(1)),
+            "include_bl": True,
+            "quotes_after": int(m.group(2)),
+        }
     if m := re.search(r"(\d+)\s*(?:quotes|quotations|days)\s*(?:after|post)\s*bl", t):
         return {"kind": "bl_window", "quotes_before": 0, "include_bl": False, "quotes_after": int(m.group(1))}
     if "fixed" in t:

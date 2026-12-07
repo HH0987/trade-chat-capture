@@ -8,16 +8,16 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
 from eval.run_physical_eval import score
-from tradechat.physical.routing import assess
 from tradechat.physical import parsing
 from tradechat.physical.agent import SYSTEM_PROMPT, PhysicalAgent
 from tradechat.physical.generator import generate
 from tradechat.physical.recap_parser import parse_recap
-from tradechat.physical.schema import (DealStatus, Evidence, PhysicalDeal, PhysicalExtraction, Thread)
+from tradechat.physical.routing import assess
+from tradechat.physical.schema import DealStatus, Evidence, PhysicalDeal, PhysicalExtraction, Thread
 from tradechat.physical.validate import check_evidence, cross_check, enrich, validate_deal
 
 ROOT = Path(__file__).resolve().parent.parent
-ROWS = [json.loads(l) for l in open(ROOT / "data" / "physical_test.jsonl")]
+ROWS = [json.loads(line) for line in open(ROOT / "data" / "physical_test.jsonl")]
 
 
 def first(scenario):
@@ -55,10 +55,28 @@ def test_recap_contradiction_and_late_change_are_caught():
 
 def test_evidence_check_catches_made_up_quotes():
     r, thread, truth = first("chat_only")
-    good = [Evidence(field=f, quote=thread.messages[-2].text[:20]) for f in
-            ("side", "counterparty_trader", "grade", "quantity", "quantity_unit", "tolerance_pct", "tolerance_option",
-             "incoterm", "load_port", "discharge_port", "laycan_start", "laycan_end", "price", "payment_days",
-             "security", "gtc", "law")]
+    good = [
+        Evidence(field=f, quote=thread.messages[-2].text[:20])
+        for f in (
+            "side",
+            "counterparty_trader",
+            "grade",
+            "quantity",
+            "quantity_unit",
+            "tolerance_pct",
+            "tolerance_option",
+            "incoterm",
+            "load_port",
+            "discharge_port",
+            "laycan_start",
+            "laycan_end",
+            "price",
+            "payment_days",
+            "security",
+            "gtc",
+            "law",
+        )
+    ]
     assert check_evidence(PhysicalExtraction(deal=truth, evidence=good), thread) == []
     bad = good[:-1] + [Evidence(field="law", quote="governed by Swiss law")]
     assert check_evidence(PhysicalExtraction(deal=truth, evidence=bad), thread)[0]["flag"] == "EVIDENCE_NOT_FOUND"
@@ -67,6 +85,7 @@ def test_evidence_check_catches_made_up_quotes():
 
 def test_rules():
     from datetime import timedelta
+
     _, _, d = first("clean_recap")
     names = lambda deal: {f["flag"] for f in validate_deal(deal)}  # noqa: E731
     assert "LAYCAN_ORDER" in names(d.model_copy(update={"laycan_end": d.laycan_start - timedelta(days=1)}))
@@ -94,10 +113,26 @@ class Scripted(BaseChatModel):
         else:
             c = tool_msgs[-1].content
             SEEN.append(json.loads(c if isinstance(c, str) else c[0]["text"]))
-            msg = AIMessage(content="", tool_calls=[{"name": "PhysicalExtraction", "id": "b", "args": {
-                "deal": {"status": "subject", "side": "buy", "counterparty_trader": "lucia.calder", "counterparty": "WRONG",
-                         "laycan_start": SEEN[-1]["start"], "laycan_end": SEEN[-1]["end"]},
-                "evidence": [{"field": "laycan_start", "quote": "12-14 Jan"}]}}])
+            msg = AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "PhysicalExtraction",
+                        "id": "b",
+                        "args": {
+                            "deal": {
+                                "status": "subject",
+                                "side": "buy",
+                                "counterparty_trader": "lucia.calder",
+                                "counterparty": "WRONG",
+                                "laycan_start": SEEN[-1]["start"],
+                                "laycan_end": SEEN[-1]["end"],
+                            },
+                            "evidence": [{"field": "laycan_start", "quote": "12-14 Jan"}],
+                        },
+                    }
+                ],
+            )
         return ChatResult(generations=[ChatGeneration(message=msg)])
 
 

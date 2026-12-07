@@ -6,6 +6,7 @@ independent is what makes the chat-vs-recap cross-check worth anything.
 
     python -m mcp_server.physical_server
 """
+
 from __future__ import annotations
 
 import argparse
@@ -24,9 +25,20 @@ mcp = FastMCP("desk-physical")
 @mcp.tool()
 def list_grades() -> dict:
     """Grade codes with name, quantity unit, typical cargo size, pricing benchmark and FOB load ports."""
-    return {"grades": [{"code": k, "name": g["name"], "unit": g["unit"], "typical_qty": g["typical_qty"],
-                        "benchmark": g["benchmark"], "load_ports": g["load_ports"]} for k, g in GRADES.items()],
-            "discharge_ports": DISCHARGE_PORTS}
+    return {
+        "grades": [
+            {
+                "code": k,
+                "name": g["name"],
+                "unit": g["unit"],
+                "typical_qty": g["typical_qty"],
+                "benchmark": g["benchmark"],
+                "load_ports": g["load_ports"],
+            }
+            for k, g in GRADES.items()
+        ],
+        "discharge_ports": DISCHARGE_PORTS,
+    }
 
 
 @mcp.tool()
@@ -72,10 +84,10 @@ def parse_differential(text: str) -> dict:
 
 
 @mcp.tool()
-def check_deal(deal: dict) -> dict:
-    """Run the desk's rules on a draft deal and return any flags. Flags go to a person; do not
-    change the agreed terms because of them."""
-    return {"flags": validate_deal(PhysicalDeal.model_validate(deal))}
+def check_deal(deal: PhysicalDeal) -> dict:
+    """Run the desk's rules on your draft deal (the full deal object) and return any flags.
+    Flags go to a person; do not change the agreed terms because of them."""
+    return {"flags": validate_deal(deal)}
 
 
 def main() -> None:
