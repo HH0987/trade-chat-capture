@@ -1,10 +1,20 @@
 {
-  "run": 2,
-  "note": "First live run: small dev subsets to prove the pipeline end to end within free-tier quota",
+  "run": 3,
+  "note": "Run 3: diagnose 504 DEADLINE_EXCEEDED; small thinking budget, longer timeout",
   "model": "auto",
   "rpm": 8,
   "concurrency": 2,
-  "futures": {"data": "data/dev_set.jsonl", "limit": 12},
-  "physical": {"data": "data/physical_dev.jsonl", "limit": 12},
-  "book": {"n": 10}
+  "futures": {
+    "data": "data/dev_set.jsonl",
+    "limit": 6
+  },
+  "physical": {
+    "data": "data/physical_dev.jsonl",
+    "limit": 6
+  },
+  "book": {
+    "n": 6
+  },
+  "thinking_budget": 512,
+  "timeout": 180
 }

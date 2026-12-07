@@ -20,7 +20,7 @@ class FlakyAgent(MCPAgent):
     async def __aexit__(self, *exc):
         pass
 
-    async def run(self, content):
+    async def run(self, content, item=""):
         self.calls += 1
         action = self.script.get(content, "ok")
         if action == "rate_limit_once" and self.calls == 1:

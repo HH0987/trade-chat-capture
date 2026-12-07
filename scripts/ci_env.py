@@ -11,6 +11,7 @@ if model == "auto":
 for k, v in {
     "TRADECHAT_MODEL": model, "TRADECHAT_RPM": c["rpm"], "TRADECHAT_CONCURRENCY": c["concurrency"],
     "FUT_DATA": c["futures"]["data"], "FUT_LIMIT": c["futures"]["limit"],
+    "TRADECHAT_THINKING_BUDGET": c.get("thinking_budget", ""), "TRADECHAT_TIMEOUT": c.get("timeout", 90),
     "PHY_DATA": c["physical"]["data"], "PHY_LIMIT": c["physical"]["limit"], "BOOK_N": c["book"]["n"],
 }.items():
     print(f"{k}={v}")

@@ -158,6 +158,8 @@ def close(x, y, tol) -> bool:
 
 
 def main() -> None:
+    from tradechat.mcp_agent import setup_logging
+    setup_logging()
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", choices=["tools", "agent"], default="tools")
     ap.add_argument("--db", default=DEFAULT_URL)

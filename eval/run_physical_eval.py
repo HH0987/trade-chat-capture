@@ -124,6 +124,8 @@ def to_md(name: str, s: dict) -> str:
 
 
 def main() -> None:
+    from tradechat.mcp_agent import setup_logging
+    setup_logging()
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", choices=["truth", "recap", "agent"], default="recap")
     ap.add_argument("--data", default=str(ROOT / "data" / "physical_test.jsonl"))

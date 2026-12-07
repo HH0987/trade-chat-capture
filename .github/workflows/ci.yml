@@ -72,6 +72,11 @@ jobs:
       - name: Load config and pick model
         if: steps.gate.outputs.run == 'true'
         run: python scripts/ci_env.py >> "$GITHUB_ENV"
+      - name: Diagnose model latency
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python scripts/gemini_diagnose.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Smoke test (one chat, fail fast)
         if: steps.gate.outputs.run == 'true'
         run: |

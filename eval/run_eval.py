@@ -148,6 +148,8 @@ def run_agent(chats: list[Chat], model: str, concurrency: int):
 
 
 def main() -> None:
+    from tradechat.mcp_agent import setup_logging
+    setup_logging()
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", choices=["baseline", "agent"], default="baseline")
     ap.add_argument("--data", default=str(ROOT / "data" / "test_set.jsonl"))
