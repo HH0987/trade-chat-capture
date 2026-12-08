@@ -80,7 +80,8 @@ class JobStore:
                 )
             )
         job = self.get(job_id)
-        assert job is not None
+        if job is None:  # only possible if the row vanished between insert and read
+            raise RuntimeError(f"job {job_id} was inserted but could not be read back")
         return job, True
 
     def get(self, job_id: str) -> dict | None:

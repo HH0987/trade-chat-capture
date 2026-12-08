@@ -9,6 +9,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from functools import lru_cache
+from typing import Any
 
 from tradechat.logs import request_id, setup_logging
 from tradechat.settings import settings
@@ -18,18 +20,23 @@ from tradechat.worker import process_job
 settings()
 setup_logging()
 log = logging.getLogger("tradechat.worker")
-_store: TradeStore | None = None
 
 
-def handler(event, context):
-    global _store
-    _store = _store or TradeStore()
+@lru_cache(maxsize=1)
+def get_store() -> TradeStore:
+    """One connection pool per Lambda container, reused across invocations."""
+    return TradeStore()
+
+
+def handler(event: dict[str, Any], context: object) -> dict[str, list[dict[str, str]]]:
+    """Run each queued job; return the SQS messages that failed so only those are retried."""
+    store = get_store()
     failures = []
     for record in event.get("Records", []):
         job_id = json.loads(record["body"])["job_id"]
         token = request_id.set(f"job:{job_id}")
         try:
-            asyncio.run(process_job(job_id, _store))
+            asyncio.run(process_job(job_id, store))
         except Exception:  # noqa: BLE001 - recorded on the job; let SQS redeliver this message
             log.exception("job %s failed; returning to queue", job_id)
             failures.append({"itemIdentifier": record["messageId"]})

@@ -25,7 +25,8 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from typing import Literal
+from functools import lru_cache
+from typing import Annotated, Literal
 
 import sqlalchemy as sa
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response
@@ -49,14 +50,23 @@ setup_logging()
 log = logging.getLogger("tradechat.api")
 
 app = FastAPI(title="Trade chat capture", version="0.5.0")
-_store: TradeStore | None = None
+
+
+@lru_cache(maxsize=1)
+def _default_store() -> TradeStore:
+    """One connection pool per process, created on first use."""
+    return TradeStore()
 
 
 def get_store() -> TradeStore:
-    global _store
-    if _store is None:
-        _store = TradeStore()
-    return _store
+    """FastAPI dependency for the database. Tests replace it via ``app.dependency_overrides``."""
+    return _default_store()
+
+
+StoreDep = Annotated[TradeStore, Depends(get_store)]
+AnyUser = Annotated[Principal, Depends(current_user)]
+Submitter = Annotated[Principal, Depends(require("trader", "middle_office", "service"))]
+MiddleOffice = Annotated[Principal, Depends(require("middle_office"))]
 
 
 # ---------------------------------------------------------------- middleware and errors
@@ -125,17 +135,17 @@ def health() -> dict:
 
 
 @app.get("/ready")
-def ready() -> dict:
+def ready(store: StoreDep) -> dict:
     """Readiness: database reachable, migrations at head, model key configured. 503 if not."""
     from tradechat.mcp_agent import DEFAULT_MODEL, check_model_config
     from tradechat.migrate import current_revision, head_revision
 
     checks: dict[str, str] = {}
     try:
-        with get_store().engine.connect() as cx:
+        with store.engine.connect() as cx:
             cx.execute(sa.text("select 1"))
         checks["database"] = "ok"
-        cur, head = current_revision(get_store().engine), head_revision()
+        cur, head = current_revision(store.engine), head_revision()
         checks["migrations"] = "ok" if cur == head else f"error: at {cur}, head is {head}"
     except Exception as e:  # noqa: BLE001
         checks["database"] = f"error: {type(e).__name__}"
@@ -170,10 +180,12 @@ def _public(job: dict) -> dict:
     return {k: v for k, v in job.items() if k not in ("payload", "idempotency_key")}
 
 
-def _submit(kind: str, payload: dict, user: Principal, bg: BackgroundTasks, response: Response) -> dict:
-    job, created = JobStore(get_store()).submit(kind, payload, created_by=user.sub)
+def _submit(
+    kind: str, payload: dict, store: TradeStore, user: Principal, bg: BackgroundTasks, response: Response
+) -> dict:
+    job, created = JobStore(store).submit(kind, payload, created_by=user.sub)
     if created:
-        enqueue(job["job_id"], bg, get_store())
+        enqueue(job["job_id"], bg, store)
         response.status_code = 202
     return {"job": _public(job), "created": created}
 
@@ -183,10 +195,11 @@ def submit_futures(
     body: FuturesJob,
     bg: BackgroundTasks,
     response: Response,
-    user: Principal = Depends(require("trader", "middle_office", "service")),
+    store: StoreDep,
+    user: Submitter,
 ) -> dict:
     check_limits(body.chat.messages)
-    return _submit("futures_extract", body.model_dump(mode="json"), user, bg, response)
+    return _submit("futures_extract", body.model_dump(mode="json"), store, user, bg, response)
 
 
 @app.post("/v1/jobs/physical-extract")
@@ -194,20 +207,21 @@ def submit_physical(
     body: PhysicalJob,
     bg: BackgroundTasks,
     response: Response,
-    user: Principal = Depends(require("trader", "middle_office", "service")),
+    store: StoreDep,
+    user: Submitter,
 ) -> dict:
     check_limits(body.thread.messages)
-    return _submit("physical_extract", body.model_dump(mode="json"), user, bg, response)
+    return _submit("physical_extract", body.model_dump(mode="json"), store, user, bg, response)
 
 
 @app.post("/v1/jobs/ask")
-def submit_ask(body: AskJob, bg: BackgroundTasks, response: Response, user: Principal = Depends(current_user)) -> dict:
-    return _submit("ask", body.model_dump(), user, bg, response)
+def submit_ask(body: AskJob, bg: BackgroundTasks, response: Response, store: StoreDep, user: AnyUser) -> dict:
+    return _submit("ask", body.model_dump(), store, user, bg, response)
 
 
 @app.get("/v1/jobs/{job_id}")
-def get_job(job_id: str, user: Principal = Depends(current_user)) -> dict:
-    job = JobStore(get_store()).get(job_id)
+def get_job(job_id: str, store: StoreDep, user: AnyUser) -> dict:
+    job = JobStore(store).get(job_id)
     if job is None:
         raise HTTPException(404, f"no job {job_id}")
     return _public(job)
@@ -223,67 +237,68 @@ class Decision(BaseModel):
 
 @app.get("/v1/trades")
 def get_trades(
+    store: StoreDep,
+    user: AnyUser,
     state: str | None = None,
     product: str | None = None,
     counterparty: str | None = None,
-    user: Principal = Depends(current_user),
 ) -> list[dict]:
-    return book.list_trades(get_store(), product=product, counterparty=counterparty, state=state)
+    return book.list_trades(store, product=product, counterparty=counterparty, state=state)
 
 
 @app.get("/v1/trades/{trade_id}/history")
-def trade_history(trade_id: str, user: Principal = Depends(current_user)) -> list[dict]:
-    return get_store().history(trade_id)
+def trade_history(trade_id: str, store: StoreDep, user: AnyUser) -> list[dict]:
+    return store.history(trade_id)
 
 
 @app.post("/v1/trades/{trade_id}/confirm")
-def confirm_trade(trade_id: str, d: Decision, user: Principal = Depends(require("middle_office"))) -> dict:
-    get_store().confirm(trade_id, user.identity, d.version)
-    return {"trade_id": trade_id, "history": get_store().history(trade_id)}
+def confirm_trade(trade_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict:
+    store.confirm(trade_id, user.identity, d.version)
+    return {"trade_id": trade_id, "history": store.history(trade_id)}
 
 
 @app.post("/v1/trades/{trade_id}/reject")
-def reject_trade(trade_id: str, d: Decision, user: Principal = Depends(require("middle_office"))) -> dict:
-    get_store().reject(trade_id, user.identity, d.reason or "", d.version)
-    return {"trade_id": trade_id, "history": get_store().history(trade_id)}
+def reject_trade(trade_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict:
+    store.reject(trade_id, user.identity, d.reason or "", d.version)
+    return {"trade_id": trade_id, "history": store.history(trade_id)}
 
 
 @app.get("/v1/reconcile")
-def reconcile(user: Principal = Depends(require("middle_office"))) -> dict:
-    return book.reconcile(get_store())
+def reconcile(store: StoreDep, user: MiddleOffice) -> dict:
+    return book.reconcile(store)
 
 
 # ---------------------------------------------------------------- physical deals
 
 
 @app.get("/v1/physical-deals")
-def list_physical(state: str | None = None, user: Principal = Depends(current_user)) -> list[dict]:
-    return PhysicalStore(get_store()).deals(state)
+def list_physical(store: StoreDep, user: AnyUser, state: str | None = None) -> list[dict]:
+    return PhysicalStore(store).deals(state)
 
 
 @app.get("/v1/physical-deals/{deal_id}")
-def get_physical(deal_id: str, user: Principal = Depends(current_user)) -> dict:
-    d = PhysicalStore(get_store()).get(deal_id)
+def get_physical(deal_id: str, store: StoreDep, user: AnyUser) -> dict:
+    d = PhysicalStore(store).get(deal_id)
     if d is None:
         raise HTTPException(404, f"no deal {deal_id}")
     return d
 
 
 @app.get("/v1/physical-deals/{deal_id}/history")
-def physical_history(deal_id: str, user: Principal = Depends(current_user)) -> list[dict]:
-    return PhysicalStore(get_store()).history(deal_id)
+def physical_history(deal_id: str, store: StoreDep, user: AnyUser) -> list[dict]:
+    return PhysicalStore(store).history(deal_id)
 
 
 @app.post("/v1/physical-deals/{deal_id}/confirm")
-def confirm_physical(deal_id: str, d: Decision, user: Principal = Depends(require("middle_office"))) -> dict:
-    ps = PhysicalStore(get_store())
+def confirm_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict:
+    ps = PhysicalStore(store)
     ps.confirm(deal_id, user.identity, d.version)
     return {"deal_id": deal_id, "history": ps.history(deal_id)}
 
 
 @app.post("/v1/physical-deals/{deal_id}/reject")
-def reject_physical(deal_id: str, d: Decision, user: Principal = Depends(require("middle_office"))) -> dict:
-    ps = PhysicalStore(get_store())
+def reject_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict:
+    ps = PhysicalStore(store)
     ps.reject(deal_id, user.identity, d.reason or "", d.version)
     return {"deal_id": deal_id, "history": ps.history(deal_id)}
 

@@ -28,8 +28,10 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setenv("TRADECHAT_JOB_MODE", "inline")
     url = f"sqlite:///{tmp_path}/api.db"
     upgrade(url)  # the real migration, not create_all
-    monkeypatch.setattr(appmod, "_store", TradeStore(url))
-    return TestClient(appmod.app)
+    store = TradeStore(url)
+    appmod.app.dependency_overrides[appmod.get_store] = lambda: store
+    yield TestClient(appmod.app)
+    appmod.app.dependency_overrides.clear()
 
 
 def auth(sub, roles, handle=None):
