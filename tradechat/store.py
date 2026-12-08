@@ -136,8 +136,15 @@ class TradeStore:
                 cur.close()
 
     # ---- setup ----
+    def _extensions(self) -> None:
+        # Document search stores vectors with pgvector; only needed once its tables are registered.
+        if self.engine.dialect.name == "postgresql" and "document_chunks" in meta.tables:
+            with self.engine.begin() as cx:
+                cx.execute(sa.text("CREATE EXTENSION IF NOT EXISTS vector"))
+
     def reset(self) -> None:
         """Drop and recreate all tables and load today's curves. For evals and tests only."""
+        self._extensions()
         meta.drop_all(self.engine)
         meta.create_all(self.engine)
         with self.engine.begin() as cx:
@@ -152,6 +159,7 @@ class TradeStore:
 
     def create(self) -> None:
         """Create any missing tables. Production uses migrations instead."""
+        self._extensions()
         meta.create_all(self.engine)
 
     # ---- writes ----
@@ -204,7 +212,7 @@ class TradeStore:
         """
         trade_id = f"T-{chat_id}"
         terms = _terms(ticket)
-        flag_list = [f["flag"] for f in flags]
+        flag_list = [{"flag": f["flag"], "detail": f.get("detail")} for f in flags]  # kept for the reviewer
         with self.engine.begin() as cx:
             row = cx.execute(sa.select(trades).where(trades.c.chat_id == chat_id)).mappings().first()
             if row is None:
@@ -290,6 +298,14 @@ class TradeStore:
         with self.engine.connect() as cx:
             q = sa.select(trades).where(trades.c.state.in_(states)).order_by(trades.c.trade_id)
             return [dict(r) for r in cx.execute(q).mappings()]
+
+    def get(self, trade_id: str) -> dict[str, Any] | None:
+        """One trade in any state, or None."""
+        with self.engine.connect() as cx:
+            row = cx.execute(sa.select(trades).where(trades.c.trade_id == trade_id)).mappings().first()
+        if row is None:
+            return None
+        return {**dict(row), "updated_at": row["updated_at"].isoformat()}
 
     def history(self, trade_id: str) -> list[dict[str, Any]]:
         """Every event on a trade in order."""

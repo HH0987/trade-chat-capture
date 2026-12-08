@@ -19,7 +19,7 @@ client ──HTTPS + JWT──▶ API Gateway (throttled) ──▶ ApiFunction 
 
 ## Before the first deploy
 
-1. **Postgres.** RDS or Aurora Serverless v2 in private subnets, with RDS Proxy in front so the Lambdas share connections. Pass the subnets and security groups to the template.
+1. **Postgres.** RDS or Aurora Serverless v2 in private subnets, with RDS Proxy in front so the Lambdas share connections. Pass the subnets and security groups to the template. Use Postgres 15 or later: it ships the **pgvector** extension that document search needs. Migration 0002 runs `CREATE EXTENSION vector` once, so the migration's database user needs the `rds_superuser` role for that first run.
 2. **Identity provider.** Register the API with your SSO provider (Entra ID, Okta, Cognito). Use the `jwt_audience` value as its audience, and issue the `roles` claim with any of `trader`, `middle_office`, `viewer` and `service`. Issue `chat_handle` for anyone who trades. The segregation-of-duties check depends on it: without it, a trader's sign-in name won't match their chat handle and they could approve their own trades.
 3. **Secret.** Create one Secrets Manager secret (default name `tradechat/prod`) holding JSON:
    ```json
@@ -54,8 +54,9 @@ Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/s
 | Setting | Default | Notes |
 |---|---|---|
 | `MODEL` | `google_genai:gemini-3.5-flash-lite` | Any LangChain `provider:model` |
+| `EMBED_MODEL` | `google_genai:gemini-embedding-001` | Document search. `hash` = offline word matching, for tests only. Changing it means re-embedding: `python -m tradechat.documents index --reembed` |
 | `RPM`, `CONCURRENCY` | 0, 2 | Keep within the provider's quota |
-| `TIMEOUT`, `ITEM_TIMEOUT`, `MAX_STEPS` | 90s, 300s, 24 | Per model call, per job, agent step cap |
+| `TIMEOUT`, `ITEM_TIMEOUT`, `MAX_STEPS` | 90s, 300s, 40 | Per model call, per job, agent step cap |
 | `AUTH_MODE` | `hs256` | `jwks` in production |
 | `JOB_MODE` | `inline` | `sqs` in production |
 | `JOB_MAX_ATTEMPTS` | 3 | Matches the queue's `maxReceiveCount` |
@@ -70,6 +71,8 @@ Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/s
 | QueueBacklogAlarm | Jobs waiting over 15 minutes | Usually the provider's quota or an outage. Check worker logs for `rate limited` or `quota`. Lower `RPM` or raise the quota. |
 | ApiErrorsAlarm | API raising errors | Look up the `request_id` in the API logs. Every log line carries it. |
 | `/ready` is 503 | Database down, a migration not applied, or the key missing | The 503 body names the failing check |
+| `could not index ... for search` in worker logs | The embedding call failed (quota or outage). The trade was still booked and the conversation stored. | Once the provider is back: `python -m tradechat.documents index` embeds everything missing |
+| Search returns 503 | The API can't reach the embedding model | Same cause as above. The book agent falls back to exact-word search on its own. |
 
 Logs are JSON lines with `request_id`, or `job:<id>` in the worker. Every model call is logged with its duration and token counts, and every tool call with its input.
 
@@ -77,6 +80,8 @@ Logs are JSON lines with `request_id`, or `job:<id>` in the worker. Every model 
 
 - Tokens are verified against the provider's published keys (JWKS), issuer, audience and expiry.
 - Roles decide who can do what: only `middle_office` can confirm, reject or reconcile, and the person who did the trade can't approve it.
+- The review page (`/review/`) holds no data itself. Every call it makes uses the reviewer's token, and the API enforces the same roles, segregation and version checks as for any client. It loads no third-party code, and its content security policy blocks inline and injected script and framing. Chat text is always inserted as text, never as HTML.
+- Search and the book agent are read-only. Each search result links to the trade or deal booked from it, and is subject to the same authentication as the rest of the API.
 - The question agent can't change the book. Its MCP server opens read-only database sessions, so the database itself refuses writes.
 - Chats go to the model provider. Choose the provider and contract with that in mind: see "Model provider" above.
 - Dependencies are pinned (`requirements.lock`) and audited in CI (`pip-audit`).

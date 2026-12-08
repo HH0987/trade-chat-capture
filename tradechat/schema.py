@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from enum import Enum
+from typing import Any
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class Status(str, Enum):
@@ -56,8 +57,18 @@ class Chat(BaseModel):
     messages: list[Message]
 
 
+PLACEHOLDERS = frozenset({"null", "none", "n/a", "na", "unknown", "-", ""})
+
+
+def blank_to_none(v: Any) -> Any:
+    """Turn text a model writes for 'no value' ("null", "n/a", "") into a real empty value."""
+    return None if isinstance(v, str) and v.strip().lower() in PLACEHOLDERS else v
+
+
 class TradeTicket(BaseModel):
     """The trade read from a chat: what a ticket in the book needs."""
+
+    _no_placeholders = field_validator("*", mode="before")(blank_to_none)
 
     status: Status
     side: Side | None = None

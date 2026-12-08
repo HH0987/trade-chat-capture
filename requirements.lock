@@ -177,6 +177,8 @@ packaging==26.4
     # via
     #   langchain-core
     #   langsmith
+pgvector==0.5.1
+    # via trade-chat-capture (pyproject.toml)
 psycopg==3.3.9
     # via trade-chat-capture (pyproject.toml)
 psycopg-binary==3.3.9

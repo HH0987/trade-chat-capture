@@ -24,6 +24,9 @@ class BookAnswer(BaseModel):
         default=None, description="The headline number, unrounded, if the question asks for one"
     )
     unit: str | None = Field(default=None, description="Unit of value, e.g. lots, USD, EUR, trades")
+    sources: list[str] = Field(
+        default_factory=list, description="Ids of the chats or threads the answer relies on, if any"
+    )
 
 
 SYSTEM_PROMPT = """You answer questions from traders and middle office about today's trade book.
@@ -33,7 +36,10 @@ Every number must come from a tool result; never estimate or work numbers out fr
 - Counterparties may be named in full ("Calder Commodities"); use list_counterparties to get the code.
 - Products: BRENT, WTI, GASOIL, TTF, HH. Months are written like MAR27.
 - If the tools return nothing for a filter, the answer is zero; say so.
-- Give value as the exact number from the tool (no rounding), with its unit."""
+- Give value as the exact number from the tool (no rounding), with its unit.
+- For questions about what was said in conversations (reasons, topics, who mentioned what),
+  use search_documents, answer only from the passages it returns, and list their doc_ids in
+  sources. If nothing relevant comes back, say so; don't guess."""
 
 
 def book_client(db_url: str = DEFAULT_URL) -> MultiServerMCPClient:
@@ -42,7 +48,11 @@ def book_client(db_url: str = DEFAULT_URL) -> MultiServerMCPClient:
 
 
 class BookAgent(MCPAgent[BookAnswer]):
-    """Answers questions about the book by calling read-only tools, never by writing SQL itself."""
+    """Answers questions about the book and its source conversations with read-only tools.
+
+    Numbers come from fixed queries over the book; what was said comes from document search.
+    The agent never writes SQL and can't change anything.
+    """
 
     server_name = "desk-book"
     system_prompt = SYSTEM_PROMPT

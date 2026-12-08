@@ -15,6 +15,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from tradechat import book
+from tradechat.documents import DocumentStore
 from tradechat.store import DEFAULT_URL, TradeStore
 
 mcp = FastMCP("desk-book")
@@ -95,6 +96,27 @@ def reconcile_with_exchange() -> dict[str, Any]:
 def get_trade_history(trade_id: str) -> dict[str, Any]:
     """Every event on a trade: captured, amended, cancelled, confirmed, rejected; who and when."""
     return {"trade_id": trade_id, "events": store().history(trade_id)}
+
+
+@mcp.tool()
+def search_documents(
+    query: str, k: int = 5, kind: str | None = None, counterparty: str | None = None
+) -> dict[str, Any]:
+    """Search the original chats and negotiation threads by meaning and by exact words.
+
+    Use for questions about what was said: reasons, topics, who mentioned what, how a deal
+    went. Not for numbers; positions and P&L come from the other tools. kind: futures_chat or
+    physical_thread. counterparty: code from list_counterparties. Each result has the
+    document id, the best-matching passage, and the trade or deal booked from it (if any).
+    """
+    docs = DocumentStore(store())
+    try:
+        results = docs.search(query, k, kind, counterparty)
+        note = None
+    except RuntimeError as e:  # embedding model unavailable: fall back to exact words
+        results = docs.search(query, k, kind, counterparty, mode="words")
+        note = f"meaning search unavailable ({e}); matched exact words only"
+    return {"count": len(results), "results": results, "note": note}
 
 
 def main() -> None:

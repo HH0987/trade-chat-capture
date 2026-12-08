@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trade review</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">Trade review</div>
+    <form id="search-form" class="search" role="search">
+      <input id="search-q" type="search" placeholder="Search chats and threads, e.g. who mentioned berth congestion?" autocomplete="off" maxlength="500" aria-label="Search documents">
+      <button type="submit">Search</button>
+    </form>
+    <div class="who">
+      <span id="who-label">Not signed in</span>
+      <button id="sign-in" type="button" class="link">Sign in</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <nav class="queue" aria-label="Review queue">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="futures" aria-selected="true">Futures <span class="count" id="count-futures">0</span></button>
+        <button role="tab" data-tab="physical" aria-selected="false">Physical <span class="count" id="count-physical">0</span></button>
+      </div>
+      <label class="state-filter">Show
+        <select id="state-filter">
+          <option value="inferred" selected>Waiting for review</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="rejected">Rejected</option>
+          <option value="live">Waiting or confirmed</option>
+        </select>
+      </label>
+      <ul id="queue-list" class="items"></ul>
+    </nav>
+
+    <section id="detail" class="detail" aria-live="polite">
+      <div class="empty">
+        <h2>Pick a trade or deal on the left</h2>
+        <p>You'll see what was read from the conversation, why it was flagged, and the original messages with the supporting quotes highlighted.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="token-dialog">
+    <form method="dialog" id="token-form">
+      <h3>Sign in</h3>
+      <p>Paste the access token from your identity provider. It's kept for this browser tab only.</p>
+      <textarea id="token-input" rows="4" spellcheck="false" aria-label="Access token"></textarea>
+      <div class="actions">
+        <button value="cancel" type="button" id="token-cancel">Cancel</button>
+        <button value="ok" class="primary">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

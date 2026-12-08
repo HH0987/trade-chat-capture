@@ -22,5 +22,8 @@ for k, v in {
     "PHY_DATA": c["physical"]["data"],
     "PHY_LIMIT": c["physical"]["limit"],
     "BOOK_N": c["book"]["n"],
+    "RETRIEVAL": str(c.get("retrieval", {}).get("run", False)).lower(),
+    "RETRIEVAL_AGENT_FLAG": "--agent" if c.get("retrieval", {}).get("agent") else "",
+    "TRADECHAT_EMBED_MODEL": c.get("retrieval", {}).get("embed_model", "google_genai:gemini-embedding-001"),
 }.items():
     print(f"{k}={v}")

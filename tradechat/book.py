@@ -99,6 +99,9 @@ def list_trades(
     rows = _filter(store.trades(states), product, counterparty, side, tenor)
     keep = (
         "trade_id",
+        "chat_id",
+        "our_trader",
+        "counterparty_trader",
         "version",
         "state",
         "side",

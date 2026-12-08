@@ -6,7 +6,8 @@ Commodity traders agree deals in instant-message chats. Someone then has to rety
 2. **Check.** Deterministic code flags off-market prices, off-tick prices, and unknown or suspended counterparties. The model extracts the trade but doesn't decide what gets flagged.
 3. **Book.** Tickets go into Postgres as "inferred" and wait for a person to confirm or reject them. Every change is kept as an event, so the full history of each trade can be shown.
 4. **Reconcile.** The book is matched against exchange clearing confirms, and every break is listed.
-5. **Ask.** A second agent answers questions like "what's our net Brent position in March?" through read-only MCP tools. It never writes SQL.
+5. **Review.** Middle office works the queue in a review screen: each trade with its flags in plain English, next to the original conversation with the model's supporting quotes highlighted.
+6. **Ask and search.** A second agent answers questions like "what's our net Brent position in March?" through read-only MCP tools, and "which deals fell through on credit?" by searching the stored conversations (retrieval-augmented generation). It never writes SQL.
 
 Each stage has its own eval. All data is synthetic: invented counterparties, invented curves, generated chats. No client or market data is used.
 
@@ -55,6 +56,9 @@ flowchart LR
     P[Middle office] -->|confirm / reject, version-checked| API
     E[Exchange confirms] --> RC[Reconciliation] --- DB
     QA[Question] --> A[Book agent] <-->|MCP, read-only DB| K[desk-book]
+    W -->|conversation + chunks| DOC[(documents,<br/>pgvector embeddings)]
+    K -->|hybrid search| DOC
+    UI[Review screen<br/>/review] --> API
 ```
 
 - **The API never waits on a model.** Anything that calls one is recorded as a job, returns `202`, and runs in the worker, because API Gateway stops waiting after 30 seconds. Jobs are idempotent, failures are retried by SQS, and permanent failures alarm from the dead-letter queue.
@@ -78,6 +82,11 @@ Deploying and operating it: [docs/deploy.md](docs/deploy.md).
 | `POST /v1/trades/{id}/confirm`, `/reject` (same for physical deals) | middle_office | Must send the `version` reviewed; refused for your own trade |
 | `GET /v1/trades/{id}/history` | any | Every event: who, what, when |
 | `GET /v1/reconcile` | middle_office | Book vs exchange confirms |
+| `GET /v1/trades/{id}` | any | One trade in any state |
+| `GET /v1/documents/{id}` | any | The chat or thread as received, and what was booked from it |
+| `GET /v1/search?q=` | any | Hybrid search over every stored conversation (`kind`, `counterparty` filters) |
+| `GET /v1/flags`, `/v1/me` | any | Flag meanings; the caller's roles (for the review screen) |
+| `GET /review/` | public page | The review screen; its data calls need a token |
 | `GET /health`, `/ready` | public | Liveness; readiness (DB, migrations at head, model key) |
 
 ### MCP tools
@@ -96,8 +105,40 @@ Deploying and operating it: [docs/deploy.md](docs/deploy.md).
 | | `reconcile_with_exchange` | Breaks between book and clearing confirms |
 | | `get_trade_history` | Every event on a trade: who and when |
 | | `list_counterparties` | Names to codes |
+| | `search_documents` | Search the original chats and threads; results link to the trade or deal booked from each |
 
 The book tools are fixed, parameterised queries. The model chooses the tool and the filters, and nothing it does can change a trade.
+
+## Review screen
+
+`/review/` is a single page served by the API (no build step, no third-party scripts, locked down by a strict content security policy). Middle office sees the queue of trades and deals waiting for review. Opening one shows:
+- **Needs your attention:** each flag in plain English, with its detail (e.g. which terms the recap disagrees on).
+- **What was read:** the extracted terms. Hovering a term highlights the line of the conversation it came from.
+- **Original thread:** the conversation exactly as received, with the model's evidence quotes highlighted.
+- **Confirm / Reject:** sent with the version on screen. The buttons say why they're disabled (your own trade, not middle office, still subject to a condition), and if someone changed the trade meanwhile the screen reloads it instead of confirming terms nobody saw.
+
+![Physical deal review](docs/img/review-physical.png)
+
+The search box searches every stored conversation and links each hit to the trade or deal booked from it:
+
+![Search](docs/img/review-search.png)
+
+Try it locally with recorded Gemini output (or with the offline extractors if you leave out the result files):
+
+```bash
+python scripts/seed_demo.py --db sqlite:///data/demo.db
+TRADECHAT_DB_URL=sqlite:///data/demo.db TRADECHAT_AUTH_MODE=none TRADECHAT_EMBED_MODEL=hash uvicorn api.app:app
+# open http://localhost:8000/review/
+```
+
+## Search over conversations (RAG)
+
+Every chat and thread is stored as it arrived (`tradechat/documents.py`), split into chunks and embedded, so questions about *what was said* can be answered from the source:
+- **Chunks:** a futures chat stays whole; a physical thread becomes overlapping windows of chat plus one chunk per email. Each chunk starts with a header (date, traders, counterparty) so it makes sense on its own.
+- **Embeddings:** Gemini `gemini-embedding-001` at 768 dimensions, with separate document and query task types. Stored in Postgres with **pgvector** and an HNSW index, in the same database as the book, so there's nothing extra to run or pay for.
+- **Hybrid retrieval:** meaning (vector distance) and exact words (BM25 over the Postgres full-text index) are merged with reciprocal rank fusion. Exact words matter in this domain: grade names, ports and codes like "2-1-2" are where meaning-only search is weakest.
+- **Linked to the book:** each result carries the trade or deal booked from that conversation and its state, so the agent can combine "what was said" with "what we hold".
+- **Grounded answers:** the book agent cites the document ids it used; if search returns nothing relevant it says so.
 
 ## The book
 
@@ -187,6 +228,18 @@ Questions cover positions by month and product, confirmed-only positions, trades
 | Book tools called directly | 50 / 50 (SQLite and Postgres) |
 | LangChain agent, plain-English questions (Gemini, live run 7) | **30 / 30** |
 
+#### 4. Search over conversations
+
+`eval/run_retrieval_eval.py` asks plain-English questions about the 120 held-out threads, where the right answers come from how each thread was generated or what it actually says, never from the search being tested. Three of the eight topic questions share no words with their answers ("travelling to Switzerland" → "Geneva"). Each question runs with words only, meaning only, and hybrid.
+
+| Offline embedder (word hashing, no API) | words only | meaning only | hybrid |
+|---|---|---|---|
+| Topic questions: precision@5 | 42% | 38% | 42% |
+| ...no shared words: precision@5 | 0% | 27% | 27% |
+| Cargo lookups ("the Ekofisk cargo with Halyard loading in February"): hit@5 | 97% | 63% | 87% |
+
+The offline embedder only matches shared words, so it is a floor, not a result: it shows keyword search can't answer the no-shared-words questions at all. Gemini embeddings, and the book agent answering the questions end to end with cited sources, are measured in the live CI run. Scores are identical on SQLite and on Postgres + pgvector.
+
 ### Live runs against Gemini (free tier)
 
 Live evals run on GitHub Actions, not on a laptop, so the API key stays in a repo secret:
@@ -212,7 +265,7 @@ Any LangChain provider works: `--model openai:gpt-5.1`.
 
 ```bash
 pip install -r requirements-dev.lock
-pytest -q                          # 46 tests with Postgres (TRADECHAT_TEST_PG), 41 without; no API key needed
+pytest -q                          # 59 tests with Postgres + pgvector (TRADECHAT_TEST_PG), 51 without; no API key needed
 ruff check . && mypy               # lint and type check, as CI does
 ```
 
@@ -265,4 +318,7 @@ Runbook: [docs/deploy.md](docs/deploy.md).
 - Exchange spreads are matched as one line; real clearing reports split them into legs.
 - Curves are static, and there's one trade date.
 - Real chat is messier still: typos, mixed languages, voice-broker recordings.
-- Next: retrieval over contract terms (GT&Cs, product definitions), multi-trade chats, and an ETRM sandbox as the booking target.
+- Search covers the conversations, not yet contract documents (GT&Cs, product definitions). Those would go in the same `documents` table with their own chunker.
+- The review screen takes a pasted token. In production it would sign in through the identity provider (OIDC with PKCE).
+- Keyword ranking is BM25 in Python over Postgres full-text matches: right at desk scale, but at millions of chunks a BM25 index (pg_search, OpenSearch) would replace it.
+- Next: multi-trade chats, and an ETRM sandbox as the booking target.

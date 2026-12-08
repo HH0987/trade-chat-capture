@@ -9,6 +9,10 @@ Parameters:
   ModelName:
     Type: String
     Default: google_genai:gemini-3.5-flash-lite
+  EmbedModel:
+    Type: String
+    Default: google_genai:gemini-embedding-001
+    Description: Embedding model for document search (the API embeds questions, the worker embeds documents)
   SecretName:
     Type: String
     Default: tradechat/prod
@@ -55,6 +59,7 @@ Globals:
         TRADECHAT_ENV: prod
         TRADECHAT_LOG_FORMAT: json
         TRADECHAT_MODEL: !Ref ModelName
+        TRADECHAT_EMBED_MODEL: !Ref EmbedModel
         TRADECHAT_AUTH_MODE: !Ref AuthMode
         TRADECHAT_JWKS_URL: !Ref JwksUrl
         TRADECHAT_JWT_ISSUER: !Ref JwtIssuer

@@ -59,3 +59,51 @@ def test_ask_agent_reads_book_through_mcp(tmp_path):
     ans, meta = asyncio.run(ScriptedBookAgent(db_url=url).ask("how many unconfirmed?"))
     assert meta["tool_calls"] == ["list_trades", "BookAnswer"]
     assert ans.value == expected > 0
+
+
+class ScriptedSearch(BaseChatModel):
+    """Calls search_documents, then answers citing the documents it got back."""
+
+    @property
+    def _llm_type(self):
+        return "scripted-search"
+
+    def bind_tools(self, tools, **kw):
+        return self
+
+    def _generate(self, messages, stop=None, run_manager=None, **kw):
+        tool_msgs = [m for m in messages if isinstance(m, ToolMessage)]
+        if not tool_msgs:
+            call = {"name": "search_documents", "args": {"query": "berth congested", "k": 3}, "id": "s"}
+        else:
+            c = tool_msgs[-1].content
+            hits = json.loads(c if isinstance(c, str) else c[0]["text"])["results"]
+            args = {"answer": "found them", "sources": [h["doc_id"] for h in hits]}
+            call = {"name": "BookAnswer", "id": "b", "args": args}
+        return ChatResult(generations=[ChatGeneration(message=AIMessage(content="", tool_calls=[call]))])
+
+
+def test_ask_agent_searches_documents_through_mcp(tmp_path, monkeypatch):
+    from tradechat.documents import DocumentStore
+    from tradechat.physical.schema import Thread
+
+    monkeypatch.setenv("TRADECHAT_EMBED_MODEL", "hash")  # the MCP subprocess inherits this
+    url = f"sqlite:///{tmp_path}/book.db"
+    s = TradeStore(url)
+    s.reset()
+    docs = DocumentStore(s)
+    rows = [json.loads(line) for line in open(ROOT / "data" / "physical_test.jsonl")][:30]
+    for r in rows:
+        docs.save_thread(Thread.model_validate(r["thread"]))
+    docs.index()
+    congested = {
+        r["thread"]["thread_id"] for r in rows if any("congested" in m["text"] for m in r["thread"]["messages"])
+    }
+
+    class Agent(BookAgent):
+        def build(self, tools):
+            return create_agent(ScriptedSearch(), tools, system_prompt=SYSTEM_PROMPT, response_format=BookAnswer)
+
+    ans, meta = asyncio.run(Agent(db_url=url).ask("who said the berth was congested?"))
+    assert meta["tool_calls"] == ["search_documents", "BookAnswer"]
+    assert ans.sources and set(ans.sources) <= congested

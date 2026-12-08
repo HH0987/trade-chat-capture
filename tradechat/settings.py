@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     retry_wait: float = 20  # base backoff (s) after a rate-limit error
     thinking_budget: int | None = None  # Gemini thinking tokens; None = provider default
 
+    # Document search: "google_genai:gemini-embedding-001", or "hash" (offline, word matching only)
+    embed_model: str = "google_genai:gemini-embedding-001"
+
     # API auth: hs256 = shared signing secret (dev/test), jwks = your identity provider (prod)
     auth_mode: Literal["hs256", "jwks", "none"] = "hs256"
     jwt_secret: str = ""

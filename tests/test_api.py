@@ -157,3 +157,54 @@ def test_bad_refdata_fails_fast(monkeypatch, tmp_path):
             refdata_loader.counterparties()
     finally:
         refdata_loader.counterparties.cache_clear()
+
+
+def test_documents_search_and_review_page(client, monkeypatch):
+    job = client.post("/v1/jobs/futures-extract", json={"chat": CHAT, "engine": "baseline"}, headers=TRADER).json()
+    tid = client.get(f"/v1/jobs/{job['job']['job_id']}", headers=VIEWER).json()["result"]["trade_id"]
+    client.post("/v1/jobs/physical-extract", json={"thread": PHYS["thread"], "engine": "recap"}, headers=TRADER)
+
+    # The chat is kept as received and linked to what was booked from it.
+    trade = client.get(f"/v1/trades/{tid}", headers=VIEWER).json()
+    doc = client.get(f"/v1/documents/{trade['chat_id']}", headers=VIEWER).json()
+    assert doc["messages"] == CHAT["messages"] and doc["booked"]["id"] == tid
+    assert client.get("/v1/documents/nope", headers=VIEWER).status_code == 404
+    assert client.get("/v1/trades/nope", headers=VIEWER).status_code == 404
+
+    # Both documents were indexed by the worker, so search finds them.
+    r = client.get("/v1/search", params={"q": CHAT["messages"][0]["text"], "kind": "futures_chat"}, headers=VIEWER)
+    assert r.status_code == 200 and r.json()["results"][0]["doc_id"] == CHAT["chat_id"]
+    r = client.get("/v1/search", params={"q": "recap", "kind": "physical_thread"}, headers=VIEWER)
+    assert r.json()["results"][0]["doc_id"] == PHYS["thread"]["thread_id"]
+    assert client.get("/v1/search", params={"q": "x"}, headers=VIEWER).status_code == 422
+    assert client.get("/v1/search", params={"q": "cargo"}).status_code == 401
+
+    assert client.get("/v1/flags", headers=VIEWER).json()["RECAP_MISMATCH"].startswith("The recap")
+    assert client.get("/v1/me", headers=MO).json() == {
+        "sub": "alice",
+        "roles": ["middle_office"],
+        "chat_handle": "alice",
+    }
+
+    # The page itself is public (it holds no data) and locked down by its security headers.
+    page = client.get("/review/")
+    assert page.status_code == 200 and "Trade review" in page.text
+    assert "script-src 'self'" in page.headers["content-security-policy"]
+    assert page.headers["x-frame-options"] == "DENY"
+    assert client.get("/review/app.js").status_code == 200
+    assert client.get("/review", follow_redirects=False).status_code == 307
+
+
+def test_search_unavailable_is_503_and_indexing_failure_does_not_fail_the_job(client, monkeypatch):
+    from tradechat import documents
+
+    def broken(*a, **k):
+        raise RuntimeError("model 'google_genai:gemini-embedding-001' needs one of GOOGLE_API_KEY set")
+
+    monkeypatch.setattr(documents.DocumentStore, "index", broken)
+    monkeypatch.setattr(documents, "make_embedder", lambda *a: (_ for _ in ()).throw(broken()))
+    r = client.post("/v1/jobs/futures-extract", json={"chat": CHAT, "engine": "baseline"}, headers=TRADER)
+    job = client.get(f"/v1/jobs/{r.json()['job']['job_id']}", headers=VIEWER).json()
+    assert job["status"] == "succeeded"
+    assert client.get("/v1/search", params={"q": "brent"}, headers=VIEWER).status_code == 503
+    assert client.get("/v1/search", params={"q": "brent", "mode": "words"}, headers=VIEWER).status_code == 200

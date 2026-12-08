@@ -9,12 +9,21 @@ Submitting the same payload again returns the existing job (200), so retries are
 
 The book and review workflow (confirm/reject need middle_office and the version you reviewed):
   GET  /v1/trades                   ?state=&product=&counterparty=
-  GET  /v1/trades/{id}/history
+  GET  /v1/trades/{id}                (+ /history)
   POST /v1/trades/{id}/confirm      {version}
   POST /v1/trades/{id}/reject       {version, reason}
   GET  /v1/physical-deals           ?state=
   GET  /v1/physical-deals/{id}      (+ /history, /confirm, /reject as above)
   GET  /v1/reconcile                book vs exchange clearing confirms
+
+Source documents and search:
+  GET  /v1/documents/{doc_id}       the chat or thread as received, and what was booked from it
+  GET  /v1/search                   ?q=&k=&kind=&counterparty=   hybrid search over all documents
+  GET  /v1/flags                    what each review flag means
+  GET  /v1/me                       who the token belongs to, and their roles
+
+Review screen (static page; it calls the routes above with the user's token):
+  GET  /review/
 
 Run locally:   TRADECHAT_AUTH_MODE=none uvicorn api.app:app   (dev only)
 Lambda:        handler = api.app.handler
@@ -27,16 +36,20 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import sqlalchemy as sa
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from mangum import Mangum
 from pydantic import BaseModel, Field
 
 from api.auth import Principal, current_user, require
 from tradechat import book
+from tradechat.documents import MAX_K, DocumentStore, SearchMode
+from tradechat.flag_text import FLAG_TEXT
 from tradechat.jobs import JobStore
 from tradechat.logs import request_id, setup_logging
 from tradechat.physical.schema import Thread as PhysicalThread
@@ -72,6 +85,12 @@ MiddleOffice = Annotated[Principal, Depends(require("middle_office"))]
 
 # ---------------------------------------------------------------- middleware and errors
 
+REVIEW_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+)
+MAX_QUERY_CHARS = 500
+
 
 @app.middleware("http")
 async def request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
@@ -95,6 +114,12 @@ async def request_context(request: Request, call_next: Callable[[Request], Await
     finally:
         request_id.reset(token)
     response.headers["x-request-id"] = rid
+    response.headers["x-content-type-options"] = "nosniff"
+    response.headers["referrer-policy"] = "no-referrer"
+    if request.url.path.startswith("/review"):
+        # The review page loads nothing from other sites and can't be framed (clickjacking).
+        response.headers["content-security-policy"] = REVIEW_CSP
+        response.headers["x-frame-options"] = "DENY"
     return response
 
 
@@ -262,6 +287,15 @@ def get_trades(
     return book.list_trades(store, product=product, counterparty=counterparty, state=state)
 
 
+@app.get("/v1/trades/{trade_id}")
+def get_trade(trade_id: str, store: StoreDep, user: AnyUser) -> dict[str, Any]:
+    """Return one futures trade in any state, with its flags and source chat id."""
+    t = store.get(trade_id)
+    if t is None:
+        raise HTTPException(404, f"no trade {trade_id}")
+    return t
+
+
 @app.get("/v1/trades/{trade_id}/history")
 def trade_history(trade_id: str, store: StoreDep, user: AnyUser) -> list[dict[str, Any]]:
     """Every event on a trade (captured, amended, confirmed, rejected) in order."""
@@ -327,5 +361,60 @@ def reject_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOffi
     ps.reject(deal_id, user.identity, d.reason or "", d.version)
     return {"deal_id": deal_id, "history": ps.history(deal_id)}
 
+
+# ---------------------------------------------------------------- documents and search
+
+
+@app.get("/v1/documents/{doc_id}")
+def get_document(doc_id: str, store: StoreDep, user: AnyUser) -> dict[str, Any]:
+    """Return a chat or thread as it was received, with the trade or deal booked from it."""
+    doc = DocumentStore(store).get(doc_id)
+    if doc is None:
+        raise HTTPException(404, f"no document {doc_id}")
+    return doc
+
+
+@app.get("/v1/search")
+def search_documents(
+    store: StoreDep,
+    user: AnyUser,
+    q: Annotated[str, Query(min_length=2, max_length=MAX_QUERY_CHARS)],
+    k: Annotated[int, Query(ge=1, le=MAX_K)] = 5,
+    kind: Literal["futures_chat", "physical_thread"] | None = None,
+    counterparty: str | None = None,
+    mode: SearchMode = "hybrid",
+) -> dict[str, Any]:
+    """Search every stored chat and thread by meaning and by exact words."""
+    try:
+        hits = DocumentStore(store).search(q, k, kind, counterparty, mode)
+    except RuntimeError as e:  # embedding model not configured or unavailable
+        raise HTTPException(503, f"search unavailable: {e}") from e
+    return {"query": q, "results": hits}
+
+
+@app.get("/v1/flags")
+def flag_meanings(user: AnyUser) -> dict[str, str]:
+    """Return what each review flag means, for the review screen."""
+    return FLAG_TEXT
+
+
+@app.get("/v1/me")
+def me(user: AnyUser) -> dict[str, Any]:
+    """Who the token belongs to, so the review screen shows only the actions they may take."""
+    return {"sub": user.sub, "roles": sorted(user.roles), "chat_handle": user.chat_handle}
+
+
+# ---------------------------------------------------------------- review screen
+
+STATIC = Path(__file__).parent / "static"
+
+
+@app.get("/review", include_in_schema=False)
+def review_redirect() -> RedirectResponse:
+    """Send /review to /review/ so the page's relative links resolve."""
+    return RedirectResponse("/review/")
+
+
+app.mount("/review", StaticFiles(directory=STATIC, html=True), name="review")
 
 handler = Mangum(app, lifespan="off")

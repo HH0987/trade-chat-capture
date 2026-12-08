@@ -15,9 +15,15 @@ from .validate import check_evidence, cross_check, enrich, validate_deal
 
 
 def assess(thread: Thread, x: PhysicalExtraction | None, has_evidence: bool, engine: str) -> dict[str, Any]:
-    """Work out the flags and routing for one engine output."""
+    """Work out the flags and routing for one engine output.
+
+    Returns flag names (for scoring), the same flags with their details (for the reviewer:
+    which terms the recap disagrees on, which quotes weren't found), and whether one-source
+    and two-source routing would book it without a person.
+    """
     if x is None:
-        return {"flags": ["NO_OUTPUT"], "auto_one": False, "auto_two": False}
+        no_output = [{"flag": "NO_OUTPUT", "detail": "the extractor returned nothing"}]
+        return {"flags": ["NO_OUTPUT"], "details": no_output, "auto_one": False, "auto_two": False}
     unreadable: list[dict[str, Any]] = []
     try:
         recap = parse_recap(thread)
@@ -31,4 +37,5 @@ def assess(thread: Thread, x: PhysicalExtraction | None, has_evidence: bool, eng
     agreed = x.deal.status == DealStatus.AGREED
     auto_one = agreed and not flags and not ev
     auto_two = auto_one and recap is not None and not xc and engine != "recap"
-    return {"flags": sorted(set(names)), "auto_one": auto_one, "auto_two": auto_two}
+    details = [dict(t) for t in sorted({tuple(f.items()) for f in flags + ev + xc})]
+    return {"flags": sorted(set(names)), "details": details, "auto_one": auto_one, "auto_two": auto_two}

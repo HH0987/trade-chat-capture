@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16  # Postgres 16 with the pgvector extension, as on RDS
         env:
           POSTGRES_PASSWORD: tradechat
           POSTGRES_DB: tradechat
@@ -50,6 +50,10 @@ jobs:
         run: python -m eval.run_physical_eval --engine recap >> "$GITHUB_STEP_SUMMARY"
       - name: Book tools vs independent SQL
         run: python -m eval.book_questions --engine tools --db "$TRADECHAT_TEST_PG" | head -3 >> "$GITHUB_STEP_SUMMARY"
+      - name: Document search, offline embedder, on Postgres + pgvector
+        env:
+          TRADECHAT_EMBED_MODEL: hash
+        run: python -m eval.run_retrieval_eval --db "$TRADECHAT_TEST_PG" >> "$GITHUB_STEP_SUMMARY"
 
   image:
     # The deployable Lambda image builds and its entry points import cleanly.
@@ -125,6 +129,10 @@ jobs:
         if: steps.gate.outputs.run == 'true' && env.PHY_LIMIT != '0'
         continue-on-error: true
         run: python -m eval.run_physical_eval --engine agent --data "$PHY_DATA" --limit "$PHY_LIMIT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Document search eval (Gemini embeddings, then the book agent end to end)
+        if: steps.gate.outputs.run == 'true' && env.RETRIEVAL == 'true'
+        continue-on-error: true
+        run: python -m eval.run_retrieval_eval $RETRIEVAL_AGENT_FLAG | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Book questions eval
         if: steps.gate.outputs.run == 'true' && env.BOOK_N != '0'
         continue-on-error: true

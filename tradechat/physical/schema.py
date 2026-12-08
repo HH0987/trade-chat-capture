@@ -11,7 +11,9 @@ from datetime import date
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from ..schema import blank_to_none
 
 
 class DealStatus(str, Enum):
@@ -141,6 +143,8 @@ TERM_FIELDS = [
 
 class PhysicalDeal(BaseModel):
     """The agreed terms of a physical cargo deal: what, how much, when, where, price and contract."""
+
+    _no_placeholders = field_validator("*", mode="before")(blank_to_none)
 
     status: DealStatus
     side: Side | None = Field(default=None, description="Our side: buy or sell")

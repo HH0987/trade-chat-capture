@@ -97,7 +97,7 @@ class PhysicalStore:
         trade_date: str,
         our_trader: str,
         x: PhysicalExtraction,
-        flags: list[str],
+        flags: list[str] | list[dict[str, Any]],
         auto_book_eligible: bool,
         actor: str,
         auto_confirm: bool = False,

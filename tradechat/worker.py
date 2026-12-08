@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from .documents import DocumentStore
 from .jobs import JobStore
 from .physical.schema import DealStatus, PhysicalDeal, PhysicalExtraction
 from .physical.schema import Thread as PhysicalThread
@@ -27,8 +28,17 @@ from .validate import validate
 log = logging.getLogger("tradechat.worker")
 
 
+def _index_quietly(store: TradeStore, doc_id: str) -> None:
+    """Embed a new document for search. Failure (no key, quota) must not fail the booking."""
+    try:
+        DocumentStore(store).index([doc_id])
+    except Exception:  # noqa: BLE001  any embedding failure; `documents index` backfills later
+        log.warning("could not index %s for search; run `python -m tradechat.documents index`", doc_id, exc_info=True)
+
+
 async def _futures(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any]:
     chat = Chat.model_validate(payload["chat"])
+    DocumentStore(store).save_chat(chat)  # kept as received, whatever happens next
     meta: dict[str, Any] = {}
     if payload.get("engine") == "baseline":
         from .baseline import extract
@@ -42,6 +52,7 @@ async def _futures(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any]
         actor = agent.actor
     flags = validate(ticket)
     trade_id = store.record_capture(chat.chat_id, chat.trade_date, chat.our_trader, ticket, flags, actor)
+    _index_quietly(store, chat.chat_id)
     return {
         "trade_id": trade_id,
         "ticket": ticket.model_dump(mode="json"),
@@ -57,6 +68,7 @@ async def _physical(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any
     from .physical.validate import enrich
 
     thread = PhysicalThread.model_validate(payload["thread"])
+    DocumentStore(store).save_thread(thread)
     engine = payload.get("engine", "agent")
     meta: dict[str, Any] = {}
     if engine == "recap":
@@ -75,16 +87,17 @@ async def _physical(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any
         str(thread.trade_date),
         thread.our_trader,
         x,
-        a["flags"],
+        a["details"],
         a["auto_two"],
         actor,
         auto_confirm=settings().auto_confirm_two_source,
     )
+    _index_quietly(store, thread.thread_id)
     return {
         "deal_id": deal_id,
         "deal": x.deal.model_dump(mode="json"),
         "evidence": [e.model_dump() for e in x.evidence],
-        "flags": a["flags"],
+        "flags": a["details"],
         "auto_book_eligible": a["auto_two"],
         "usage": meta,
     }
