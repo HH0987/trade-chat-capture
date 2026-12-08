@@ -1,0 +1,25 @@
+{
+  "sha": "6fd9e339766d3f1f8b132cce75b556895982590e",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 7,
+    "note": "Run 7: physical + book on held-out test sets after quota reset",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 12,
+    "concurrency": 3,
+    "futures": {
+      "data": "data/test_set.jsonl",
+      "limit": 0
+    },
+    "physical": {
+      "data": "data/physical_test.jsonl",
+      "limit": 40
+    },
+    "book": {
+      "n": 30
+    },
+    "thinking_budget": 512,
+    "timeout": 90
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/48027595193"
+}

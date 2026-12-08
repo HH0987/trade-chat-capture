@@ -1,0 +1,681 @@
+{
+  "n_chats": 150,
+  "n_real_trades": 116,
+  "errors": 0,
+  "status_accuracy": 0.9267,
+  "false_bookings": 7,
+  "false_booking_rate": 0.2059,
+  "missed_trades": 4,
+  "ticket_exact_match": 0.3362,
+  "field_accuracy": {
+    "side": 0.9018,
+    "product": 1.0,
+    "structure": 1.0,
+    "tenor": 1.0,
+    "volume_lots": 0.6339,
+    "price": 0.4732,
+    "counterparty_trader": 1.0,
+    "counterparty": 1.0
+  },
+  "flag_precision": 0.4,
+  "flag_recall": 0.85,
+  "confusion": {
+    "cancelled->cancelled": 11,
+    "discussed->discussed": 16,
+    "discussed->done": 7,
+    "done->cancelled": 4,
+    "done->done": 112
+  },
+  "correct_by_scenario": {
+    "amend_price": "0/9",
+    "amend_refused": "4/15",
+    "amend_volume": "0/13",
+    "cancel_redo": "0/9",
+    "cancel_refused": "1/5",
+    "cancelled": "11/11",
+    "discussed": "16/23",
+    "fat_finger": "7/9",
+    "negotiated": "10/20",
+    "off_tick": "3/7",
+    "straight": "14/29"
+  },
+  "false_booking_ids": [
+    "c7-0026",
+    "c7-0040",
+    "c7-0044",
+    "c7-0067",
+    "c7-0109",
+    "c7-0114",
+    "c7-0119"
+  ],
+  "failures": [
+    {
+      "chat_id": "c7-0000",
+      "scenario": "negotiated",
+      "errors": [
+        "price: want 70.98 got 3.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0001",
+      "scenario": "cancel_refused",
+      "errors": [
+        "status: want done got cancelled"
+      ]
+    },
+    {
+      "chat_id": "c7-0002",
+      "scenario": "amend_price",
+      "errors": [
+        "price: want 34.635 got 34.63"
+      ]
+    },
+    {
+      "chat_id": "c7-0006",
+      "scenario": "straight",
+      "errors": [
+        "price: want 39.68 got 39.69"
+      ]
+    },
+    {
+      "chat_id": "c7-0007",
+      "scenario": "straight",
+      "errors": [
+        "side: want 'sell' got None",
+        "volume_lots: want 50.0 got None",
+        "price: want 0.048 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0009",
+      "scenario": "amend_refused",
+      "errors": [
+        "side: want 'buy' got None",
+        "volume_lots: want 10.0 got None",
+        "price: want 0.67 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0010",
+      "scenario": "straight",
+      "errors": [
+        "volume_lots: want 100.0 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0011",
+      "scenario": "cancel_refused",
+      "errors": [
+        "status: want done got cancelled"
+      ]
+    },
+    {
+      "chat_id": "c7-0012",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 7.0 got 15.0",
+        "price: want 3.213 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0013",
+      "scenario": "straight",
+      "errors": [
+        "side: want 'sell' got None",
+        "volume_lots: want 25.0 got None",
+        "price: want 69.58 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0014",
+      "scenario": "amend_refused",
+      "errors": [
+        "volume_lots: want 30.0 got 3.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0016",
+      "scenario": "fat_finger",
+      "errors": [
+        "price: want 69.55 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0021",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 20.0 got 40.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0022",
+      "scenario": "off_tick",
+      "errors": [
+        "volume_lots: want 10.0 got None",
+        "price: want 7.625 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0024",
+      "scenario": "negotiated",
+      "errors": [
+        "price: want 0.12 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0025",
+      "scenario": "cancel_refused",
+      "errors": [
+        "volume_lots: want 50.0 got None",
+        "price: want 0.25 got 0.5"
+      ]
+    },
+    {
+      "chat_id": "c7-0026",
+      "scenario": "discussed",
+      "errors": [
+        "status: want discussed got done"
+      ]
+    },
+    {
+      "chat_id": "c7-0027",
+      "scenario": "straight",
+      "errors": [
+        "price: want 3.075 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0028",
+      "scenario": "amend_price",
+      "errors": [
+        "side: want 'sell' got None",
+        "volume_lots: want 30.0 got None",
+        "price: want 39.14 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0030",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 12.0 got 25.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0035",
+      "scenario": "negotiated",
+      "errors": [
+        "side: want 'buy' got None",
+        "volume_lots: want 30.0 got None",
+        "price: want 652.25 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0037",
+      "scenario": "amend_refused",
+      "errors": [
+        "price: want 3.236 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0039",
+      "scenario": "amend_refused",
+      "errors": [
+        "price: want 3.601 got 3.604"
+      ]
+    },
+    {
+      "chat_id": "c7-0040",
+      "scenario": "discussed",
+      "errors": [
+        "status: want discussed got done"
+      ]
+    },
+    {
+      "chat_id": "c7-0043",
+      "scenario": "amend_refused",
+      "errors": [
+        "price: want 3.047 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0044",
+      "scenario": "discussed",
+      "errors": [
+        "status: want discussed got done"
+      ]
+    },
+    {
+      "chat_id": "c7-0045",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 75.0 got 33.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0046",
+      "scenario": "straight",
+      "errors": [
+        "price: want 66.06 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0047",
+      "scenario": "off_tick",
+      "errors": [
+        "volume_lots: want 25.0 got None",
+        "price: want 67.015 got 67.04"
+      ]
+    },
+    {
+      "chat_id": "c7-0050",
+      "scenario": "straight",
+      "errors": [
+        "price: want 2.995 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0051",
+      "scenario": "straight",
+      "errors": [
+        "price: want 70.3 got 30.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0055",
+      "scenario": "negotiated",
+      "errors": [
+        "side: want 'sell' got None",
+        "volume_lots: want 25.0 got None",
+        "price: want 0.37 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0057",
+      "scenario": "negotiated",
+      "errors": [
+        "price: want 3.573 got 3.577"
+      ]
+    },
+    {
+      "chat_id": "c7-0059",
+      "scenario": "cancel_redo",
+      "errors": [
+        "volume_lots: want 15.0 got 10.0",
+        "price: want 0.08 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0061",
+      "scenario": "amend_refused",
+      "errors": [
+        "volume_lots: want 100.0 got 10.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0062",
+      "scenario": "cancel_redo",
+      "errors": [
+        "volume_lots: want 105.0 got 100.0",
+        "price: want 3.335 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0065",
+      "scenario": "off_tick",
+      "errors": [
+        "volume_lots: want 25.0 got None",
+        "price: want 64.805 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0066",
+      "scenario": "cancel_redo",
+      "errors": [
+        "volume_lots: want 30.0 got 20.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0067",
+      "scenario": "discussed",
+      "errors": [
+        "status: want discussed got done"
+      ]
+    },
+    {
+      "chat_id": "c7-0069",
+      "scenario": "cancel_redo",
+      "errors": [
+        "side: want 'buy' got None",
+        "volume_lots: want 35.0 got None",
+        "price: want 67.57 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0071",
+      "scenario": "straight",
+      "errors": [
+        "price: want 0.55 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0073",
+      "scenario": "straight",
+      "errors": [
+        "price: want 66.62 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0074",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 15.0 got 5.0",
+        "price: want 0.11 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0075",
+      "scenario": "straight",
+      "errors": [
+        "price: want -0.154 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0076",
+      "scenario": "cancel_redo",
+      "errors": [
+        "volume_lots: want 205.0 got 200.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0079",
+      "scenario": "negotiated",
+      "errors": [
+        "price: want 72.22 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0080",
+      "scenario": "amend_refused",
+      "errors": [
+        "side: want 'sell' got None",
+        "volume_lots: want 200.0 got None",
+        "price: want 70.95 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0082",
+      "scenario": "negotiated",
+      "errors": [
+        "price: want 0.81 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0083",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 15.0 got 5.0",
+        "price: want 71.41 got 41.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0084",
+      "scenario": "off_tick",
+      "errors": [
+        "volume_lots: want 50.0 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0087",
+      "scenario": "negotiated",
+      "errors": [
+        "price: want 0.75 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0088",
+      "scenario": "amend_price",
+      "errors": [
+        "price: want 33.67 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0091",
+      "scenario": "amend_refused",
+      "errors": [
+        "price: want 660.25 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0092",
+      "scenario": "cancel_redo",
+      "errors": [
+        "volume_lots: want 15.0 got 10.0",
+        "price: want 0.03 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0095",
+      "scenario": "cancel_redo",
+      "errors": [
+        "volume_lots: want 15.0 got 10.0",
+        "price: want 0.48 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0099",
+      "scenario": "amend_price",
+      "errors": [
+        "price: want 0.17 got 0.16"
+      ]
+    },
+    {
+      "chat_id": "c7-0100",
+      "scenario": "straight",
+      "errors": [
+        "price: want 70.3 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0101",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 50.0 got 100.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0102",
+      "scenario": "amend_price",
+      "errors": [
+        "price: want 0.915 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0103",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 12.0 got 25.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0104",
+      "scenario": "straight",
+      "errors": [
+        "side: want 'buy' got None",
+        "volume_lots: want 100.0 got None",
+        "price: want 3.203 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0105",
+      "scenario": "negotiated",
+      "errors": [
+        "price: want 0.057 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0107",
+      "scenario": "amend_refused",
+      "errors": [
+        "price: want 65.26 got 26.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0108",
+      "scenario": "fat_finger",
+      "errors": [
+        "side: want 'sell' got None",
+        "volume_lots: want 30.0 got None",
+        "price: want -2.84 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0109",
+      "scenario": "discussed",
+      "errors": [
+        "status: want discussed got done"
+      ]
+    },
+    {
+      "chat_id": "c7-0110",
+      "scenario": "amend_refused",
+      "errors": [
+        "status: want done got cancelled"
+      ]
+    },
+    {
+      "chat_id": "c7-0112",
+      "scenario": "cancel_redo",
+      "errors": [
+        "volume_lots: want 15.0 got 10.0",
+        "price: want 36.64 got 36.665"
+      ]
+    },
+    {
+      "chat_id": "c7-0113",
+      "scenario": "cancel_refused",
+      "errors": [
+        "price: want 3.321 got 3.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0114",
+      "scenario": "discussed",
+      "errors": [
+        "status: want discussed got done"
+      ]
+    },
+    {
+      "chat_id": "c7-0119",
+      "scenario": "discussed",
+      "errors": [
+        "status: want discussed got done"
+      ]
+    },
+    {
+      "chat_id": "c7-0121",
+      "scenario": "negotiated",
+      "errors": [
+        "price: want 0.056 got 0.057"
+      ]
+    },
+    {
+      "chat_id": "c7-0122",
+      "scenario": "cancel_redo",
+      "errors": [
+        "volume_lots: want 205.0 got 200.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0123",
+      "scenario": "amend_price",
+      "errors": [
+        "price: want 5.75 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0132",
+      "scenario": "straight",
+      "errors": [
+        "volume_lots: want 50.0 got None",
+        "price: want 7.75 got 3.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0133",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 20.0 got 40.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0134",
+      "scenario": "amend_price",
+      "errors": [
+        "status: want done got cancelled"
+      ]
+    },
+    {
+      "chat_id": "c7-0135",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 100.0 got 200.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0137",
+      "scenario": "amend_refused",
+      "errors": [
+        "price: want 72.1 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0141",
+      "scenario": "amend_price",
+      "errors": [
+        "volume_lots: want 100.0 got 10.0",
+        "price: want 678.25 got 678.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0142",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 15.0 got 30.0",
+        "price: want 70.87 got None"
+      ]
+    },
+    {
+      "chat_id": "c7-0145",
+      "scenario": "amend_volume",
+      "errors": [
+        "volume_lots: want 5.0 got 60.0",
+        "price: want 68.6 got 60.0"
+      ]
+    },
+    {
+      "chat_id": "c7-0146",
+      "scenario": "straight",
+      "errors": [
+        "price: want 0.51 got 0.52"
+      ]
+    },
+    {
+      "chat_id": "c7-0147",
+      "scenario": "amend_price",
+      "errors": [
+        "price: want 33.36 got 33.365"
+      ]
+    },
+    {
+      "chat_id": "c7-0149",
+      "scenario": "amend_volume",
+      "errors": [
+        "side: want 'sell' got None",
+        "volume_lots: want 20.0 got None",
+        "price: want 3.0 got None"
+      ]
+    }
+  ],
+  "engine": "baseline (rules)",
+  "seconds": 0.0
+}

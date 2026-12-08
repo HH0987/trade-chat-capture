@@ -1,0 +1,1021 @@
+{
+  "engine": "baseline",
+  "captured": 119,
+  "auto_confirmed_clean": 39,
+  "flagged_for_review": 80,
+  "matched": 36,
+  "break_counts": {
+    "MISMATCH": 62,
+    "NOT_AT_EXCHANGE": 21,
+    "NOT_IN_BOOK": 14
+  },
+  "injected_breaks": 25,
+  "injected_breaks_found": 22,
+  "other_breaks": 75,
+  "tickets_wrong": 84,
+  "wrong_tickets_surfaced_by_recon": 83,
+  "wrong_but_auto_confirmed": 16,
+  "wrong_only_in_counterparty": 0,
+  "breaks": [
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0000",
+      "confirm_id": "X-c7-0000",
+      "diff": {
+        "price": {
+          "book": 3.0,
+          "exchange": 70.98
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0002",
+      "confirm_id": "X-c7-0002",
+      "diff": {
+        "price": {
+          "book": 34.63,
+          "exchange": 34.635
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0006",
+      "confirm_id": "X-c7-0006",
+      "diff": {
+        "price": {
+          "book": 39.69,
+          "exchange": 39.68
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0007"
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0009"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0010",
+      "confirm_id": "X-c7-0010",
+      "diff": {
+        "volume_lots": {
+          "book": null,
+          "exchange": 100.0
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0012",
+      "confirm_id": "X-c7-0012",
+      "diff": {
+        "volume_lots": {
+          "book": 15.0,
+          "exchange": 17.0
+        },
+        "price": {
+          "book": null,
+          "exchange": 3.213
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0013"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0014",
+      "confirm_id": "X-c7-0014",
+      "diff": {
+        "volume_lots": {
+          "book": 3.0,
+          "exchange": 30.0
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0016",
+      "confirm_id": "X-c7-0016",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 69.56
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0021",
+      "confirm_id": "X-c7-0028",
+      "diff": {
+        "volume_lots": {
+          "book": 40.0,
+          "exchange": 30.0
+        },
+        "price": {
+          "book": 39.535,
+          "exchange": 39.14
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0022"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0024",
+      "confirm_id": "X-c7-0024",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 0.12
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0025",
+      "confirm_id": "X-c7-0066",
+      "diff": {
+        "volume_lots": {
+          "book": null,
+          "exchange": 30.0
+        },
+        "price": {
+          "book": 0.5,
+          "exchange": 0.75
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0026"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0027",
+      "confirm_id": "X-c7-0027",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 3.075
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0028"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0030",
+      "confirm_id": "X-c7-0030",
+      "diff": {
+        "volume_lots": {
+          "book": 25.0,
+          "exchange": 12.0
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0035"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0036",
+      "confirm_id": "X-c7-0036",
+      "diff": {
+        "price": {
+          "book": 6.0,
+          "exchange": 6.25
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0037",
+      "confirm_id": "X-c7-0037",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 3.236
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0039",
+      "confirm_id": "X-c7-0039",
+      "diff": {
+        "price": {
+          "book": 3.604,
+          "exchange": 3.601
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0040"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0043",
+      "confirm_id": "X-c7-0043",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 3.047
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0044"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0045",
+      "confirm_id": "X-c7-0045",
+      "diff": {
+        "volume_lots": {
+          "book": 33.0,
+          "exchange": 75.0
+        },
+        "price": {
+          "book": 66.33,
+          "exchange": 66.34
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0046",
+      "confirm_id": "X-c7-0046",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 66.06
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0047",
+      "confirm_id": "X-c7-0047",
+      "diff": {
+        "volume_lots": {
+          "book": null,
+          "exchange": 25.0
+        },
+        "price": {
+          "book": 67.04,
+          "exchange": 67.015
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0049",
+      "confirm_id": "X-c7-0049",
+      "diff": {
+        "price": {
+          "book": 0.27,
+          "exchange": 0.26
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0050",
+      "confirm_id": "X-c7-0050",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 2.995
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0051",
+      "confirm_id": "X-c7-0051",
+      "diff": {
+        "price": {
+          "book": 30.0,
+          "exchange": 70.3
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0055"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0057",
+      "confirm_id": "X-c7-0057",
+      "diff": {
+        "price": {
+          "book": 3.577,
+          "exchange": 3.573
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0059",
+      "confirm_id": "X-c7-0059",
+      "diff": {
+        "volume_lots": {
+          "book": 10.0,
+          "exchange": 15.0
+        },
+        "price": {
+          "book": null,
+          "exchange": 0.08
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0061",
+      "confirm_id": "X-c7-0061",
+      "diff": {
+        "volume_lots": {
+          "book": 10.0,
+          "exchange": 100.0
+        },
+        "price": {
+          "book": 686.0,
+          "exchange": 685.75
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0062",
+      "confirm_id": "X-c7-0062",
+      "diff": {
+        "volume_lots": {
+          "book": 100.0,
+          "exchange": 105.0
+        },
+        "price": {
+          "book": null,
+          "exchange": 3.335
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0064",
+      "confirm_id": "X-c7-0064",
+      "diff": {
+        "price": {
+          "book": 0.4175,
+          "exchange": 0.4225
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0065"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0066",
+      "confirm_id": "X-c7-0025",
+      "diff": {
+        "volume_lots": {
+          "book": 20.0,
+          "exchange": 50.0
+        },
+        "price": {
+          "book": 0.75,
+          "exchange": 0.0
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0067"
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0069"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0070",
+      "confirm_id": "X-c7-0070",
+      "diff": {
+        "volume_lots": {
+          "book": 50.0,
+          "exchange": 60.0
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0071",
+      "confirm_id": "X-c7-0071",
+      "diff": {
+        "volume_lots": {
+          "book": 40.0,
+          "exchange": 35.0
+        },
+        "price": {
+          "book": null,
+          "exchange": 0.55
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0073",
+      "confirm_id": "X-c7-0073",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 66.62
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0074",
+      "confirm_id": "X-c7-0074",
+      "diff": {
+        "volume_lots": {
+          "book": 5.0,
+          "exchange": 15.0
+        },
+        "price": {
+          "book": null,
+          "exchange": 0.11
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0075",
+      "confirm_id": "X-c7-0075",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": -0.154
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0076",
+      "confirm_id": "X-c7-0076",
+      "diff": {
+        "volume_lots": {
+          "book": 200.0,
+          "exchange": 205.0
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0079",
+      "confirm_id": "X-c7-0079",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 72.22
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0080"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0082",
+      "confirm_id": "X-c7-0082",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 0.81
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0083",
+      "confirm_id": "X-c7-0083",
+      "diff": {
+        "volume_lots": {
+          "book": 5.0,
+          "exchange": 15.0
+        },
+        "price": {
+          "book": 41.0,
+          "exchange": 71.41
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0084",
+      "confirm_id": "X-c7-0149",
+      "diff": {
+        "volume_lots": {
+          "book": null,
+          "exchange": 20.0
+        },
+        "price": {
+          "book": 5.625,
+          "exchange": 3.0
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0087",
+      "confirm_id": "X-c7-0087",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 0.75
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0088",
+      "confirm_id": "X-c7-0088",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 33.67
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0091",
+      "confirm_id": "X-c7-0091",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 660.25
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0092"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0095",
+      "confirm_id": "X-c7-0095",
+      "diff": {
+        "volume_lots": {
+          "book": 10.0,
+          "exchange": 15.0
+        },
+        "price": {
+          "book": null,
+          "exchange": 0.48
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0100",
+      "confirm_id": "X-c7-0100",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 70.3
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0101",
+      "confirm_id": "X-c7-0101",
+      "diff": {
+        "volume_lots": {
+          "book": 100.0,
+          "exchange": 50.0
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0102",
+      "confirm_id": "X-c7-0102",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 0.915
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0103",
+      "confirm_id": "X-c7-0103",
+      "diff": {
+        "volume_lots": {
+          "book": 25.0,
+          "exchange": 12.0
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0104"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0105",
+      "confirm_id": "X-c7-0105",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 0.056
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0107",
+      "confirm_id": "X-c7-0107",
+      "diff": {
+        "price": {
+          "book": 26.0,
+          "exchange": 65.26
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0108"
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0109"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0112",
+      "confirm_id": "X-c7-0112",
+      "diff": {
+        "volume_lots": {
+          "book": 10.0,
+          "exchange": 15.0
+        },
+        "price": {
+          "book": 36.665,
+          "exchange": 36.64
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0113",
+      "confirm_id": "X-c7-0113",
+      "diff": {
+        "volume_lots": {
+          "book": 25.0,
+          "exchange": 35.0
+        },
+        "price": {
+          "book": 3.0,
+          "exchange": 3.321
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0114"
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0119"
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0121",
+      "confirm_id": "X-c7-0121",
+      "diff": {
+        "price": {
+          "book": 0.057,
+          "exchange": 0.056
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0122",
+      "confirm_id": "X-c7-0122",
+      "diff": {
+        "volume_lots": {
+          "book": 200.0,
+          "exchange": 205.0
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0123",
+      "confirm_id": "X-c7-0123",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 5.75
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0132",
+      "confirm_id": "X-c7-0132",
+      "diff": {
+        "volume_lots": {
+          "book": null,
+          "exchange": 50.0
+        },
+        "price": {
+          "book": 3.0,
+          "exchange": 7.75
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0133",
+      "confirm_id": "X-c7-0133",
+      "diff": {
+        "volume_lots": {
+          "book": 40.0,
+          "exchange": 20.0
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0135",
+      "confirm_id": "X-c7-0135",
+      "diff": {
+        "volume_lots": {
+          "book": 200.0,
+          "exchange": 100.0
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0137",
+      "confirm_id": "X-c7-0137",
+      "diff": {
+        "price": {
+          "book": null,
+          "exchange": 72.1
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0141",
+      "confirm_id": "X-c7-0141",
+      "diff": {
+        "volume_lots": {
+          "book": 10.0,
+          "exchange": 100.0
+        },
+        "price": {
+          "book": 678.0,
+          "exchange": 678.25
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0142",
+      "confirm_id": "X-c7-0142",
+      "diff": {
+        "volume_lots": {
+          "book": 30.0,
+          "exchange": 10.0
+        },
+        "price": {
+          "book": null,
+          "exchange": 70.87
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0145",
+      "confirm_id": "X-c7-0145",
+      "diff": {
+        "volume_lots": {
+          "book": 60.0,
+          "exchange": 5.0
+        },
+        "price": {
+          "book": 60.0,
+          "exchange": 68.6
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0146",
+      "confirm_id": "X-c7-0146",
+      "diff": {
+        "price": {
+          "book": 0.52,
+          "exchange": 0.51
+        }
+      }
+    },
+    {
+      "type": "MISMATCH",
+      "trade_id": "T-c7-0147",
+      "confirm_id": "X-c7-0147",
+      "diff": {
+        "price": {
+          "book": 33.365,
+          "exchange": 33.36
+        }
+      }
+    },
+    {
+      "type": "NOT_AT_EXCHANGE",
+      "trade_id": "T-c7-0149"
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0001",
+      "detail": {
+        "side": "buy",
+        "product": "TTF",
+        "tenor": "AUG27",
+        "volume_lots": 15.0,
+        "price": 33.82
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0007",
+      "detail": {
+        "side": "sell",
+        "product": "HH",
+        "tenor": "MAR27/APR27",
+        "volume_lots": 50.0,
+        "price": 0.048
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0009",
+      "detail": {
+        "side": "buy",
+        "product": "BRENT",
+        "tenor": "APR27/MAY27",
+        "volume_lots": 10.0,
+        "price": 0.67
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0011",
+      "detail": {
+        "side": "buy",
+        "product": "BRENT",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 10.0,
+        "price": 0.34
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0013",
+      "detail": {
+        "side": "sell",
+        "product": "BRENT",
+        "tenor": "AUG27",
+        "volume_lots": 25.0,
+        "price": 69.58
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0021",
+      "detail": {
+        "side": "sell",
+        "product": "TTF",
+        "tenor": "FEB27",
+        "volume_lots": 20.0,
+        "price": 39.535
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0069",
+      "detail": {
+        "side": "buy",
+        "product": "WTI",
+        "tenor": "MAR27",
+        "volume_lots": 35.0,
+        "price": 67.57
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0080",
+      "detail": {
+        "side": "sell",
+        "product": "BRENT",
+        "tenor": "MAY27",
+        "volume_lots": 200.0,
+        "price": 70.95
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0104",
+      "detail": {
+        "side": "buy",
+        "product": "HH",
+        "tenor": "MAY27",
+        "volume_lots": 100.0,
+        "price": 3.203
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0110",
+      "detail": {
+        "side": "sell",
+        "product": "WTI",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 30.0,
+        "price": 0.51
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-c7-0134",
+      "detail": {
+        "side": "sell",
+        "product": "WTI",
+        "tenor": "JUL27/AUG27",
+        "volume_lots": 200.0,
+        "price": 0.19
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-orphan-0",
+      "detail": {
+        "side": "sell",
+        "product": "WTI",
+        "tenor": "APR27",
+        "volume_lots": 20.0,
+        "price": 67.22
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-orphan-1",
+      "detail": {
+        "side": "buy",
+        "product": "HH",
+        "tenor": "OCT27",
+        "volume_lots": 10.0,
+        "price": 3.015
+      }
+    },
+    {
+      "type": "NOT_IN_BOOK",
+      "confirm_id": "X-orphan-2",
+      "detail": {
+        "side": "buy",
+        "product": "WTI",
+        "tenor": "APR27",
+        "volume_lots": 5.0,
+        "price": 67.22
+      }
+    }
+  ]
+}

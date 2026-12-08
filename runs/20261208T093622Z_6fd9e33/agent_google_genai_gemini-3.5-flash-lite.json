@@ -1,0 +1,88 @@
+{
+  "n_chats": 1,
+  "n_real_trades": 1,
+  "errors": 0,
+  "status_accuracy": 1.0,
+  "false_bookings": 0,
+  "false_booking_rate": 0.0,
+  "missed_trades": 0,
+  "ticket_exact_match": 1.0,
+  "field_accuracy": {
+    "side": 1.0,
+    "product": 1.0,
+    "structure": 1.0,
+    "tenor": 1.0,
+    "volume_lots": 1.0,
+    "price": 1.0,
+    "counterparty_trader": 1.0,
+    "counterparty": 1.0
+  },
+  "flag_precision": 0.0,
+  "flag_recall": 0.0,
+  "confusion": {
+    "done->done": 1
+  },
+  "correct_by_scenario": {
+    "negotiated": "1/1"
+  },
+  "false_booking_ids": [],
+  "failures": [],
+  "engine": "agent (google_genai:gemini-3.5-flash-lite)",
+  "seconds": 22.3,
+  "tool_calls": {
+    "normalise_product": 1,
+    "normalise_tenor": 1,
+    "lookup_counterparty": 1,
+    "our_side": 1,
+    "check_ticket": 1,
+    "TradeTicket": 1
+  },
+  "usage": {
+    "completed": 1,
+    "failed": 0,
+    "skipped_quota": 0,
+    "model_calls": 3,
+    "input_tokens": 8033,
+    "output_tokens": 261,
+    "avg_seconds": 21.54,
+    "error_samples": []
+  },
+  "items": [
+    {
+      "chat_id": "c7-0000",
+      "scenario": "negotiated",
+      "truth": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "APR27",
+        "volume_lots": 40.0,
+        "price": 70.98,
+        "counterparty_trader": "jmercer_ngt",
+        "counterparty": "NGET"
+      },
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "APR27",
+        "volume_lots": 40.0,
+        "price": 70.98,
+        "counterparty_trader": "jmercer_ngt",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [
+        "normalise_product",
+        "normalise_tenor",
+        "lookup_counterparty",
+        "our_side",
+        "check_ticket",
+        "TradeTicket"
+      ],
+      "error": null,
+      "trace": null
+    }
+  ]
+}
