@@ -185,7 +185,7 @@ Questions cover positions by month and product, confirmed-only positions, trades
 | | Answers matching the SQL |
 |---|---|
 | Book tools called directly | 50 / 50 (SQLite and Postgres) |
-| LangChain agent, plain-English questions (Gemini) | 10 / 10 in each of live runs 4 and 5. The run-6 test set was cut off by the free tier's daily quota. |
+| LangChain agent, plain-English questions (Gemini, live run 7) | **30 / 30** |
 
 ### Live runs against Gemini (free tier)
 
