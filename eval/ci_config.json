@@ -1,6 +1,6 @@
 {
-  "run": 7,
-  "note": "Run 7: physical + book on held-out test sets after quota reset",
+  "run": 8,
+  "note": "Run 8: Gemini embeddings + book agent search end to end; physical and book re-checked after schema and prompt changes",
   "model": "google_genai:gemini-3.5-flash-lite",
   "rpm": 12,
   "concurrency": 3,
@@ -14,6 +14,11 @@
   },
   "book": {
     "n": 30
+  },
+  "retrieval": {
+    "run": true,
+    "agent": true,
+    "embed_model": "google_genai:gemini-embedding-001"
   },
   "thinking_budget": 512,
   "timeout": 90
