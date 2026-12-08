@@ -7,16 +7,18 @@ engine's reading of the chat on every term. This is the policy the API uses (aut
 
 from __future__ import annotations
 
+from typing import Any
+
 from .recap_parser import RecapParseError, parse_recap
 from .schema import DealStatus, PhysicalExtraction, Thread
 from .validate import check_evidence, cross_check, enrich, validate_deal
 
 
-def assess(thread: Thread, x: PhysicalExtraction | None, has_evidence: bool, engine: str) -> dict:
+def assess(thread: Thread, x: PhysicalExtraction | None, has_evidence: bool, engine: str) -> dict[str, Any]:
     """Flags and routing for one engine output."""
     if x is None:
         return {"flags": ["NO_OUTPUT"], "auto_one": False, "auto_two": False}
-    unreadable: list[dict] = []
+    unreadable: list[dict[str, Any]] = []
     try:
         recap = parse_recap(thread)
     except RecapParseError as e:  # a recap we can't read means no cross-check: a person must look

@@ -6,6 +6,8 @@ sense-check extracted prices, so they need to be plausible, not real.
 
 from __future__ import annotations
 
+from typing import Any
+
 from .refdata_loader import counterparties as _cp
 from .refdata_loader import futures as _fut
 
@@ -17,7 +19,7 @@ MONTH_CODES = dict(zip("FGHJKMNQUVXZ", MONTHS))
 TENORS = [f"{m}27" for m in MONTHS]  # curve runs JAN27 to DEC27
 
 # Loaded from tradechat/refdata_files (or TRADECHAT_REFDATA_DIR) and validated at import.
-CONTRACT_SPECS: dict[str, dict] = {k: v.model_dump() for k, v in _fut().contracts.items()}
+CONTRACT_SPECS: dict[str, dict[str, Any]] = {k: v.model_dump() for k, v in _fut().contracts.items()}
 PRODUCT_ALIASES: dict[str, list[str]] = _fut().product_aliases
 
 
@@ -40,7 +42,7 @@ def _build_curves() -> dict[str, dict[str, float]]:
 
 FORWARD_CURVES = _build_curves()
 
-COUNTERPARTIES: dict[str, dict] = {k: v.model_dump() for k, v in _cp().counterparties.items()}
+COUNTERPARTIES: dict[str, dict[str, Any]] = {k: v.model_dump() for k, v in _cp().counterparties.items()}
 
 # Chat handle -> counterparty code.
 TRADER_DIRECTORY: dict[str, str] = _cp().trader_directory

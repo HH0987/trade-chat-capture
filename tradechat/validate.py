@@ -6,6 +6,7 @@ Flags are for a human to look at before the ticket is booked, not automatic reje
 from __future__ import annotations
 
 from enum import Enum
+from typing import Any
 
 from .refdata import CONTRACT_SPECS, COUNTERPARTIES, TRADER_DIRECTORY, curve_price
 from .schema import Status, TradeTicket
@@ -32,11 +33,11 @@ def enrich(ticket: TradeTicket) -> TradeTicket:
 REQUIRED = ["side", "product", "structure", "tenor", "volume_lots", "price", "counterparty_trader"]
 
 
-def validate(ticket: TradeTicket) -> list[dict]:
+def validate(ticket: TradeTicket) -> list[dict[str, Any]]:
     """Return a list of {flag, detail}. Only DONE tickets are checked."""
     if ticket.status != Status.DONE:
         return []
-    out: list[dict] = []
+    out: list[dict[str, Any]] = []
 
     missing = [f for f in REQUIRED if getattr(ticket, f) is None]
     if missing:

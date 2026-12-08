@@ -5,20 +5,27 @@ from __future__ import annotations
 import json
 import logging
 from functools import cache
+from typing import TYPE_CHECKING, Any
 
 from .settings import settings
+
+if TYPE_CHECKING:
+    from fastapi import BackgroundTasks
+
+    from .store import TradeStore
 
 log = logging.getLogger("tradechat.queue")
 
 
 @cache
-def _sqs():
+def _sqs() -> Any:  # boto3 clients are generated at runtime and untyped
     import boto3
 
     return boto3.client("sqs")
 
 
-def enqueue(job_id: str, background_tasks=None, store=None) -> str:
+def enqueue(job_id: str, background_tasks: BackgroundTasks | None = None, store: TradeStore | None = None) -> str:
+    """Queue a job: send it to SQS in AWS, or run it in the background of this process locally."""
     cfg = settings()
     if cfg.job_mode == "sqs":
         _sqs().send_message(QueueUrl=cfg.sqs_queue_url, MessageBody=json.dumps({"job_id": job_id}))

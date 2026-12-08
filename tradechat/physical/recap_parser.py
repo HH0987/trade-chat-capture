@@ -24,9 +24,11 @@ from .schema import (
     MonthAverage,
     PhysicalDeal,
     PriceFormula,
+    PricingWindow,
     QtyUnit,
     Side,
     Thread,
+    ThreadMessage,
     TolOption,
 )
 
@@ -52,7 +54,7 @@ MONTHS = {
 MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
 
-def find_recap(thread: Thread):
+def find_recap(thread: Thread) -> ThreadMessage | None:
     emails = [m for m in thread.messages if m.channel == "email" and re.search(r"(?im)^laycan:", m.text)]
     return emails[-1] if emails else None
 
@@ -66,7 +68,7 @@ def _fields(text: str) -> dict[str, str]:
     return out
 
 
-def _laycan(s: str):
+def _laycan(s: str) -> tuple[date, date]:
     m = re.match(r"(\d{1,2})-(\d{1,2}) (\w+) (\d{4})$", s)
     if m:
         mo, y = MONTHS[m.group(3).lower()], int(m.group(4))
@@ -79,7 +81,7 @@ def _laycan(s: str):
     raise ValueError(f"laycan {s!r}")
 
 
-def _window(s: str):
+def _window(s: str) -> PricingWindow:
     if m := re.search(r"(\d+)-1-(\d+) around BL", s):
         return BLWindow(quotes_before=int(m.group(1)), include_bl=True, quotes_after=int(m.group(2)))
     if m := re.search(r"Average of (\d+) quotations after BL", s):

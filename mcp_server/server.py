@@ -16,6 +16,7 @@ or over HTTP:
 from __future__ import annotations
 
 import argparse
+from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
@@ -36,7 +37,7 @@ mcp = FastMCP("desk-refdata")
 
 
 @mcp.tool()
-def lookup_counterparty(handle: str) -> dict:
+def lookup_counterparty(handle: str) -> dict[str, Any]:
     """Resolve a chat handle to the counterparty it trades for.
 
     Returns found=False if the handle is not in the trader directory; do not guess a code.
@@ -49,7 +50,7 @@ def lookup_counterparty(handle: str) -> dict:
 
 
 @mcp.tool()
-def get_contract_spec(product: str) -> dict:
+def get_contract_spec(product: str) -> dict[str, Any]:
     """Contract details for BRENT, WTI, GASOIL, TTF or HH: lot size, units and tick size.
 
     Volume conversions: Brent/WTI 1 lot = 1,000 bbl, so "50kb" = 50 lots.
@@ -63,7 +64,7 @@ def get_contract_spec(product: str) -> dict:
 
 
 @mcp.tool()
-def get_forward_curve(product: str, tenor: str | None = None) -> dict:
+def get_forward_curve(product: str, tenor: str | None = None) -> dict[str, Any]:
     """Forward curve for a product as of the trade date.
 
     With tenor (e.g. MAR27 or a spread MAR27/APR27), returns that point; spreads are
@@ -81,7 +82,7 @@ def get_forward_curve(product: str, tenor: str | None = None) -> dict:
 
 
 @mcp.tool()
-def normalise_tenor(text: str) -> dict:
+def normalise_tenor(text: str) -> dict[str, Any]:
     """Convert trader shorthand to a canonical tenor.
 
     Handles month names (Mar, mar27, Mar-27), exchange month codes (H7 = MAR27) and
@@ -100,7 +101,7 @@ SELL_WORDS = {"yours", "hit", "sell", "sold"}
 
 
 @mcp.tool()
-def normalise_product(text: str) -> dict:
+def normalise_product(text: str) -> dict[str, Any]:
     """Trader's product word -> product code. E.g. 'cl' and 'wti' -> WTI; 'b', 'brt', 'ice b' -> BRENT;
     'go', 'lsgo' -> GASOIL; 'henry', 'ng', 'hh' -> HH; 'ttf', 'dutch gas' -> TTF."""
     t = text.strip().lower()
@@ -111,7 +112,7 @@ def normalise_product(text: str) -> dict:
 
 
 @mcp.tool()
-def our_side(taker_handle: str, taker_word: str, our_trader: str) -> dict:
+def our_side(taker_handle: str, taker_word: str, our_trader: str) -> dict[str, Any]:
     """Work out OUR side from the message that took the price.
 
     taker_handle: who sent the taking message. taker_word: the word they used (mine, yours,
@@ -139,7 +140,7 @@ def our_side(taker_handle: str, taker_word: str, our_trader: str) -> dict:
 
 
 @mcp.tool()
-def check_ticket(ticket: TradeTicket) -> dict:
+def check_ticket(ticket: TradeTicket) -> dict[str, Any]:
     """Run the desk's deterministic checks on your draft ticket (the full ticket object).
 
     Returns any flags (off-market price, off-tick, unknown or suspended counterparty, invalid

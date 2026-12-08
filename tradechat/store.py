@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import os
 from datetime import UTC, datetime
+from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.pool import NullPool
@@ -107,7 +108,7 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _terms(t: TradeTicket) -> dict:
+def _terms(t: TradeTicket) -> dict[str, Any]:
     d = t.model_dump(mode="json")
     return {f: d[f] for f in TERM_FIELDS}
 
@@ -123,7 +124,7 @@ class TradeStore:
             dialect = self.engine.dialect.name
 
             @sa.event.listens_for(self.engine, "connect")
-            def _ro(dbapi_conn, _):
+            def _ro(dbapi_conn: Any, _: Any) -> None:
                 cur = dbapi_conn.cursor()
                 if dialect == "postgresql":
                     cur.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
@@ -150,7 +151,16 @@ class TradeStore:
         meta.create_all(self.engine)
 
     # ---- writes ----
-    def _event(self, cx, trade_id: str, version: int, kind: str, actor: str, snapshot: dict, note=None):
+    def _event(
+        self,
+        cx: sa.Connection,
+        trade_id: str,
+        version: int,
+        kind: str,
+        actor: str,
+        snapshot: dict[str, Any],
+        note: str | None = None,
+    ) -> None:
         cx.execute(
             trade_events.insert().values(
                 trade_id=trade_id,
@@ -163,9 +173,9 @@ class TradeStore:
             )
         )
 
-    def _update(self, cx, row, **values) -> int:
+    def _update(self, cx: sa.Connection, row: sa.RowMapping, **values: Any) -> int:
         """Bump the version, guarded by the version we read. Raises ConflictError if it moved."""
-        v = row["version"] + 1
+        v: int = row["version"] + 1
         res = cx.execute(
             trades.update()
             .where(trades.c.trade_id == row["trade_id"], trades.c.version == row["version"])
@@ -176,7 +186,13 @@ class TradeStore:
         return v
 
     def record_capture(
-        self, chat_id: str, trade_date: str, our_trader: str, ticket: TradeTicket, flags: list[dict], actor: str
+        self,
+        chat_id: str,
+        trade_date: str,
+        our_trader: str,
+        ticket: TradeTicket,
+        flags: list[dict[str, Any]],
+        actor: str,
     ) -> str | None:
         """Write what the extractor read from a chat. Re-reading the same chat updates the trade.
 
@@ -218,15 +234,22 @@ class TradeStore:
                 if row["state"] != "cancelled":
                     v = self._update(cx, row, state="cancelled")
                     self._event(cx, row["trade_id"], v, "CANCELLED", actor, {f: row[f] for f in TERM_FIELDS})
-                return row["trade_id"]
+                return str(row["trade_id"])
 
             if {f: row[f] for f in TERM_FIELDS} != terms or row["state"] == "cancelled":
                 v = self._update(cx, row, state="inferred", flags=flag_list, **terms)
                 self._event(cx, row["trade_id"], v, "AMENDED", actor, {**terms, "flags": flag_list})
-            return row["trade_id"]
+            return str(row["trade_id"])
 
     def _transition(
-        self, trade_id: str, frm: set[str], to: str, kind: str, user: str, seen_version: int | None, note=None
+        self,
+        trade_id: str,
+        frm: set[str],
+        to: str,
+        kind: str,
+        user: str,
+        seen_version: int | None,
+        note: str | None = None,
     ) -> int:
         with self.engine.begin() as cx:
             row = cx.execute(sa.select(trades).where(trades.c.trade_id == trade_id)).mappings().first()
@@ -249,23 +272,23 @@ class TradeStore:
     def reject(self, trade_id: str, user: str, reason: str, seen_version: int | None = None) -> int:
         return self._transition(trade_id, {"inferred"}, "rejected", "REJECTED", user, seen_version, reason)
 
-    def load_confirms(self, rows: list[dict]) -> None:
+    def load_confirms(self, rows: list[dict[str, Any]]) -> None:
         with self.engine.begin() as cx:
             cx.execute(clearing_confirms.delete())
             if rows:
                 cx.execute(clearing_confirms.insert(), rows)
 
     # ---- reads ----
-    def trades(self, states=("inferred", "confirmed")) -> list[dict]:
+    def trades(self, states: tuple[str, ...] = ("inferred", "confirmed")) -> list[dict[str, Any]]:
         with self.engine.connect() as cx:
             q = sa.select(trades).where(trades.c.state.in_(states)).order_by(trades.c.trade_id)
             return [dict(r) for r in cx.execute(q).mappings()]
 
-    def history(self, trade_id: str) -> list[dict]:
+    def history(self, trade_id: str) -> list[dict[str, Any]]:
         with self.engine.connect() as cx:
             q = sa.select(trade_events).where(trade_events.c.trade_id == trade_id).order_by(trade_events.c.event_id)
             return [{**dict(r), "at": r["at"].isoformat()} for r in cx.execute(q).mappings()]
 
-    def confirms(self) -> list[dict]:
+    def confirms(self) -> list[dict[str, Any]]:
         with self.engine.connect() as cx:
             return [dict(r) for r in cx.execute(sa.select(clearing_confirms)).mappings()]

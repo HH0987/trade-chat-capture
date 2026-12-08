@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from typing import Any
 
+from langchain_mcp_adapters.client import MultiServerMCPClient
 from pydantic import BaseModel, Field
 
 from .mcp_agent import DEFAULT_MODEL, MCPAgent, run_many, stdio_client
@@ -32,7 +34,7 @@ Every number must come from a tool result; never estimate or work numbers out fr
 - Give value as the exact number from the tool (no rounding), with its unit."""
 
 
-def book_client(db_url: str = DEFAULT_URL):
+def book_client(db_url: str = DEFAULT_URL) -> MultiServerMCPClient:
     return stdio_client("desk-book", "mcp_server.book_server", {"TRADECHAT_DB_URL": db_url})
 
 
@@ -45,16 +47,16 @@ class BookAgent(MCPAgent[BookAnswer]):
         super().__init__(model)
         self.db_url = db_url
 
-    def client(self):
+    def client(self) -> MultiServerMCPClient:
         return book_client(self.db_url)
 
-    async def ask(self, question: str) -> tuple[BookAnswer, dict]:
+    async def ask(self, question: str) -> tuple[BookAnswer, dict[str, Any]]:
         return await self.run(question)
 
 
 async def ask_many(
     questions: list[str], model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL, concurrency: int | None = None
-):
+) -> list[tuple[BookAnswer | None, dict[str, Any]]]:
     return await run_many(BookAgent(model, db_url), questions, concurrency)
 
 

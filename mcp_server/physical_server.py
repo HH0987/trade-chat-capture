@@ -10,6 +10,7 @@ independent is what makes the chat-vs-recap cross-check worth anything.
 from __future__ import annotations
 
 import argparse
+from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
@@ -23,7 +24,7 @@ mcp = FastMCP("desk-physical")
 
 
 @mcp.tool()
-def list_grades() -> dict:
+def list_grades() -> dict[str, Any]:
     """Grade codes with name, quantity unit, typical cargo size, pricing benchmark and FOB load ports."""
     return {
         "grades": [
@@ -42,13 +43,13 @@ def list_grades() -> dict:
 
 
 @mcp.tool()
-def list_benchmarks() -> dict:
+def list_benchmarks() -> dict[str, Any]:
     """Benchmark codes and names. 'Dated', 'DTD' and 'Dated Brent' all mean DATED_BRENT."""
     return {"benchmarks": [{"code": k, **v} for k, v in BENCHMARKS.items()]}
 
 
 @mcp.tool()
-def lookup_counterparty(handle: str) -> dict:
+def lookup_counterparty(handle: str) -> dict[str, Any]:
     """Chat handle -> counterparty code and credit status. found=False if not in the directory."""
     code = TRADER_DIRECTORY.get(handle.strip())
     if code is None:
@@ -57,34 +58,34 @@ def lookup_counterparty(handle: str) -> dict:
 
 
 @mcp.tool()
-def parse_quantity(text: str) -> dict:
+def parse_quantity(text: str) -> dict[str, Any]:
     """Quantity shorthand -> number and unit: '600kb' = 600000 bbl, '1.2mb' = 1200000 bbl,
     '30kt' = 30000 mt. Pass just the quantity text, e.g. '600kb'."""
     return parsing.parse_quantity(text)
 
 
 @mcp.tool()
-def parse_dates(text: str) -> dict:
+def parse_dates(text: str) -> dict[str, Any]:
     """Date range shorthand -> ISO start/end, e.g. '12-14 Jan', 'Jan 12-14', '30 Jan - 2 Feb'.
     A month with no year means the next such month on or after the trade date. Use for laycans."""
     return parsing.parse_dates(text)
 
 
 @mcp.tool()
-def parse_pricing_window(text: str) -> dict:
+def parse_pricing_window(text: str) -> dict[str, Any]:
     """Pricing period shorthand -> structured window: '2-1-2 around BL', '5 quotes after BL',
     'fixed pricing 18-27 Jan', 'Jan avg'. Returns the exact object to put in price.window."""
     return parsing.parse_pricing_window(text)
 
 
 @mcp.tool()
-def parse_differential(text: str) -> dict:
+def parse_differential(text: str) -> dict[str, Any]:
     """Differential shorthand -> number: '+0.55', '-1.35', '+55c' (= 0.55), '+8.25 $/mt'."""
     return parsing.parse_differential(text)
 
 
 @mcp.tool()
-def check_deal(deal: PhysicalDeal) -> dict:
+def check_deal(deal: PhysicalDeal) -> dict[str, Any]:
     """Run the desk's rules on your draft deal (the full deal object) and return any flags.
     Flags go to a person; do not change the agreed terms because of them."""
     return {"flags": validate_deal(deal)}

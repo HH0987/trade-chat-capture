@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from tradechat.logs import setup_logging
 from tradechat.migrate import current_revision, head_revision, upgrade
@@ -13,7 +14,8 @@ setup_logging()
 log = logging.getLogger("tradechat.migrate")
 
 
-def handler(event, context):
+def handler(event: dict[str, Any], context: object) -> dict[str, str | None]:
+    """Upgrade the database to the latest migration and report the before/after revision."""
     before = current_revision(TradeStore().engine)
     upgrade()
     after = head_revision()

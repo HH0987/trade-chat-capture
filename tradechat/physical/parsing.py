@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from typing import Any
 
 from .refdata import TRADE_DATE
 
@@ -32,7 +33,7 @@ def _year_for(month: int, trade_date: date, explicit: str | None = None) -> int:
     return trade_date.year if month >= trade_date.month else trade_date.year + 1
 
 
-def parse_quantity(text: str) -> dict:
+def parse_quantity(text: str) -> dict[str, Any]:
     """'600kb' -> 600000 bbl; '1.2mb' -> 1200000 bbl; '30kt' / '30k mt' -> 30000 mt; '600,000 bbl'."""
     t = text.lower().replace(",", "").strip()
     if m := re.search(r"([\d.]+)\s*mb\b", t):
@@ -46,7 +47,7 @@ def parse_quantity(text: str) -> dict:
     return {"error": f"cannot read quantity from {text!r}"}
 
 
-def parse_dates(text: str, trade_date: date = TRADE_DATE) -> dict:
+def parse_dates(text: str, trade_date: date = TRADE_DATE) -> dict[str, Any]:
     """A date range in trader shorthand -> ISO start and end.
 
     '12-14 Jan', 'Jan 12-14', '12/14 January', '30 Jan - 2 Feb', '8-10 January 2027'.
@@ -68,7 +69,7 @@ def parse_dates(text: str, trade_date: date = TRADE_DATE) -> dict:
     return {"error": f"cannot read a date range from {text!r}"}
 
 
-def parse_pricing_window(text: str, trade_date: date = TRADE_DATE) -> dict:
+def parse_pricing_window(text: str, trade_date: date = TRADE_DATE) -> dict[str, Any]:
     """Pricing period shorthand -> structured window.
 
     '2-1-2 around BL' -> 2 quotes before, BL day, 2 after. '5 quotes after BL' / '5 days post BL
@@ -95,7 +96,7 @@ def parse_pricing_window(text: str, trade_date: date = TRADE_DATE) -> dict:
     return {"error": f"cannot read a pricing window from {text!r}"}
 
 
-def parse_differential(text: str) -> dict:
+def parse_differential(text: str) -> dict[str, Any]:
     """'+0.55' -> 0.55; '-1.35' -> -1.35; '+55c' -> 0.55; '+8.25 $/mt' -> 8.25."""
     t = text.replace(" ", "")
     if m := re.search(r"([+-])(\d+)c\b", t):

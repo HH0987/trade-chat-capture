@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 from .book import reconcile
 from .confirms import generate_confirms
@@ -24,7 +25,7 @@ from .validate import validate
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def extract_all(engine: str, rows: list[dict], model: str | None = None) -> list[TradeTicket | None]:
+def extract_all(engine: str, rows: list[dict[str, Any]], model: str | None = None) -> list[TradeTicket | None]:
     chats = [Chat.model_validate(r["chat"]) for r in rows]
     if engine == "truth":
         return [TradeTicket.model_validate(r["truth"]) for r in rows]
@@ -47,7 +48,9 @@ def actor_for(engine: str, model: str | None) -> str:
     return engine
 
 
-def build_book(store: TradeStore, rows: list[dict], tickets: list[TradeTicket | None], actor: str) -> dict:
+def build_book(
+    store: TradeStore, rows: list[dict[str, Any]], tickets: list[TradeTicket | None], actor: str
+) -> dict[str, Any]:
     store.reset()
     captured = confirmed = left = 0
     for row, t in zip(rows, tickets):
@@ -66,8 +69,14 @@ def build_book(store: TradeStore, rows: list[dict], tickets: list[TradeTicket | 
     return {"captured": captured, "auto_confirmed_clean": confirmed, "flagged_for_review": left}
 
 
-def score_recon(rows, tickets, recon, injected, store_ref: TradeStore | None = None) -> dict:
-    def ident(b):
+def score_recon(
+    rows: list[dict[str, Any]],
+    tickets: list[TradeTicket | None],
+    recon: dict[str, Any],
+    injected: list[dict[str, Any]],
+    store_ref: TradeStore | None = None,
+) -> dict[str, Any]:
+    def ident(b: dict[str, Any]) -> tuple[str, str | None]:
         return (b["type"], b.get("trade_id") or b.get("confirm_id"))
 
     found = {ident(b) for b in recon["breaks"]}

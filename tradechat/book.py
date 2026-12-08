@@ -8,6 +8,7 @@ eval checks every one of them against answers computed separately in raw SQL.
 from __future__ import annotations
 
 from collections import defaultdict
+from typing import Any
 
 from .refdata import CONTRACT_SPECS, COUNTERPARTIES, curve_price
 from .store import TradeStore
@@ -17,7 +18,7 @@ PRICE_EPSILON = 1e-9  # book and exchange values closer than this are treated as
 LIVE = ("inferred", "confirmed")
 
 
-def _states(include_unconfirmed: bool):
+def _states(include_unconfirmed: bool) -> tuple[str, ...]:
     return LIVE if include_unconfirmed else ("confirmed",)
 
 
@@ -25,7 +26,7 @@ def _sign(side: str) -> int:
     return 1 if side == "buy" else -1
 
 
-def _legs(t: dict):
+def _legs(t: dict[str, Any]) -> list[tuple[str, int]]:
     """A spread is two legs: buying MAR27/APR27 is long MAR27, short APR27."""
     s = _sign(t["side"]) * t["volume_lots"]
     if t["structure"] == "spread":
@@ -34,7 +35,13 @@ def _legs(t: dict):
     return [(t["tenor"], s)]
 
 
-def _filter(rows, product=None, counterparty=None, side=None, tenor=None):
+def _filter(
+    rows: list[dict[str, Any]],
+    product: str | None = None,
+    counterparty: str | None = None,
+    side: str | None = None,
+    tenor: str | None = None,
+) -> list[dict[str, Any]]:
     out = []
     for r in rows:
         if product and r["product"] != product.upper():
@@ -50,14 +57,18 @@ def _filter(rows, product=None, counterparty=None, side=None, tenor=None):
 
 
 def positions(
-    store: TradeStore, product=None, tenor=None, counterparty=None, include_unconfirmed: bool = True
-) -> list[dict]:
+    store: TradeStore,
+    product: str | None = None,
+    tenor: str | None = None,
+    counterparty: str | None = None,
+    include_unconfirmed: bool = True,
+) -> list[dict[str, Any]]:
     """Net lots by product and month, with spreads split into their legs."""
     rows = _filter(store.trades(_states(include_unconfirmed)), product, counterparty)
-    net: dict[tuple, float] = defaultdict(float)
+    net: dict[tuple[Any, ...], float] = defaultdict(float)
     for r in rows:
-        for t, lots in _legs(r):
-            net[(r["product"], t)] += lots
+        for t, leg_lots in _legs(r):
+            net[(r["product"], t)] += leg_lots
     out = []
     for (p, t), lots in sorted(net.items()):
         if tenor and t != tenor.upper():
@@ -76,8 +87,13 @@ def positions(
 
 
 def list_trades(
-    store: TradeStore, product=None, tenor=None, counterparty=None, side=None, state: str | None = None
-) -> list[dict]:
+    store: TradeStore,
+    product: str | None = None,
+    tenor: str | None = None,
+    counterparty: str | None = None,
+    side: str | None = None,
+    state: str | None = None,
+) -> list[dict[str, Any]]:
     states = (state,) if state else LIVE
     rows = _filter(store.trades(states), product, counterparty, side, tenor)
     keep = (
@@ -96,7 +112,12 @@ def list_trades(
     return [{k: r[k] for k in keep} for r in rows]
 
 
-def mark_to_market(store: TradeStore, product=None, counterparty=None, include_unconfirmed: bool = True) -> dict:
+def mark_to_market(
+    store: TradeStore,
+    product: str | None = None,
+    counterparty: str | None = None,
+    include_unconfirmed: bool = True,
+) -> dict[str, Any]:
     """P&L of live trades against today's curve, by currency (products are priced in USD or EUR)."""
     rows = _filter(store.trades(_states(include_unconfirmed)), product, counterparty)
     by_ccy: dict[str, float] = defaultdict(float)
@@ -108,7 +129,7 @@ def mark_to_market(store: TradeStore, product=None, counterparty=None, include_u
     return {"trades": len(rows), "mtm_by_currency": {k: round(v, 2) for k, v in by_ccy.items()}}
 
 
-def curve_shift_pnl(store: TradeStore, product: str, shift: float, include_unconfirmed: bool = True) -> dict:
+def curve_shift_pnl(store: TradeStore, product: str, shift: float, include_unconfirmed: bool = True) -> dict[str, Any]:
     """P&L change if the whole curve for a product moves by `shift` (in its price unit).
 
     Spreads have no exposure to a parallel move: the legs cancel.
@@ -125,7 +146,7 @@ def curve_shift_pnl(store: TradeStore, product: str, shift: float, include_uncon
     }
 
 
-def list_counterparties() -> list[dict]:
+def list_counterparties() -> list[dict[str, Any]]:
     return [{"code": c, **v} for c, v in COUNTERPARTIES.items()]
 
 
@@ -134,7 +155,7 @@ def list_counterparties() -> list[dict]:
 MATCH_FIELDS = ("side", "product", "tenor", "volume_lots", "price")
 
 
-def reconcile(store: TradeStore) -> dict:
+def reconcile(store: TradeStore) -> dict[str, Any]:
     """Match live trades in the book to clearing confirms.
 
     1. Exact match on side, product, tenor, volume and price.
@@ -147,10 +168,10 @@ def reconcile(store: TradeStore) -> dict:
     conf = store.confirms()
     used_b, used_c = set(), set()
 
-    def key(r, fields):
+    def key(r: dict[str, Any], fields: tuple[str, ...]) -> tuple[Any, ...]:
         return tuple(round(r[f], 6) if isinstance(r[f], float) else r[f] for f in fields)
 
-    index = defaultdict(list)
+    index: defaultdict[tuple[Any, ...], list[str]] = defaultdict(list)
     for c in conf:
         index[key(c, MATCH_FIELDS)].append(c["confirm_id"])
     matched = []

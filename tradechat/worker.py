@@ -13,6 +13,7 @@ dead-letter queue.
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from .jobs import JobStore
 from .physical.schema import DealStatus, PhysicalDeal, PhysicalExtraction
@@ -26,9 +27,9 @@ from .validate import validate
 log = logging.getLogger("tradechat.worker")
 
 
-async def _futures(store: TradeStore, payload: dict) -> dict:
+async def _futures(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any]:
     chat = Chat.model_validate(payload["chat"])
-    meta: dict = {}
+    meta: dict[str, Any] = {}
     if payload.get("engine") == "baseline":
         from .baseline import extract
 
@@ -50,14 +51,14 @@ async def _futures(store: TradeStore, payload: dict) -> dict:
     }
 
 
-async def _physical(store: TradeStore, payload: dict) -> dict:
+async def _physical(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any]:
     from .physical.recap_parser import parse_recap
     from .physical.routing import assess
     from .physical.validate import enrich
 
     thread = PhysicalThread.model_validate(payload["thread"])
     engine = payload.get("engine", "agent")
-    meta: dict = {}
+    meta: dict[str, Any] = {}
     if engine == "recap":
         d = parse_recap(thread)
         x = PhysicalExtraction(deal=enrich(d) if d else PhysicalDeal(status=DealStatus.NOT_AGREED))
@@ -89,7 +90,7 @@ async def _physical(store: TradeStore, payload: dict) -> dict:
     }
 
 
-async def _ask(store: TradeStore, payload: dict) -> dict:
+async def _ask(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any]:
     from .ask import BookAgent
 
     url = store.engine.url.render_as_string(hide_password=False)
@@ -100,7 +101,7 @@ async def _ask(store: TradeStore, payload: dict) -> dict:
 HANDLERS = {"futures_extract": _futures, "physical_extract": _physical, "ask": _ask}
 
 
-async def process_job(job_id: str, store: TradeStore | None = None) -> dict | None:
+async def process_job(job_id: str, store: TradeStore | None = None) -> dict[str, Any] | None:
     store = store or TradeStore()
     js = JobStore(store)
     job = js.start(job_id)
@@ -122,7 +123,7 @@ async def process_job(job_id: str, store: TradeStore | None = None) -> dict | No
     return js.get(job_id)
 
 
-async def process_job_with_retries(job_id: str, store: TradeStore | None = None) -> dict | None:
+async def process_job_with_retries(job_id: str, store: TradeStore | None = None) -> dict[str, Any] | None:
     """In-process mode: retry up to the attempt limit (SQS does this in AWS).
 
     The loop is bounded on its own count, so an error raised before the job's attempt

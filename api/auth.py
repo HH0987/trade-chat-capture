@@ -18,6 +18,7 @@ Role permissions:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cache
 from typing import Any
@@ -89,7 +90,9 @@ def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -
     return decode(creds.credentials)
 
 
-def require(*roles: str):
+def require(*roles: str) -> Callable[..., Principal]:
+    """Dependency factory: the caller must hold at least one of ``roles``."""
+
     def dep(user: Principal = Depends(current_user)) -> Principal:
         if roles and not (user.roles & set(roles)):
             raise HTTPException(403, f"needs one of roles: {', '.join(roles)}")

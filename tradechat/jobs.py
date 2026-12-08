@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from typing import Any
 
 import sqlalchemy as sa
 
@@ -38,12 +39,12 @@ jobs = sa.Table(
 KINDS = {"futures_extract", "physical_extract", "ask"}
 
 
-def idempotency_key(kind: str, payload: dict) -> str:
+def idempotency_key(kind: str, payload: dict[str, Any]) -> str:
     body = json.dumps({"kind": kind, "payload": payload}, sort_keys=True, default=str)
     return hashlib.sha256(body.encode()).hexdigest()
 
 
-def _row(r) -> dict:
+def _row(r: sa.RowMapping) -> dict[str, Any]:
     d = dict(r)
     for k in ("created_at", "updated_at"):
         if d.get(k) is not None:
@@ -55,7 +56,7 @@ class JobStore:
     def __init__(self, store: TradeStore):
         self.engine = store.engine
 
-    def submit(self, kind: str, payload: dict, created_by: str) -> tuple[dict, bool]:
+    def submit(self, kind: str, payload: dict[str, Any], created_by: str) -> tuple[dict[str, Any], bool]:
         """Returns (job, created). An identical earlier submission returns that job with created=False."""
         if kind not in KINDS:
             raise ValueError(f"unknown job kind {kind}")
@@ -84,12 +85,12 @@ class JobStore:
             raise RuntimeError(f"job {job_id} was inserted but could not be read back")
         return job, True
 
-    def get(self, job_id: str) -> dict | None:
+    def get(self, job_id: str) -> dict[str, Any] | None:
         with self.engine.connect() as cx:
             r = cx.execute(sa.select(jobs).where(jobs.c.job_id == job_id)).mappings().first()
             return _row(r) if r else None
 
-    def start(self, job_id: str) -> dict | None:
+    def start(self, job_id: str) -> dict[str, Any] | None:
         """Claim a job for running. Returns None if it's already finished (e.g. a duplicate delivery)."""
         with self.engine.begin() as cx:
             r = cx.execute(sa.select(jobs).where(jobs.c.job_id == job_id)).mappings().first()
@@ -102,7 +103,7 @@ class JobStore:
             )
         return self.get(job_id)
 
-    def succeed(self, job_id: str, result: dict) -> None:
+    def succeed(self, job_id: str, result: dict[str, Any]) -> None:
         with self.engine.begin() as cx:
             cx.execute(
                 jobs.update()

@@ -100,7 +100,7 @@ def _path(name: str) -> Path:
     return p
 
 
-def _load(name: str, model: type[BaseModel]):
+def _load[M: BaseModel](name: str, model: type[M]) -> M:
     raw = json.loads(_path(name).read_text())
     raw.pop("_comment", None)
     try:

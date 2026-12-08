@@ -10,7 +10,13 @@ Model is set with TRADECHAT_MODEL, e.g. "anthropic:claude-sonnet-5-5" or "openai
 
 from __future__ import annotations
 
-from .mcp_agent import DEFAULT_MODEL, ROOT, MCPAgent, run_many, stdio_client  # noqa: F401
+from typing import Any
+
+from langchain_mcp_adapters.client import MultiServerMCPClient
+
+from .mcp_agent import DEFAULT_MODEL, ROOT, MCPAgent, run_many, stdio_client
+
+__all__ = ["DEFAULT_MODEL", "ROOT", "TicketAgent", "extract_many", "mcp_client", "render_chat"]
 from .schema import Chat, TradeTicket
 from .validate import enrich
 
@@ -54,7 +60,7 @@ def render_chat(chat: Chat) -> str:
     return "\n".join(lines)
 
 
-def mcp_client():
+def mcp_client() -> MultiServerMCPClient:
     return stdio_client("desk-refdata", "mcp_server.server")
 
 
@@ -63,19 +69,21 @@ class TicketAgent(MCPAgent[TradeTicket]):
     system_prompt = SYSTEM_PROMPT
     response_format = TradeTicket
 
-    def client(self):
+    def client(self) -> MultiServerMCPClient:
         return mcp_client()
 
     @property
     def actor(self) -> str:
         return f"agent:{self.model_name}"
 
-    async def extract(self, chat: Chat) -> tuple[TradeTicket, dict]:
+    async def extract(self, chat: Chat) -> tuple[TradeTicket, dict[str, Any]]:
         ticket, meta = await self.run(render_chat(chat))
         return enrich(ticket), meta
 
 
-async def extract_many(chats: list[Chat], model: str = DEFAULT_MODEL, concurrency: int | None = None):
+async def extract_many(
+    chats: list[Chat], model: str = DEFAULT_MODEL, concurrency: int | None = None
+) -> list[tuple[TradeTicket | None, dict[str, Any]]]:
     """All chats over one MCP session. Returns [(ticket or None, meta)]; failed items carry meta["error"]."""
     out = await run_many(TicketAgent(model), [render_chat(c) for c in chats], concurrency)
     return [((enrich(t) if t is not None else None), meta) for t, meta in out]

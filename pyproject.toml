@@ -60,9 +60,8 @@ extend-immutable-calls = ["fastapi.Depends", "api.auth.require"]
 
 [tool.mypy]
 python_version = "3.12"
+strict = true
 ignore_missing_imports = true
-warn_unused_ignores = true
-check_untyped_defs = true
 files = ["tradechat", "api", "mcp_server"]
 
 # Synthetic test-data generators and the rules baseline build fully-populated objects;

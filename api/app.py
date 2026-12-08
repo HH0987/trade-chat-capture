@@ -25,8 +25,9 @@ from __future__ import annotations
 import logging
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import sqlalchemy as sa
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response
@@ -73,7 +74,8 @@ MiddleOffice = Annotated[Principal, Depends(require("middle_office"))]
 
 
 @app.middleware("http")
-async def request_context(request: Request, call_next):
+async def request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """Tag every request with an id, reject oversized bodies, and log method, path, status and timing."""
     rid = request.headers.get("x-request-id") or str(uuid.uuid4())
     token = request_id.set(rid)
     t0 = time.monotonic()
@@ -97,26 +99,26 @@ async def request_context(request: Request, call_next):
 
 
 @app.exception_handler(ConflictError)
-async def _conflict(_: Request, e: ConflictError):
+async def _conflict(_: Request, e: ConflictError) -> JSONResponse:
     return JSONResponse({"detail": str(e)}, status_code=409)
 
 
 @app.exception_handler(SegregationError)
-async def _segregation(_: Request, e: SegregationError):
+async def _segregation(_: Request, e: SegregationError) -> JSONResponse:
     return JSONResponse({"detail": str(e)}, status_code=403)
 
 
 @app.exception_handler(KeyError)
-async def _not_found(_: Request, e: KeyError):
+async def _not_found(_: Request, e: KeyError) -> JSONResponse:
     return JSONResponse({"detail": f"not found: {e.args[0] if e.args else ''}"}, status_code=404)
 
 
 @app.exception_handler(ValueError)
-async def _invalid_state(_: Request, e: ValueError):
+async def _invalid_state(_: Request, e: ValueError) -> JSONResponse:
     return JSONResponse({"detail": str(e)}, status_code=409)
 
 
-def check_limits(messages: list) -> None:
+def check_limits(messages: list[Any]) -> None:
     cfg = settings()
     if len(messages) > cfg.max_messages:
         raise HTTPException(413, f"too many messages ({len(messages)} > {cfg.max_messages})")
@@ -129,13 +131,13 @@ def check_limits(messages: list) -> None:
 
 
 @app.get("/health")
-def health() -> dict:
+def health() -> dict[str, Any]:
     """Liveness: the process is up."""
     return {"ok": True}
 
 
 @app.get("/ready")
-def ready(store: StoreDep) -> dict:
+def ready(store: StoreDep) -> dict[str, Any]:
     """Readiness: database reachable, migrations at head, model key configured. 503 if not."""
     from tradechat.mcp_agent import DEFAULT_MODEL, check_model_config
     from tradechat.migrate import current_revision, head_revision
@@ -176,13 +178,13 @@ class AskJob(BaseModel):
     question: str = Field(min_length=3, max_length=1000)
 
 
-def _public(job: dict) -> dict:
+def _public(job: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in job.items() if k not in ("payload", "idempotency_key")}
 
 
 def _submit(
-    kind: str, payload: dict, store: TradeStore, user: Principal, bg: BackgroundTasks, response: Response
-) -> dict:
+    kind: str, payload: dict[str, Any], store: TradeStore, user: Principal, bg: BackgroundTasks, response: Response
+) -> dict[str, Any]:
     job, created = JobStore(store).submit(kind, payload, created_by=user.sub)
     if created:
         enqueue(job["job_id"], bg, store)
@@ -197,7 +199,7 @@ def submit_futures(
     response: Response,
     store: StoreDep,
     user: Submitter,
-) -> dict:
+) -> dict[str, Any]:
     check_limits(body.chat.messages)
     return _submit("futures_extract", body.model_dump(mode="json"), store, user, bg, response)
 
@@ -209,18 +211,18 @@ def submit_physical(
     response: Response,
     store: StoreDep,
     user: Submitter,
-) -> dict:
+) -> dict[str, Any]:
     check_limits(body.thread.messages)
     return _submit("physical_extract", body.model_dump(mode="json"), store, user, bg, response)
 
 
 @app.post("/v1/jobs/ask")
-def submit_ask(body: AskJob, bg: BackgroundTasks, response: Response, store: StoreDep, user: AnyUser) -> dict:
+def submit_ask(body: AskJob, bg: BackgroundTasks, response: Response, store: StoreDep, user: AnyUser) -> dict[str, Any]:
     return _submit("ask", body.model_dump(), store, user, bg, response)
 
 
 @app.get("/v1/jobs/{job_id}")
-def get_job(job_id: str, store: StoreDep, user: AnyUser) -> dict:
+def get_job(job_id: str, store: StoreDep, user: AnyUser) -> dict[str, Any]:
     job = JobStore(store).get(job_id)
     if job is None:
         raise HTTPException(404, f"no job {job_id}")
@@ -242,29 +244,29 @@ def get_trades(
     state: str | None = None,
     product: str | None = None,
     counterparty: str | None = None,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     return book.list_trades(store, product=product, counterparty=counterparty, state=state)
 
 
 @app.get("/v1/trades/{trade_id}/history")
-def trade_history(trade_id: str, store: StoreDep, user: AnyUser) -> list[dict]:
+def trade_history(trade_id: str, store: StoreDep, user: AnyUser) -> list[dict[str, Any]]:
     return store.history(trade_id)
 
 
 @app.post("/v1/trades/{trade_id}/confirm")
-def confirm_trade(trade_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict:
+def confirm_trade(trade_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
     store.confirm(trade_id, user.identity, d.version)
     return {"trade_id": trade_id, "history": store.history(trade_id)}
 
 
 @app.post("/v1/trades/{trade_id}/reject")
-def reject_trade(trade_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict:
+def reject_trade(trade_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
     store.reject(trade_id, user.identity, d.reason or "", d.version)
     return {"trade_id": trade_id, "history": store.history(trade_id)}
 
 
 @app.get("/v1/reconcile")
-def reconcile(store: StoreDep, user: MiddleOffice) -> dict:
+def reconcile(store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
     return book.reconcile(store)
 
 
@@ -272,12 +274,12 @@ def reconcile(store: StoreDep, user: MiddleOffice) -> dict:
 
 
 @app.get("/v1/physical-deals")
-def list_physical(store: StoreDep, user: AnyUser, state: str | None = None) -> list[dict]:
+def list_physical(store: StoreDep, user: AnyUser, state: str | None = None) -> list[dict[str, Any]]:
     return PhysicalStore(store).deals(state)
 
 
 @app.get("/v1/physical-deals/{deal_id}")
-def get_physical(deal_id: str, store: StoreDep, user: AnyUser) -> dict:
+def get_physical(deal_id: str, store: StoreDep, user: AnyUser) -> dict[str, Any]:
     d = PhysicalStore(store).get(deal_id)
     if d is None:
         raise HTTPException(404, f"no deal {deal_id}")
@@ -285,19 +287,19 @@ def get_physical(deal_id: str, store: StoreDep, user: AnyUser) -> dict:
 
 
 @app.get("/v1/physical-deals/{deal_id}/history")
-def physical_history(deal_id: str, store: StoreDep, user: AnyUser) -> list[dict]:
+def physical_history(deal_id: str, store: StoreDep, user: AnyUser) -> list[dict[str, Any]]:
     return PhysicalStore(store).history(deal_id)
 
 
 @app.post("/v1/physical-deals/{deal_id}/confirm")
-def confirm_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict:
+def confirm_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
     ps = PhysicalStore(store)
     ps.confirm(deal_id, user.identity, d.version)
     return {"deal_id": deal_id, "history": ps.history(deal_id)}
 
 
 @app.post("/v1/physical-deals/{deal_id}/reject")
-def reject_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict:
+def reject_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
     ps = PhysicalStore(store)
     ps.reject(deal_id, user.identity, d.reason or "", d.version)
     return {"deal_id": deal_id, "history": ps.history(deal_id)}

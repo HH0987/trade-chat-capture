@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import sqlalchemy as sa
 
 from ..store import ConflictError, SegregationError, TradeStore, _now, meta
@@ -54,7 +56,16 @@ class PhysicalStore:
     def __init__(self, store: TradeStore):
         self.engine = store.engine
 
-    def _event(self, cx, deal_id, version, kind, actor, snapshot, note=None):
+    def _event(
+        self,
+        cx: sa.Connection,
+        deal_id: str,
+        version: int,
+        kind: str,
+        actor: str,
+        snapshot: dict[str, Any],
+        note: str | None = None,
+    ) -> None:
         cx.execute(
             physical_deal_events.insert().values(
                 deal_id=deal_id,
@@ -67,8 +78,8 @@ class PhysicalStore:
             )
         )
 
-    def _update(self, cx, row, **values) -> int:
-        v = row["version"] + 1
+    def _update(self, cx: sa.Connection, row: sa.RowMapping, **values: Any) -> int:
+        v: int = row["version"] + 1
         res = cx.execute(
             physical_deals.update()
             .where(physical_deals.c.deal_id == row["deal_id"], physical_deals.c.version == row["version"])
@@ -140,7 +151,16 @@ class PhysicalStore:
                 )
         return deal_id
 
-    def _transition(self, deal_id, frm, to, kind, user, seen_version, note=None) -> int:
+    def _transition(
+        self,
+        deal_id: str,
+        frm: set[str],
+        to: str,
+        kind: str,
+        user: str,
+        seen_version: int | None,
+        note: str | None = None,
+    ) -> int:
         with self.engine.begin() as cx:
             row = cx.execute(sa.select(physical_deals).where(physical_deals.c.deal_id == deal_id)).mappings().first()
             if row is None:
@@ -163,19 +183,19 @@ class PhysicalStore:
     def reject(self, deal_id: str, user: str, reason: str, seen_version: int) -> int:
         return self._transition(deal_id, {"inferred"}, "rejected", "REJECTED", user, seen_version, reason)
 
-    def deals(self, state: str | None = None) -> list[dict]:
+    def deals(self, state: str | None = None) -> list[dict[str, Any]]:
         q = sa.select(physical_deals).order_by(physical_deals.c.deal_id)
         if state:
             q = q.where(physical_deals.c.state == state)
         with self.engine.connect() as cx:
             return [{**dict(r), "updated_at": r["updated_at"].isoformat()} for r in cx.execute(q).mappings()]
 
-    def get(self, deal_id: str) -> dict | None:
+    def get(self, deal_id: str) -> dict[str, Any] | None:
         with self.engine.connect() as cx:
             r = cx.execute(sa.select(physical_deals).where(physical_deals.c.deal_id == deal_id)).mappings().first()
             return {**dict(r), "updated_at": r["updated_at"].isoformat()} if r else None
 
-    def history(self, deal_id: str) -> list[dict]:
+    def history(self, deal_id: str) -> list[dict[str, Any]]:
         q = (
             sa.select(physical_deal_events)
             .where(physical_deal_events.c.deal_id == deal_id)

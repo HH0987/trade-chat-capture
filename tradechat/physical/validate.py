@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from typing import Any
 
 from ..refdata import COUNTERPARTIES, TRADER_DIRECTORY
 from .refdata import BENCHMARKS, DISCHARGE_PORTS, GRADES, GTCS, TRADE_DATE
@@ -213,7 +214,7 @@ def _term(field: str) -> str | None:
     return head if head in TERMS else FIELD_TO_TERM.get(head)
 
 
-def check_evidence(x: PhysicalExtraction, thread: Thread) -> list[dict]:
+def check_evidence(x: PhysicalExtraction, thread: Thread) -> list[dict[str, Any]]:
     """Every filled term needs a quote, and every quote must appear verbatim in the thread."""
     if x.deal.status == DealStatus.NOT_AGREED:
         return []
@@ -270,7 +271,7 @@ def diff_fields(a: PhysicalDeal, b: PhysicalDeal) -> list[str]:
     return out
 
 
-def cross_check(chat_deal: PhysicalDeal, recap_deal: PhysicalDeal | None) -> list[dict]:
+def cross_check(chat_deal: PhysicalDeal, recap_deal: PhysicalDeal | None) -> list[dict[str, Any]]:
     if recap_deal is None or chat_deal.status == DealStatus.NOT_AGREED:
         return []
     fields = diff_fields(chat_deal, recap_deal)
@@ -305,7 +306,7 @@ def _canon_benchmark(code: str) -> str:
 def enrich(d: PhysicalDeal) -> PhysicalDeal:
     """Resolved in code, whatever the model said: the counterparty code from the chat handle,
     and the GTC name against the known list (unrecognised names stay as written and get flagged)."""
-    upd: dict = {"gtc": _canon_gtc(d.gtc)}
+    upd: dict[str, Any] = {"gtc": _canon_gtc(d.gtc)}
     if d.price is not None:
         upd["price"] = d.price.model_copy(update={"benchmark": _canon_benchmark(d.price.benchmark)})
     if d.counterparty_trader is not None:

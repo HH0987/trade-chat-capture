@@ -8,6 +8,10 @@ backed by a quote that code later checks against the thread.
 
 from __future__ import annotations
 
+from typing import Any
+
+from langchain_mcp_adapters.client import MultiServerMCPClient
+
 from ..mcp_agent import DEFAULT_MODEL, MCPAgent, run_many, stdio_client
 from .schema import PhysicalExtraction, Thread
 from .validate import enrich
@@ -52,7 +56,7 @@ Finally call check_deal on your deal. Its flags are for a person; never change a
 of them."""
 
 
-def physical_client():
+def physical_client() -> MultiServerMCPClient:
     return stdio_client("desk-physical", "mcp_server.physical_server")
 
 
@@ -61,14 +65,16 @@ class PhysicalAgent(MCPAgent[PhysicalExtraction]):
     system_prompt = SYSTEM_PROMPT
     response_format = PhysicalExtraction
 
-    def client(self):
+    def client(self) -> MultiServerMCPClient:
         return physical_client()
 
-    async def extract(self, thread: Thread) -> tuple[PhysicalExtraction, dict]:
+    async def extract(self, thread: Thread) -> tuple[PhysicalExtraction, dict[str, Any]]:
         x, meta = await self.run(thread.render())
         return x.model_copy(update={"deal": enrich(x.deal)}), meta
 
 
-async def extract_many(threads: list[Thread], model: str = DEFAULT_MODEL, concurrency: int | None = None):
+async def extract_many(
+    threads: list[Thread], model: str = DEFAULT_MODEL, concurrency: int | None = None
+) -> list[tuple[PhysicalExtraction | None, dict[str, Any]]]:
     out = await run_many(PhysicalAgent(model), [t.render() for t in threads], concurrency)
     return [((x.model_copy(update={"deal": enrich(x.deal)}) if x else None), meta) for x, meta in out]

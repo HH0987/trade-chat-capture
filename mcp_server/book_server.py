@@ -9,6 +9,7 @@ picks the tool and the filters; it never writes SQL, and nothing here can change
 from __future__ import annotations
 
 import argparse
+from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
@@ -27,7 +28,7 @@ def store() -> TradeStore:
 
 
 @mcp.tool()
-def list_counterparties() -> dict:
+def list_counterparties() -> dict[str, Any]:
     """All counterparties: code, legal name and credit status. Use it to turn a name into a code."""
     rows = book.list_counterparties()
     return {"count": len(rows), "counterparties": rows}
@@ -39,7 +40,7 @@ def get_positions(
     tenor: str | None = None,
     counterparty: str | None = None,
     include_unconfirmed: bool = True,
-) -> dict:
+) -> dict[str, Any]:
     """Net position in lots (positive = long) by product and month.
 
     Spreads are split into their two legs. product: BRENT, WTI, GASOIL, TTF or HH.
@@ -57,7 +58,7 @@ def list_trades(
     counterparty: str | None = None,
     side: str | None = None,
     state: str | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """Trades in the book. side: buy or sell (our side). state: inferred (waiting for a person
     to confirm), confirmed, rejected or cancelled; default is inferred and confirmed together.
     tenor matches either leg of a spread."""
@@ -68,26 +69,26 @@ def list_trades(
 @mcp.tool()
 def get_mark_to_market(
     product: str | None = None, counterparty: str | None = None, include_unconfirmed: bool = True
-) -> dict:
+) -> dict[str, Any]:
     """P&L of live trades against today's curve, split by currency (USD or EUR)."""
     return book.mark_to_market(store(), product, counterparty, include_unconfirmed)
 
 
 @mcp.tool()
-def get_curve_shift_pnl(product: str, shift: float, include_unconfirmed: bool = True) -> dict:
+def get_curve_shift_pnl(product: str, shift: float, include_unconfirmed: bool = True) -> dict[str, Any]:
     """P&L change if the whole curve for one product moves by `shift` in its price unit
     (e.g. 1.0 = one dollar per barrel for BRENT). Spreads are unaffected by a parallel move."""
     return book.curve_shift_pnl(store(), product, shift, include_unconfirmed)
 
 
 @mcp.tool()
-def reconcile_with_exchange() -> dict:
+def reconcile_with_exchange() -> dict[str, Any]:
     """Match the book against exchange clearing confirms and list the breaks."""
     return book.reconcile(store())
 
 
 @mcp.tool()
-def get_trade_history(trade_id: str) -> dict:
+def get_trade_history(trade_id: str) -> dict[str, Any]:
     """Every event on a trade: captured, amended, cancelled, confirmed, rejected; who and when."""
     return {"trade_id": trade_id, "events": store().history(trade_id)}
 
