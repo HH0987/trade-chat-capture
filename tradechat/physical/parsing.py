@@ -11,6 +11,9 @@ from datetime import date
 
 from .refdata import TRADE_DATE
 
+CENTURY = 2000  # two-digit years in recaps ('25') are this century
+CENTURY_CUTOFF = 100
+
 MONTHS = {
     m: i + 1 for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])
 }
@@ -24,7 +27,7 @@ def _month(word: str) -> int:
 def _year_for(month: int, trade_date: date, explicit: str | None = None) -> int:
     if explicit:
         y = int(explicit)
-        return y + 2000 if y < 100 else y
+        return y + CENTURY if y < CENTURY_CUTOFF else y
     # A month with no year is the next one on or after the trade date's month.
     return trade_date.year if month >= trade_date.month else trade_date.year + 1
 

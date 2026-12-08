@@ -12,6 +12,12 @@ import random
 from .refdata import CONTRACT_SPECS, TENORS, TRADE_DATE, curve_price
 from .schema import Status, TradeTicket
 
+# Synthetic clearing feed: a random draw below each cut-off gives that kind of break
+# (4% missing at the exchange, 6% price one tick off, 5% wrong lots; the rest match).
+MISSING_BELOW = 0.04
+PRICE_BREAK_BELOW = 0.10
+VOLUME_BREAK_BELOW = 0.15
+
 
 def generate_confirms(rows: list[dict], seed: int = 11) -> tuple[list[dict], list[dict]]:
     rng = random.Random(seed)
@@ -32,14 +38,14 @@ def generate_confirms(rows: list[dict], seed: int = 11) -> tuple[list[dict], lis
             "price": t.price,
         }
         x = rng.random()
-        if x < 0.04:
+        if x < MISSING_BELOW:
             injected.append({"type": "NOT_AT_EXCHANGE", "trade_id": tid})
             continue
-        if x < 0.10:
+        if x < PRICE_BREAK_BELOW:
             tick = CONTRACT_SPECS[t.product.value]["tick"]
             c["price"] = round(t.price + rng.choice([-1, 1]) * tick, 6)
             injected.append({"type": "MISMATCH", "trade_id": tid, "confirm_id": cid, "field": "price"})
-        elif x < 0.15:
+        elif x < VOLUME_BREAK_BELOW:
             c["volume_lots"] = t.volume_lots + rng.choice([-5, 5, 10])
             if c["volume_lots"] <= 0:
                 c["volume_lots"] = t.volume_lots + 5

@@ -10,6 +10,8 @@ from enum import Enum
 from .refdata import CONTRACT_SPECS, COUNTERPARTIES, TRADER_DIRECTORY, curve_price
 from .schema import Status, TradeTicket
 
+TICK_EPSILON = 1e-6  # allows for floating-point error when checking a price is a whole number of ticks
+
 
 class Flag(str, Enum):
     MISSING_FIELD = "MISSING_FIELD"
@@ -69,7 +71,7 @@ def validate(ticket: TradeTicket) -> list[dict]:
 
     if ticket.price is not None:
         ticks = ticket.price / spec["tick"]
-        if abs(ticks - round(ticks)) > 1e-6:
+        if abs(ticks - round(ticks)) > TICK_EPSILON:
             out.append(
                 {"flag": Flag.OFF_TICK.value, "detail": f"{ticket.price} is not a multiple of tick {spec['tick']}"}
             )

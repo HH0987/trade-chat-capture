@@ -12,6 +12,8 @@ from typing import Literal
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+MIN_JWT_SECRET_CHARS = 32  # 256 bits, the HS256 key size
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="TRADECHAT_", extra="ignore", env_ignore_empty=True)
@@ -61,7 +63,7 @@ class Settings(BaseSettings):
         if self.env == "prod":
             if self.auth_mode == "none":
                 raise ValueError("auth_mode=none is not allowed in prod")
-            if self.auth_mode == "hs256" and len(self.jwt_secret) < 32:
+            if self.auth_mode == "hs256" and len(self.jwt_secret) < MIN_JWT_SECRET_CHARS:
                 raise ValueError("prod with hs256 needs TRADECHAT_JWT_SECRET of at least 32 characters")
             if self.auth_mode == "jwks" and not (self.jwks_url and self.jwt_issuer):
                 raise ValueError("auth_mode=jwks needs TRADECHAT_JWKS_URL and TRADECHAT_JWT_ISSUER")

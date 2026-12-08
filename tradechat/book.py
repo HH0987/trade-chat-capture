@@ -12,6 +12,8 @@ from collections import defaultdict
 from .refdata import CONTRACT_SPECS, COUNTERPARTIES, curve_price
 from .store import TradeStore
 
+PRICE_EPSILON = 1e-9  # book and exchange values closer than this are treated as equal
+
 LIVE = ("inferred", "confirmed")
 
 
@@ -180,7 +182,7 @@ def reconcile(store: TradeStore) -> dict:
             diff = {
                 f: {"book": b[f], "exchange": c[f]}
                 for f in ("volume_lots", "price")
-                if b[f] is None or abs(b[f] - c[f]) > 1e-9
+                if b[f] is None or abs(b[f] - c[f]) > PRICE_EPSILON
             }
             breaks.append({"type": "MISMATCH", "trade_id": b["trade_id"], "confirm_id": c["confirm_id"], "diff": diff})
             del rest_c[c["confirm_id"]]

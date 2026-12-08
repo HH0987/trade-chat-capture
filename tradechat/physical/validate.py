@@ -44,6 +44,8 @@ MAX_QTY_FACTOR = 2.5  # ...or larger than 2.5x
 MAX_TOLERANCE_PCT = 10  # operational tolerance is normally 5-10%
 MAX_PRICING_LAG_DAYS = 45  # a fixed pricing range should sit near the laycan
 NEAR_MONTH_OFFSETS = (0, 1, 11)  # month-average pricing in the laycan month or either side
+MIN_QUOTE_CHARS = 2  # a one-character 'quote' proves nothing
+FLOAT_EPSILON = 1e-6  # numbers closer than this count as the same term
 
 Flag = dict[str, str]
 Rule = Callable[[PhysicalDeal], list[Flag]]
@@ -219,7 +221,7 @@ def check_evidence(x: PhysicalExtraction, thread: Thread) -> list[dict]:
     # so a quote like "e.hart: done at +0.75" is found.
     source = _norm(thread.render())
     out = []
-    bad = [e.field for e in x.evidence if _norm(e.quote) not in source or len(_norm(e.quote)) < 2]
+    bad = [e.field for e in x.evidence if _norm(e.quote) not in source or len(_norm(e.quote)) < MIN_QUOTE_CHARS]
     if bad:
         out.append(_f("EVIDENCE_NOT_FOUND", ", ".join(sorted(set(bad)))))
     covered = {_term(e.field) for e in x.evidence if e.field not in bad}
@@ -261,7 +263,7 @@ def diff_fields(a: PhysicalDeal, b: PhysicalDeal) -> list[str]:
         if hasattr(y, "model_dump"):
             y = y.model_dump(mode="json")
         if isinstance(x, float) or isinstance(y, float):
-            if x is None or y is None or abs(x - y) > 1e-6:
+            if x is None or y is None or abs(x - y) > FLOAT_EPSILON:
                 out.append(f)
         elif x != y:
             out.append(f)
