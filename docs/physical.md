@@ -53,20 +53,22 @@ The shorthand is varied throughout: 600kb, 1.2mb, 30kt, +55c, 2-1-2, BL+30, "sel
 
 ## Results
 
-| | Correct deals (sanity check) | Recap parser only (120 threads) | LLM agent, Gemini, live run 7 (39 test threads) |
-|---|---|---|---|
-| Status accuracy | 100% | 73.3% | **100%** |
-| False agreements | 0 | 0 | **0** |
-| Deal exact match | 100% | 48.3% | **83.3%** (25 of 30) |
-| Recap mismatches caught | 100% | 0% (it trusts the recap) | **100%** |
-| Auto-booked, one source | 67, 0 wrong | **48, 19 wrong** | 21, **3 wrong** |
-| Auto-booked, two sources agree | 29, 0 wrong | not possible (one source) | 5, **0 wrong** |
+| | Correct deals (sanity check) | Recap parser only (120 threads) | LLM agent, Gemini, live run 7 (39 test threads) | LLM agent, Gemini, live run 8 (36 test threads) |
+|---|---|---|---|---|
+| Status accuracy | 100% | 73.3% | **100%** | **100%** |
+| False agreements | 0 | 0 | **0** | **0** |
+| Deal exact match | 100% | 48.3% | 83.3% (25 of 30) | **89.3%** (25 of 28) |
+| Recap mismatches caught | 100% | 0% (it trusts the recap) | **100%** | **100%** |
+| Auto-booked, one source | 67, 0 wrong | **48, 19 wrong** | 21, 3 wrong | 18, 2 wrong |
+| Auto-booked, two sources agree | 29, 0 wrong | not possible (one source) | 5, **0 wrong** | 5, **0 wrong** |
 
-On real model output (gemini-3.5-flash-lite, run 7 on the held-out test set), the agent got every deal's status right and caught every recap contradiction.
-- **One-source policy:** booking on the chat alone would have auto-booked 21 deals, 3 of them wrong.
-- **Two-source policy:** it auto-booked 5, none wrong.
+On real model output (gemini-3.5-flash-lite on the held-out test set), the agent got every deal's status right and caught every recap contradiction in both runs.
+- **One-source policy:** booking on the chat alone would have auto-booked 18 to 21 deals, 2 or 3 of them wrong.
+- **Two-source policy:** it auto-booked 5, none wrong, both times.
 
-Four of the 5 wrong deals filled in a discharge port on an FOB deal, where there isn't one. The fifth took the governing law from the recap instead of the chat. One of the 40 threads didn't run because Gemini returned "503: high demand"; it was reported, not scored.
+Run 7's misses: four FOB deals with a discharge port filled in (there isn't one on FOB), one of them the model writing the word "null" as the port, and one governing law taken from the recap instead of the chat. Since then the schema turns placeholder text ("null", "n/a") into a real blank. Run 8's three misses: two FOB deals with a discharge port again (one also read as CIF), and one grade written as "ULSD10PPM-NWE" instead of the code `ULSD_10PPM`. Both are fixable in code (drop the discharge port on FOB; map grade spellings to codes as benchmarks already are), but those fixes were spotted on the test set, so they'd need checking on fresh threads before the score counts.
+
+Threads that didn't run (Gemini "503: high demand", or the free daily quota running out) are reported, not scored: 1 in run 7, 4 in run 8.
 
 ```bash
 python -m eval.run_physical_eval --engine truth

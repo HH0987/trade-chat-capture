@@ -227,18 +227,26 @@ Questions cover positions by month and product, confirmed-only positions, trades
 |---|---|
 | Book tools called directly | 50 / 50 (SQLite and Postgres) |
 | LangChain agent, plain-English questions (Gemini, live run 7) | **30 / 30** |
+| Same, after adding document search to the agent (live run 8) | 10 / 10 (the free daily quota ran out after 10) |
 
 #### 4. Search over conversations
 
 `eval/run_retrieval_eval.py` asks plain-English questions about the 120 held-out threads, where the right answers come from how each thread was generated or what it actually says, never from the search being tested. Three of the eight topic questions share no words with their answers ("travelling to Switzerland" → "Geneva"). Each question runs with words only, meaning only, and hybrid.
 
-| Offline embedder (word hashing, no API) | words only | meaning only | hybrid |
+| Gemini `gemini-embedding-001` (live run 8) | words only | meaning only | **hybrid** |
 |---|---|---|---|
-| Topic questions: precision@5 | 42% | 38% | 42% |
-| ...no shared words: precision@5 | 0% | 27% | 27% |
-| Cargo lookups ("the Ekofisk cargo with Halyard loading in February"): hit@5 | 97% | 63% | 87% |
+| Topic questions: precision@5 | 42% | 62% | **60%** |
+| Topic questions: recall@10 | 34% | 48% | **49%** |
+| ...no shared words ("Switzerland" → "Geneva"): precision@5 | 0% | 47% | **47%** |
+| Cargo lookups ("the Ekofisk cargo with Halyard loading in February"): hit@5 | 97% | 100% | **100%** |
+| Cargo lookups: MRR (1 = always first) | 83% | 73% | **93%** |
 
-The offline embedder only matches shared words, so it is a floor, not a result: it shows keyword search can't answer the no-shared-words questions at all. Gemini embeddings, and the book agent answering the questions end to end with cited sources, are measured in the live CI run. Scores are identical on SQLite and on Postgres + pgvector.
+- **Meaning search is what makes this work:** keyword search finds nothing at all for questions that share no words with the answer.
+- **Hybrid is the right default:** as good as meaning-only on topics, and far better at ranking the exact cargo first (MRR 93% vs 73%), because grade names and counterparties are exact words.
+- **Where it's weak:** "which negotiations are still waiting on credit sign-off?" (20%). Threads where the subject was lifted read almost the same as ones where it's still open. That's a question about a deal's *state*, which the book answers exactly (`deal_status = subject`), so the agent should use the book for it, not search.
+- The offline word-hashing embedder used in tests scores 27% on the no-shared-words questions: a floor, not a result. Scores are identical on SQLite and on Postgres + pgvector.
+
+The book agent answering these questions end to end, with cited sources, ran out of free daily quota in run 8; it is the next live run.
 
 ### Live runs against Gemini (free tier)
 
