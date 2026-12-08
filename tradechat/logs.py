@@ -23,7 +23,10 @@ class _ContextFilter(logging.Filter):
 
 
 class JsonFormatter(logging.Formatter):
+    """One JSON object per log line, carrying the request id, for CloudWatch queries."""
+
     def format(self, record: logging.LogRecord) -> str:
+        """Render a log record as JSON."""
         out = {
             "ts": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(record.created)) + f".{int(record.msecs):03d}Z",
             "level": record.levelname,
@@ -37,6 +40,7 @@ class JsonFormatter(logging.Formatter):
 
 
 def setup_logging() -> None:
+    """Configure logging once: JSON in production, readable text locally."""
     cfg = settings()
     handler = logging.StreamHandler()
     handler.addFilter(_ContextFilter())

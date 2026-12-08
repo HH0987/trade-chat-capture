@@ -102,6 +102,7 @@ HANDLERS = {"futures_extract": _futures, "physical_extract": _physical, "ask": _
 
 
 async def process_job(job_id: str, store: TradeStore | None = None) -> dict[str, Any] | None:
+    """Run one job: claim it, call its handler, and record the result or the error."""
     store = store or TradeStore()
     js = JobStore(store)
     job = js.start(job_id)

@@ -1,5 +1,7 @@
-"""Lambda that upgrades the database to the latest migration. Invoked once per deploy
-(see docs/deploy.md); the API's /ready reports 503 until the database is at head."""
+"""Lambda that upgrades the database to the latest migration.
+
+Invoked once per deploy (see docs/deploy.md); the API's /ready reports 503 until the database is at head.
+"""
 
 from __future__ import annotations
 

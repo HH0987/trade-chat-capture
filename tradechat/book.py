@@ -27,7 +27,7 @@ def _sign(side: str) -> int:
 
 
 def _legs(t: dict[str, Any]) -> list[tuple[str, int]]:
-    """A spread is two legs: buying MAR27/APR27 is long MAR27, short APR27."""
+    """Split a trade into signed legs: buying MAR27/APR27 is long MAR27, short APR27."""
     s = _sign(t["side"]) * t["volume_lots"]
     if t["structure"] == "spread":
         a, b = t["tenor"].split("/")
@@ -94,6 +94,7 @@ def list_trades(
     side: str | None = None,
     state: str | None = None,
 ) -> list[dict[str, Any]]:
+    """Live trades, filtered by any of product, tenor, counterparty, side or state."""
     states = (state,) if state else LIVE
     rows = _filter(store.trades(states), product, counterparty, side, tenor)
     keep = (
@@ -147,6 +148,7 @@ def curve_shift_pnl(store: TradeStore, product: str, shift: float, include_uncon
 
 
 def list_counterparties() -> list[dict[str, Any]]:
+    """Every counterparty with its code, name and status."""
     return [{"code": c, **v} for c, v in COUNTERPARTIES.items()]
 
 

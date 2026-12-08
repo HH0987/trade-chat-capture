@@ -15,6 +15,8 @@ TICK_EPSILON = 1e-6  # allows for floating-point error when checking a price is 
 
 
 class Flag(str, Enum):
+    """Reasons a futures ticket needs a person to look at it."""
+
     MISSING_FIELD = "MISSING_FIELD"
     INVALID_TENOR = "INVALID_TENOR"
     OFF_TICK = "OFF_TICK"

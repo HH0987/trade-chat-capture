@@ -15,7 +15,7 @@ from .validate import check_evidence, cross_check, enrich, validate_deal
 
 
 def assess(thread: Thread, x: PhysicalExtraction | None, has_evidence: bool, engine: str) -> dict[str, Any]:
-    """Flags and routing for one engine output."""
+    """Work out the flags and routing for one engine output."""
     if x is None:
         return {"flags": ["NO_OUTPUT"], "auto_one": False, "auto_two": False}
     unreadable: list[dict[str, Any]] = []

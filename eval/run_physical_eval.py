@@ -30,18 +30,21 @@ NO_TRUTH_FLAGS = {"EVIDENCE_NOT_FOUND", "EVIDENCE_MISSING"}
 
 
 def wrong_fields(pred: PhysicalDeal, truth: PhysicalDeal) -> list[str]:
+    """Names of the deal terms where the prediction differs from the truth."""
     out = diff_fields(pred, truth)
     out += [f for f in ("counterparty_trader", "counterparty") if getattr(pred, f) != getattr(truth, f)]
     return out
 
 
 def correct(pred: PhysicalDeal | None, truth: PhysicalDeal) -> bool:
+    """Return True if the predicted deal matches the truth on every term."""
     if pred is None or pred.status != truth.status:
         return False
     return truth.status == DealStatus.NOT_AGREED or not wrong_fields(pred, truth)
 
 
 def score(rows, extractions, assessments) -> dict:
+    """Score physical extractions: status, exact match, recap mismatches, and what each routing policy would book."""
     n = len(rows)
     st = Counter()
     field_ok, field_n = Counter(), Counter()
@@ -119,6 +122,7 @@ def score(rows, extractions, assessments) -> dict:
 
 
 def to_md(name: str, s: dict) -> str:
+    """Format a score as markdown for the CI summary."""
     r = s["routing"]
     lines = [
         f"## Physical deals: {name}",
@@ -153,6 +157,7 @@ def to_md(name: str, s: dict) -> str:
 
 
 def main() -> None:
+    """Run the physical deal eval from the command line."""
     from tradechat.mcp_agent import setup_logging
 
     setup_logging()

@@ -17,6 +17,8 @@ from .store import DEFAULT_URL
 
 
 class BookAnswer(BaseModel):
+    """The book agent's answer: a value with its unit, plus how it was worked out."""
+
     answer: str = Field(description="One or two plain sentences answering the question")
     value: float | None = Field(
         default=None, description="The headline number, unrounded, if the question asks for one"
@@ -35,10 +37,13 @@ Every number must come from a tool result; never estimate or work numbers out fr
 
 
 def book_client(db_url: str = DEFAULT_URL) -> MultiServerMCPClient:
+    """MCP client for the read-only book server, pointed at the given database."""
     return stdio_client("desk-book", "mcp_server.book_server", {"TRADECHAT_DB_URL": db_url})
 
 
 class BookAgent(MCPAgent[BookAnswer]):
+    """Answers questions about the book by calling read-only tools, never by writing SQL itself."""
+
     server_name = "desk-book"
     system_prompt = SYSTEM_PROMPT
     response_format = BookAnswer
@@ -48,15 +53,18 @@ class BookAgent(MCPAgent[BookAnswer]):
         self.db_url = db_url
 
     def client(self) -> MultiServerMCPClient:
+        """MCP client for the read-only book server."""
         return book_client(self.db_url)
 
     async def ask(self, question: str) -> tuple[BookAnswer, dict[str, Any]]:
+        """Answer one question."""
         return await self.run(question)
 
 
 async def ask_many(
     questions: list[str], model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL, concurrency: int | None = None
 ) -> list[tuple[BookAnswer | None, dict[str, Any]]]:
+    """Answer a batch of questions over one MCP session."""
     return await run_many(BookAgent(model, db_url), questions, concurrency)
 
 

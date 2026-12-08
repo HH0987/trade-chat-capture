@@ -19,11 +19,13 @@ EXCLUDE = ("image", "tts", "audio", "live", "embedding", "vision", "thinking", "
 
 
 def version(name: str) -> tuple:
+    """Sort key: the Gemini version number in a model name."""
     m = re.search(r"gemini-(\d+(?:\.\d+)?)", name)
     return (float(m.group(1)) if m else 0.0, name)
 
 
 def pick(names: list[str]) -> str:
+    """Choose the newest stable Flash model, falling back to Flash-Lite."""
     flash = [n for n in names if "flash" in n and not any(x in n for x in EXCLUDE)]
     stable = [n for n in flash if "lite" not in n and "preview" not in n and "latest" not in n]
     lite = [n for n in flash if "lite" in n and "preview" not in n and "latest" not in n]
@@ -34,6 +36,7 @@ def pick(names: list[str]) -> str:
 
 
 def main() -> None:
+    """Print the chosen model for the current API key."""
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if not key:
         sys.exit("GEMINI_API_KEY not set")

@@ -55,28 +55,30 @@ Conventions on this desk:
 
 
 def render_chat(chat: Chat) -> str:
+    """Turn a chat into the plain text the model reads: header, then one line per message."""
     lines = [f"trade_date: {chat.trade_date}", f"our_trader: {chat.our_trader}", "chat:"]
     lines += [f"[{m.ts}] {m.speaker}: {m.text}" for m in chat.messages]
     return "\n".join(lines)
 
 
 def mcp_client() -> MultiServerMCPClient:
+    """MCP client for the reference-data server."""
     return stdio_client("desk-refdata", "mcp_server.server")
 
 
 class TicketAgent(MCPAgent[TradeTicket]):
+    """Reads a futures chat into a TradeTicket, using the reference-data tools to check its work."""
+
     server_name = "desk-refdata"
     system_prompt = SYSTEM_PROMPT
     response_format = TradeTicket
 
     def client(self) -> MultiServerMCPClient:
+        """MCP client for the reference-data server."""
         return mcp_client()
 
-    @property
-    def actor(self) -> str:
-        return f"agent:{self.model_name}"
-
     async def extract(self, chat: Chat) -> tuple[TradeTicket, dict[str, Any]]:
+        """Extract one chat and fill in the counterparty code from reference data."""
         ticket, meta = await self.run(render_chat(chat))
         return enrich(ticket), meta
 

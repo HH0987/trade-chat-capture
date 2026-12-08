@@ -31,6 +31,7 @@ def _one_tenor(mon, yy, code, digit) -> str | None:
 
 
 def find_tenor(text: str):
+    """First tenor or spread mentioned in the text, with whether it is a spread."""
     for m in TENOR_RE.finditer(text):
         a = _one_tenor(*m.group(1, 2, 3, 4))
         b = _one_tenor(*m.group(5, 6, 7, 8))
@@ -40,6 +41,7 @@ def find_tenor(text: str):
 
 
 def find_product(text: str):
+    """First product mentioned in the text, matching the longest alias first."""
     t = " " + text.lower() + " "
     for prod, aliases in PRODUCT_ALIASES.items():
         for a in sorted(aliases, key=len, reverse=True):
@@ -49,6 +51,7 @@ def find_product(text: str):
 
 
 def extract(chat: Chat) -> TradeTicket:
+    """Rule-based ticket extraction: the yardstick the agent has to beat."""
     msgs = chat.messages
     our = chat.our_trader
     others = [m.speaker for m in msgs if m.speaker != our]

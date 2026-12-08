@@ -63,10 +63,12 @@ class CallLogger(AsyncCallbackHandler):
     async def on_chat_model_start(
         self, serialized: dict[str, Any], messages: list[list[BaseMessage]], *, run_id: UUID, **kw: Any
     ) -> None:
+        """Start the clock on a model call."""
         self.t[run_id] = time.monotonic()
         log.info("%s model call start (%d messages)", self.item, len(messages[0]) if messages else 0)
 
     async def on_llm_end(self, response: LLMResult, *, run_id: UUID, **kw: Any) -> None:
+        """Log how long the model call took, its tokens, and which tools it chose."""
         dt = time.monotonic() - self.t.pop(run_id, time.monotonic())
         try:
             msg = getattr(response.generations[0][0], "message", None)
@@ -85,23 +87,28 @@ class CallLogger(AsyncCallbackHandler):
         )
 
     async def on_llm_error(self, error: BaseException, *, run_id: UUID, **kw: Any) -> None:
+        """Log a failed model call."""
         dt = time.monotonic() - self.t.pop(run_id, time.monotonic())
         log.warning("%s model call FAILED after %.1fs: %s", self.item, dt, str(error)[:300])
 
     async def on_tool_start(self, serialized: dict[str, Any], input_str: str, *, run_id: UUID, **kw: Any) -> None:
+        """Start the clock on a tool call and record it in the trace."""
         self.t[run_id] = time.monotonic()
         self.trace.append(f"tool {(serialized or {}).get('name')}({str(input_str)[:80]})")
         log.info("%s tool %s(%s)", self.item, (serialized or {}).get("name"), str(input_str)[:120])
 
     async def on_tool_end(self, output: Any, *, run_id: UUID, **kw: Any) -> None:
+        """Log how long the tool call took."""
         log.info("%s tool done %.2fs", self.item, time.monotonic() - self.t.pop(run_id, time.monotonic()))
 
     async def on_tool_error(self, error: BaseException, *, run_id: UUID, **kw: Any) -> None:
+        """Log a failed tool call and record it in the trace."""
         self.trace.append(f"tool error: {str(error)[:120]}")
         log.warning("%s tool FAILED: %s", self.item, str(error)[:300])
 
 
 def setup_logging() -> None:
+    """Configure logging (kept here so agent scripts need one import)."""
     from .logs import setup_logging as _setup
 
     _setup()
@@ -112,6 +119,7 @@ class QuotaExhausted(RuntimeError):
 
 
 def check_model_config(model: str) -> None:
+    """Fail early with a clear message if the model's API key is not set."""
     provider = model.split(":", 1)[0]
     keys = KEY_FOR_PROVIDER.get(provider)
     if keys and not any(os.environ.get(k) for k in keys):
@@ -124,6 +132,7 @@ _limiters: dict[float, InMemoryRateLimiter] = {}
 
 
 def make_llm(model: str) -> BaseChatModel:
+    """Build the chat model with temperature 0, timeouts, retries and the shared rate limiter."""
     check_model_config(model)
     cfg = settings()
     rpm = cfg.rpm
@@ -143,6 +152,7 @@ def make_llm(model: str) -> BaseChatModel:
 
 
 def stdio_client(name: str, module: str, extra_env: dict[str, Any] | None = None) -> MultiServerMCPClient:
+    """MCP client that starts the given server module as a subprocess over stdio."""
     return MultiServerMCPClient(
         {
             name: {
@@ -167,6 +177,8 @@ def _is_daily_quota(e: Exception) -> bool:
 
 
 class MCPAgent[T]:
+    """Base for the agents: a LangChain agent over one persistent MCP session, returning type T."""
+
     server_name: str
     system_prompt: str
     response_format: type[T]
@@ -178,6 +190,7 @@ class MCPAgent[T]:
         self.max_steps = settings().max_steps
 
     def client(self) -> MultiServerMCPClient:
+        """Return the MCP client for this agent's server. Subclasses provide it."""
         raise NotImplementedError
 
     def build(self, tools: list[BaseTool]) -> Any:
@@ -195,15 +208,18 @@ class MCPAgent[T]:
 
     @property
     def actor(self) -> str:
+        """Who to record as the author of what this agent writes."""
         return f"agent:{self.model_name}"
 
     async def __aenter__(self) -> Self:
+        """Open the MCP session and build the agent with its tools."""
         self._stack = AsyncExitStack()
         session = await self._stack.enter_async_context(self.client().session(self.server_name))
         self._agent = self.build(await load_mcp_tools(session))
         return self
 
     async def __aexit__(self, *exc: object) -> None:
+        """Close the MCP session."""
         if self._stack is not None:
             await self._stack.aclose()
         self._stack, self._agent = None, None
@@ -289,6 +305,7 @@ async def run_many[T](
 
 
 def usage_summary(metas: list[dict[str, Any]]) -> dict[str, Any]:
+    """Totals across a batch: items done and failed, model calls, tokens, time."""
     done = [m for m in metas if "error" not in m]
     errors = [m["error"] for m in metas if "error" in m]
     return {

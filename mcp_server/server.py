@@ -102,8 +102,11 @@ SELL_WORDS = {"yours", "hit", "sell", "sold"}
 
 @mcp.tool()
 def normalise_product(text: str) -> dict[str, Any]:
-    """Trader's product word -> product code. E.g. 'cl' and 'wti' -> WTI; 'b', 'brt', 'ice b' -> BRENT;
-    'go', 'lsgo' -> GASOIL; 'henry', 'ng', 'hh' -> HH; 'ttf', 'dutch gas' -> TTF."""
+    """Trader's product word -> product code.
+
+    E.g. 'cl' and 'wti' -> WTI; 'b', 'brt', 'ice b' -> BRENT;
+    'go', 'lsgo' -> GASOIL; 'henry', 'ng', 'hh' -> HH; 'ttf', 'dutch gas' -> TTF.
+    """
     t = text.strip().lower()
     for prod, aliases in PRODUCT_ALIASES.items():
         if t == prod.lower() or t in aliases:
@@ -151,6 +154,7 @@ def check_ticket(ticket: TradeTicket) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Serve the reference-data tools over stdio."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--transport", default="stdio", choices=["stdio", "sse", "streamable-http"])
     a = ap.parse_args()

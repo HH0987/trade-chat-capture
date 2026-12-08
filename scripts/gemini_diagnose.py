@@ -23,6 +23,7 @@ BASE = "https://generativelanguage.googleapis.com/v1beta"
 
 
 def list_models() -> list[str]:
+    """Model names the API key can see."""
     req = urllib.request.Request(f"{BASE}/models?pageSize=200", headers={"x-goog-api-key": KEY})
     data = json.load(urllib.request.urlopen(req, timeout=30))
     return [
@@ -33,6 +34,7 @@ def list_models() -> list[str]:
 
 
 def timed(fn):
+    """Run a call and return whether it worked, how long it took, and a short result or error."""
     t0 = time.monotonic()
     try:
         out = fn()
@@ -42,6 +44,7 @@ def timed(fn):
 
 
 def raw(model: str):
+    """Call the Gemini REST API directly, bypassing LangChain, to isolate provider problems."""
     body = json.dumps({"contents": [{"parts": [{"text": "Reply with the single word OK."}]}]}).encode()
     req = urllib.request.Request(
         f"{BASE}/models/{model}:generateContent",
@@ -54,6 +57,7 @@ def raw(model: str):
 
 
 def lc(model: str, **kw):
+    """Make a plain call through LangChain."""
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     m = ChatGoogleGenerativeAI(model=model, max_retries=0, timeout=120, **kw)
@@ -62,6 +66,7 @@ def lc(model: str, **kw):
 
 
 def lc_tool(model: str, **kw):
+    """Make a tool-calling call through LangChain, the path the agents use."""
     from langchain_core.tools import tool
     from langchain_google_genai import ChatGoogleGenerativeAI
 
@@ -76,6 +81,7 @@ def lc_tool(model: str, **kw):
 
 
 def main() -> None:
+    """Run each check for each candidate model and print a table."""
     names = list_models()
     flash = sorted(n for n in names if "flash" in n)
     chosen = pick(names)

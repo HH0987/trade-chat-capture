@@ -61,7 +61,7 @@ def _f(flag: str, detail: str) -> Flag:
 
 
 def check_subject(d: PhysicalDeal) -> list[Flag]:
-    """A deal agreed 'subject to' something is not firm until the condition is lifted."""
+    """Flag a deal agreed 'subject to' a condition: it is not firm until that is lifted."""
     if d.status == DealStatus.SUBJECT:
         return [_f("SUBJECT_OPEN", "agreed subject to a condition that is still open")]
     return []
@@ -74,7 +74,7 @@ def check_required(d: PhysicalDeal) -> list[Flag]:
 
 
 def check_counterparty(d: PhysicalDeal) -> list[Flag]:
-    """The counterparty trader must map to a known, active legal entity."""
+    """Flag a counterparty trader who does not map to a known, active legal entity."""
     if not d.counterparty_trader:
         return []
     code = TRADER_DIRECTORY.get(d.counterparty_trader)
@@ -86,7 +86,7 @@ def check_counterparty(d: PhysicalDeal) -> list[Flag]:
 
 
 def check_laycan(d: PhysicalDeal) -> list[Flag]:
-    """The loading window must run forwards, be a normal width and be in the future."""
+    """Flag a loading window that runs backwards, is unusually wide, or has already started."""
     if not (d.laycan_start and d.laycan_end):
         return []
     out = []
@@ -124,7 +124,7 @@ def check_grade(d: PhysicalDeal) -> list[Flag]:
 
 
 def check_gtc(d: PhysicalDeal) -> list[Flag]:
-    """The general terms named must be ones the desk recognises."""
+    """Flag general terms the desk does not recognise."""
     return [_f("UNKNOWN_GTC", d.gtc)] if d.gtc and d.gtc not in GTCS else []
 
 
@@ -148,7 +148,7 @@ def check_ports(d: PhysicalDeal) -> list[Flag]:
 
 
 def check_pricing_window(d: PhysicalDeal) -> list[Flag]:
-    """The pricing period should sit close to when the cargo loads."""
+    """Flag a pricing period that sits far from when the cargo loads."""
     if not (d.price and d.laycan_start):
         return []
     w = d.price.window
@@ -256,6 +256,7 @@ COMPARE = [
 
 
 def diff_fields(a: PhysicalDeal, b: PhysicalDeal) -> list[str]:
+    """Names of the terms where two readings of a deal differ."""
     out = []
     for f in COMPARE:
         x, y = getattr(a, f), getattr(b, f)
@@ -272,6 +273,7 @@ def diff_fields(a: PhysicalDeal, b: PhysicalDeal) -> list[str]:
 
 
 def cross_check(chat_deal: PhysicalDeal, recap_deal: PhysicalDeal | None) -> list[dict[str, Any]]:
+    """Flag any term where the chat and the recap email disagree."""
     if recap_deal is None or chat_deal.status == DealStatus.NOT_AGREED:
         return []
     fields = diff_fields(chat_deal, recap_deal)
@@ -304,8 +306,11 @@ def _canon_benchmark(code: str) -> str:
 
 
 def enrich(d: PhysicalDeal) -> PhysicalDeal:
-    """Resolved in code, whatever the model said: the counterparty code from the chat handle,
-    and the GTC name against the known list (unrecognised names stay as written and get flagged)."""
+    """Resolve names and codes in code, whatever the model said.
+
+    Sets the counterparty code from the chat handle, maps the benchmark to its standard code, and
+    checks the GTC name against the known list (unknown names stay as written and get flagged).
+    """
     upd: dict[str, Any] = {"gtc": _canon_gtc(d.gtc)}
     if d.price is not None:
         upd["price"] = d.price.model_copy(update={"benchmark": _canon_benchmark(d.price.benchmark)})

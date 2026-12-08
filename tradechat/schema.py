@@ -8,22 +8,30 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class Status(str, Enum):
+    """Whether a trade was done, cancelled, or only discussed."""
+
     DONE = "done"  # agreed by both sides and still standing at the end of the chat
     CANCELLED = "cancelled"  # agreed, then cancelled before the chat ended
     DISCUSSED = "discussed"  # prices talked about, nothing agreed
 
 
 class Side(str, Enum):
+    """Whether we buy or sell."""
+
     BUY = "buy"  # our desk buys
     SELL = "sell"  # our desk sells
 
 
 class Structure(str, Enum):
+    """Outright single month, or a spread between two months."""
+
     OUTRIGHT = "outright"
     SPREAD = "spread"  # calendar spread: buy = buy first leg, sell second leg
 
 
 class Product(str, Enum):
+    """Futures products the desk trades."""
+
     BRENT = "BRENT"
     WTI = "WTI"
     GASOIL = "GASOIL"
@@ -32,12 +40,16 @@ class Product(str, Enum):
 
 
 class Message(BaseModel):
+    """One line of trader chat."""
+
     ts: str = Field(description="HH:MM:SS timestamp")
     speaker: str = Field(description="Chat handle of the sender")
     text: str
 
 
 class Chat(BaseModel):
+    """A chat between our trader and a broker or counterparty."""
+
     chat_id: str
     trade_date: str = Field(description="ISO date the chat took place")
     our_trader: str = Field(description="Handle of our desk's trader; side is from our perspective")
@@ -45,6 +57,8 @@ class Chat(BaseModel):
 
 
 class TradeTicket(BaseModel):
+    """The trade read from a chat: what a ticket in the book needs."""
+
     status: Status
     side: Side | None = None
     product: Product | None = None

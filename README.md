@@ -212,8 +212,18 @@ Any LangChain provider works: `--model openai:gpt-5.1`.
 
 ```bash
 pip install -r requirements-dev.lock
-pytest -q                          # 44 tests with Postgres (TRADECHAT_TEST_PG), 39 without; no API key needed
+pytest -q                          # 46 tests with Postgres (TRADECHAT_TEST_PG), 41 without; no API key needed
 ruff check . && mypy               # lint and type check, as CI does
+```
+
+CI enforces, on every push:
+- **PEP 8 style** and import order (ruff), plus bug-prone patterns (flake8-bugbear).
+- **PEP 257 docstrings** on every public module, class and function.
+- **`mypy --strict`** on all runtime code (API, agents, store, MCP servers).
+- **Complexity** at most 12 branches per function. Deal validation is one small function per rule.
+- **No unnamed thresholds** in runtime code, no module-level `global`, no `assert` outside tests.
+
+```bash
 
 # Local stack: Postgres + migrations + API
 export TRADECHAT_JWT_SECRET=$(python -c "import secrets;print(secrets.token_hex(32))")

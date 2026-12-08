@@ -114,6 +114,8 @@ def _terms(t: TradeTicket) -> dict[str, Any]:
 
 
 class TradeStore:
+    """The futures book: trades, their event history, clearing confirms and market curves."""
+
     def __init__(self, url: str = DEFAULT_URL, read_only: bool = False):
         # Lambda freezes between invocations, so pooled connections go stale: don't pool there.
         # Put RDS Proxy in front of Postgres to do the pooling instead.
@@ -135,6 +137,7 @@ class TradeStore:
 
     # ---- setup ----
     def reset(self) -> None:
+        """Drop and recreate all tables and load today's curves. For evals and tests only."""
         meta.drop_all(self.engine)
         meta.create_all(self.engine)
         with self.engine.begin() as cx:
@@ -148,6 +151,7 @@ class TradeStore:
             )
 
     def create(self) -> None:
+        """Create any missing tables. Production uses migrations instead."""
         meta.create_all(self.engine)
 
     # ---- writes ----
@@ -270,9 +274,11 @@ class TradeStore:
         return self._transition(trade_id, {"inferred"}, "confirmed", "CONFIRMED", user, seen_version)
 
     def reject(self, trade_id: str, user: str, reason: str, seen_version: int | None = None) -> int:
+        """Reject a trade with a reason, under the same rules as confirming."""
         return self._transition(trade_id, {"inferred"}, "rejected", "REJECTED", user, seen_version, reason)
 
     def load_confirms(self, rows: list[dict[str, Any]]) -> None:
+        """Replace the clearing confirms with the given rows."""
         with self.engine.begin() as cx:
             cx.execute(clearing_confirms.delete())
             if rows:
@@ -280,15 +286,18 @@ class TradeStore:
 
     # ---- reads ----
     def trades(self, states: tuple[str, ...] = ("inferred", "confirmed")) -> list[dict[str, Any]]:
+        """Trades in the given states."""
         with self.engine.connect() as cx:
             q = sa.select(trades).where(trades.c.state.in_(states)).order_by(trades.c.trade_id)
             return [dict(r) for r in cx.execute(q).mappings()]
 
     def history(self, trade_id: str) -> list[dict[str, Any]]:
+        """Every event on a trade in order."""
         with self.engine.connect() as cx:
             q = sa.select(trade_events).where(trade_events.c.trade_id == trade_id).order_by(trade_events.c.event_id)
             return [{**dict(r), "at": r["at"].isoformat()} for r in cx.execute(q).mappings()]
 
     def confirms(self) -> list[dict[str, Any]]:
+        """All clearing confirms."""
         with self.engine.connect() as cx:
             return [dict(r) for r in cx.execute(sa.select(clearing_confirms)).mappings()]

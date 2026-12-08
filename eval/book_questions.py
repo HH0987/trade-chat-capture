@@ -63,10 +63,12 @@ MTM_SQL = f"""
 
 
 def tenor_words(t: str) -> str:
+    """Write a tenor the way a person would say it, e.g. MAR27 -> 'March 2027'."""
     return f"{MONTH_NAMES[t[:3]]} 20{t[3:]}"
 
 
 def make_questions(store: TradeStore, n: int = 50, seed: int = 3) -> list[dict]:
+    """Build a seeded set of natural-language questions about the book, each with a structured spec."""
     rng = random.Random(seed)
     trades = store.trades()
     pts = sorted({(r["product"], m) for r in trades for m in r["tenor"].split("/")})
@@ -223,12 +225,13 @@ def make_questions(store: TradeStore, n: int = 50, seed: int = 3) -> list[dict]:
 
 
 def sql_answer(store: TradeStore, q: dict) -> float:
+    """Answer a question with hand-written SQL, independent of the agent's tools, as the reference."""
     with store.engine.connect() as cx:
         return float(cx.execute(sa.text(q["sql"]), q["params"]).scalar())
 
 
 def tool_answer(store: TradeStore, q: dict) -> float:
-    """What the MCP tools return for the question, called directly (no model)."""
+    """Answer the question by calling the MCP tools directly, with no model involved."""
     a, k = q["args"], q["kind"]
     if k in ("pos", "pos_confirmed"):
         rows = book.positions(store, a["product"], a["tenor"], include_unconfirmed=not a["confirmed"])
@@ -251,10 +254,12 @@ def tool_answer(store: TradeStore, q: dict) -> float:
 
 
 def close(x, y, tol) -> bool:
+    """Return True if two answers match within a tolerance."""
     return x is not None and abs(x - y) <= max(tol, 1e-6)
 
 
 def main() -> None:
+    """Ask the questions via the tools or the agent and score them against the SQL answers."""
     from tradechat.mcp_agent import setup_logging
 
     setup_logging()

@@ -16,6 +16,8 @@ MIN_JWT_SECRET_CHARS = 32  # 256 bits, the HS256 key size
 
 
 class Settings(BaseSettings):
+    """All configuration, read from TRADECHAT_* environment variables and checked at start-up."""
+
     model_config = SettingsConfigDict(env_prefix="TRADECHAT_", extra="ignore", env_ignore_empty=True)
 
     env: Literal["dev", "test", "prod"] = "dev"
@@ -75,4 +77,5 @@ class Settings(BaseSettings):
 
 
 def settings() -> Settings:
+    """Return the settings, loaded once per process."""
     return Settings()

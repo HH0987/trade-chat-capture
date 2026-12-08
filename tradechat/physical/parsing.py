@@ -48,7 +48,7 @@ def parse_quantity(text: str) -> dict[str, Any]:
 
 
 def parse_dates(text: str, trade_date: date = TRADE_DATE) -> dict[str, Any]:
-    """A date range in trader shorthand -> ISO start and end.
+    """Parse a date range in trader shorthand into ISO start and end.
 
     '12-14 Jan', 'Jan 12-14', '12/14 January', '30 Jan - 2 Feb', '8-10 January 2027'.
     """

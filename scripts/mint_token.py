@@ -1,5 +1,6 @@
-"""Mint a dev/test JWT signed with TRADECHAT_JWT_SECRET (auth_mode=hs256). Not for production,
-where tokens come from your identity provider.
+"""Mint a dev/test JWT signed with TRADECHAT_JWT_SECRET (auth_mode=hs256).
+
+Not for production, where tokens come from your identity provider.
 
     TRADECHAT_JWT_SECRET=... python scripts/mint_token.py --sub alice --roles middle_office
     TRADECHAT_JWT_SECRET=... python scripts/mint_token.py --sub jfox --roles trader --chat-handle jfox
@@ -19,6 +20,7 @@ from tradechat.settings import settings  # noqa: E402
 
 
 def mint(sub: str, roles: list[str], chat_handle: str | None = None, ttl: int = 3600, secret: str | None = None) -> str:
+    """Sign a development JWT with the given subject, roles and chat handle."""
     cfg = settings()
     claims = {"sub": sub, "roles": roles, "aud": cfg.jwt_audience, "exp": int(time.time()) + ttl}
     if cfg.jwt_issuer:

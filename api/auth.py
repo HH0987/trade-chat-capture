@@ -35,6 +35,8 @@ bearer = HTTPBearer(auto_error=False)
 
 @dataclass(frozen=True)
 class Principal:
+    """The authenticated caller: token subject, roles, and chat handle if they are a trader."""
+
     sub: str
     roles: frozenset[str] = field(default_factory=frozenset)
     chat_handle: str | None = None
@@ -51,6 +53,7 @@ def _jwks_client(url: str) -> jwt.PyJWKClient:
 
 
 def decode(token: str) -> Principal:
+    """Verify a bearer token (HS256 or JWKS, per settings) and return who it belongs to. Raises 401 if invalid."""
     cfg = settings()
     opts: Any = {"require": ["exp", "sub"]}
     try:
@@ -82,6 +85,7 @@ def decode(token: str) -> Principal:
 
 
 def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> Principal:
+    """FastAPI dependency: the authenticated caller, or 401. With auth_mode=none, a local dev user."""
     cfg = settings()
     if cfg.auth_mode == "none":  # dev only; settings refuse this in prod
         return Principal(sub="dev-user", roles=frozenset(ROLES))

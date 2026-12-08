@@ -28,15 +28,18 @@ def _config(url: str | None = None) -> Config:
 
 
 def head_revision() -> str | None:
+    """Return the latest migration in the codebase."""
     return ScriptDirectory.from_config(_config()).get_current_head()
 
 
 def current_revision(engine: Engine) -> str | None:
+    """Return the migration the database is at, or None if it has none."""
     with engine.connect() as cx:
         return MigrationContext.configure(cx).get_current_revision()
 
 
 def upgrade(url: str | None = None) -> None:
+    """Apply all pending migrations to the database."""
     command.upgrade(_config(url), "head")
 
 

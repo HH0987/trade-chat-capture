@@ -20,6 +20,7 @@ VOLUME_BREAK_BELOW = 0.15
 
 
 def generate_confirms(rows: list[dict], seed: int = 11) -> tuple[list[dict], list[dict]]:
+    """Make a synthetic exchange clearing feed from the truth, with known breaks injected for scoring."""
     rng = random.Random(seed)
     confirms, injected = [], []
     for row in rows:

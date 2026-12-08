@@ -57,18 +57,23 @@ of them."""
 
 
 def physical_client() -> MultiServerMCPClient:
+    """MCP client for the physical deal server."""
     return stdio_client("desk-physical", "mcp_server.physical_server")
 
 
 class PhysicalAgent(MCPAgent[PhysicalExtraction]):
+    """Reads a cargo negotiation into a PhysicalDeal, quoting the evidence for each term."""
+
     server_name = "desk-physical"
     system_prompt = SYSTEM_PROMPT
     response_format = PhysicalExtraction
 
     def client(self) -> MultiServerMCPClient:
+        """MCP client for the physical deal server."""
         return physical_client()
 
     async def extract(self, thread: Thread) -> tuple[PhysicalExtraction, dict[str, Any]]:
+        """Extract one thread and normalise names and codes in the deal."""
         x, meta = await self.run(thread.render())
         return x.model_copy(update={"deal": enrich(x.deal)}), meta
 
@@ -76,5 +81,6 @@ class PhysicalAgent(MCPAgent[PhysicalExtraction]):
 async def extract_many(
     threads: list[Thread], model: str = DEFAULT_MODEL, concurrency: int | None = None
 ) -> list[tuple[PhysicalExtraction | None, dict[str, Any]]]:
+    """Extract a batch of threads over one MCP session."""
     out = await run_many(PhysicalAgent(model), [t.render() for t in threads], concurrency)
     return [((x.model_copy(update={"deal": enrich(x.deal)}) if x else None), meta) for x, meta in out]

@@ -9,6 +9,7 @@ picks the tool and the filters; it never writes SQL, and nothing here can change
 from __future__ import annotations
 
 import argparse
+from functools import lru_cache
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -17,14 +18,12 @@ from tradechat import book
 from tradechat.store import DEFAULT_URL, TradeStore
 
 mcp = FastMCP("desk-book")
-_store: TradeStore | None = None
 
 
+@lru_cache(maxsize=1)
 def store() -> TradeStore:
-    global _store
-    if _store is None:
-        _store = TradeStore(DEFAULT_URL, read_only=True)  # the database refuses writes from here
-    return _store
+    """Open the book read-only: the database itself refuses writes from this server."""
+    return TradeStore(DEFAULT_URL, read_only=True)
 
 
 @mcp.tool()
@@ -59,9 +58,12 @@ def list_trades(
     side: str | None = None,
     state: str | None = None,
 ) -> dict[str, Any]:
-    """Trades in the book. side: buy or sell (our side). state: inferred (waiting for a person
+    """Trades in the book.
+
+    side: buy or sell (our side). state: inferred (waiting for a person
     to confirm), confirmed, rejected or cancelled; default is inferred and confirmed together.
-    tenor matches either leg of a spread."""
+    tenor matches either leg of a spread.
+    """
     rows = book.list_trades(store(), product, tenor, counterparty, side, state)
     return {"count": len(rows), "total_lots": sum(r["volume_lots"] or 0 for r in rows), "trades": rows}
 
@@ -76,8 +78,10 @@ def get_mark_to_market(
 
 @mcp.tool()
 def get_curve_shift_pnl(product: str, shift: float, include_unconfirmed: bool = True) -> dict[str, Any]:
-    """P&L change if the whole curve for one product moves by `shift` in its price unit
-    (e.g. 1.0 = one dollar per barrel for BRENT). Spreads are unaffected by a parallel move."""
+    """P&L change if the whole curve for one product moves by `shift` in its price unit.
+
+    E.g. 1.0 = one dollar per barrel for BRENT). Spreads are unaffected by a parallel move.
+    """
     return book.curve_shift_pnl(store(), product, shift, include_unconfirmed)
 
 
@@ -94,6 +98,7 @@ def get_trade_history(trade_id: str) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Serve the read-only book tools over stdio."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--transport", default="stdio", choices=["stdio", "sse", "streamable-http"])
     mcp.run(transport=ap.parse_args().transport)

@@ -29,17 +29,20 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def same(a, b) -> bool:
+    """Compare two field values, treating floats as equal within rounding."""
     if isinstance(a, float) or isinstance(b, float):
         return a is not None and b is not None and abs(float(a) - float(b)) < 1e-6
     return a == b
 
 
 def field_value(t: TradeTicket, f: str):
+    """Read a ticket field as a plain value (enums become their string)."""
     v = getattr(t, f)
     return v.value if hasattr(v, "value") else v
 
 
 def score(rows: list[dict], preds: list[TradeTicket | None]) -> dict:
+    """Score predicted tickets against the truth: exact match, per-field accuracy, status, flags, bookings."""
     n = len(rows)
     confusion = Counter()
     field_hits, field_total = Counter(), Counter()
@@ -125,6 +128,7 @@ def score(rows: list[dict], preds: list[TradeTicket | None]) -> dict:
 
 
 def to_markdown(name: str, s: dict) -> str:
+    """Format a score as a markdown table for the CI summary."""
     lines = [
         f"## {name}",
         "",
@@ -159,12 +163,14 @@ def to_markdown(name: str, s: dict) -> str:
 
 
 def run_baseline(chats: list[Chat]):
+    """Extract every chat with the rule-based baseline."""
     from tradechat.baseline import extract
 
     return [extract(c) for c in chats], [{} for _ in chats]
 
 
 def run_agent(chats: list[Chat], model: str, concurrency: int):
+    """Extract every chat with the LLM agent and return the tickets with usage."""
     from tradechat.agent import extract_many
 
     out = asyncio.run(extract_many(chats, model=model, concurrency=concurrency))
@@ -172,6 +178,7 @@ def run_agent(chats: list[Chat], model: str, concurrency: int):
 
 
 def main() -> None:
+    """Run the futures extraction eval from the command line."""
     from tradechat.mcp_agent import setup_logging
 
     setup_logging()

@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def extract_all(engine: str, rows: list[dict[str, Any]], model: str | None = None) -> list[TradeTicket | None]:
+    """Extract every chat with the chosen engine: truth, baseline or agent."""
     chats = [Chat.model_validate(r["chat"]) for r in rows]
     if engine == "truth":
         return [TradeTicket.model_validate(r["truth"]) for r in rows]
@@ -41,6 +42,7 @@ def extract_all(engine: str, rows: list[dict[str, Any]], model: str | None = Non
 
 
 def actor_for(engine: str, model: str | None) -> str:
+    """Name recorded as the author of tickets from this engine."""
     if engine == "agent":
         from .agent import DEFAULT_MODEL
 
@@ -51,6 +53,7 @@ def actor_for(engine: str, model: str | None) -> str:
 def build_book(
     store: TradeStore, rows: list[dict[str, Any]], tickets: list[TradeTicket | None], actor: str
 ) -> dict[str, Any]:
+    """Book the extracted tickets, auto-confirming clean ones, and count what was captured."""
     store.reset()
     captured = confirmed = left = 0
     for row, t in zip(rows, tickets):
@@ -76,6 +79,8 @@ def score_recon(
     injected: list[dict[str, Any]],
     store_ref: TradeStore | None = None,
 ) -> dict[str, Any]:
+    """Score reconciliation: which injected breaks were found, and how many wrong bookings it caught."""
+
     def ident(b: dict[str, Any]) -> tuple[str, str | None]:
         return (b["type"], b.get("trade_id") or b.get("confirm_id"))
 
@@ -123,6 +128,7 @@ def score_recon(
 
 
 def main() -> None:
+    """Run extraction, booking and reconciliation end to end from the command line."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", choices=["truth", "baseline", "agent"], default="baseline")
     ap.add_argument("--db", default=DEFAULT_URL)

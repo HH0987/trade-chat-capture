@@ -119,6 +119,7 @@ async def _invalid_state(_: Request, e: ValueError) -> JSONResponse:
 
 
 def check_limits(messages: list[Any]) -> None:
+    """Reject a chat or thread with too many or too long messages (413) before it reaches the model."""
     cfg = settings()
     if len(messages) > cfg.max_messages:
         raise HTTPException(413, f"too many messages ({len(messages)} > {cfg.max_messages})")
@@ -165,16 +166,22 @@ def ready(store: StoreDep) -> dict[str, Any]:
 
 
 class FuturesJob(BaseModel):
+    """Request body for a futures extraction job: one chat and which extractor to use."""
+
     chat: Chat
     engine: Literal["agent", "baseline"] = "agent"
 
 
 class PhysicalJob(BaseModel):
+    """Request body for a physical extraction job: one thread and which extractor to use."""
+
     thread: PhysicalThread
     engine: Literal["agent", "recap"] = "agent"
 
 
 class AskJob(BaseModel):
+    """Request body for a question about the book, answered by the book agent."""
+
     question: str = Field(min_length=3, max_length=1000)
 
 
@@ -200,6 +207,7 @@ def submit_futures(
     store: StoreDep,
     user: Submitter,
 ) -> dict[str, Any]:
+    """Queue a futures chat for extraction. Returns 202 with the job, or 200 if it was already submitted."""
     check_limits(body.chat.messages)
     return _submit("futures_extract", body.model_dump(mode="json"), store, user, bg, response)
 
@@ -212,17 +220,20 @@ def submit_physical(
     store: StoreDep,
     user: Submitter,
 ) -> dict[str, Any]:
+    """Queue a physical cargo thread for extraction. Returns 202 with the job, or 200 if already submitted."""
     check_limits(body.thread.messages)
     return _submit("physical_extract", body.model_dump(mode="json"), store, user, bg, response)
 
 
 @app.post("/v1/jobs/ask")
 def submit_ask(body: AskJob, bg: BackgroundTasks, response: Response, store: StoreDep, user: AnyUser) -> dict[str, Any]:
+    """Queue a question about the book. Returns 202 with the job, or 200 if already submitted."""
     return _submit("ask", body.model_dump(), store, user, bg, response)
 
 
 @app.get("/v1/jobs/{job_id}")
 def get_job(job_id: str, store: StoreDep, user: AnyUser) -> dict[str, Any]:
+    """Return a job's status, and its result or error once finished."""
     job = JobStore(store).get(job_id)
     if job is None:
         raise HTTPException(404, f"no job {job_id}")
@@ -233,6 +244,8 @@ def get_job(job_id: str, store: StoreDep, user: AnyUser) -> dict[str, Any]:
 
 
 class Decision(BaseModel):
+    """A reviewer's confirm or reject, tied to the version of the record they looked at."""
+
     version: int = Field(ge=1, description="The version of the ticket you reviewed")
     reason: str | None = Field(default=None, max_length=300)
 
@@ -245,28 +258,33 @@ def get_trades(
     product: str | None = None,
     counterparty: str | None = None,
 ) -> list[dict[str, Any]]:
+    """List live futures trades, optionally filtered by state, product or counterparty."""
     return book.list_trades(store, product=product, counterparty=counterparty, state=state)
 
 
 @app.get("/v1/trades/{trade_id}/history")
 def trade_history(trade_id: str, store: StoreDep, user: AnyUser) -> list[dict[str, Any]]:
+    """Every event on a trade (captured, amended, confirmed, rejected) in order."""
     return store.history(trade_id)
 
 
 @app.post("/v1/trades/{trade_id}/confirm")
 def confirm_trade(trade_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
+    """Confirm a trade. Needs middle office, not the trader who did it, and the current version."""
     store.confirm(trade_id, user.identity, d.version)
     return {"trade_id": trade_id, "history": store.history(trade_id)}
 
 
 @app.post("/v1/trades/{trade_id}/reject")
 def reject_trade(trade_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
+    """Reject a trade with a reason. Same rules as confirming."""
     store.reject(trade_id, user.identity, d.reason or "", d.version)
     return {"trade_id": trade_id, "history": store.history(trade_id)}
 
 
 @app.get("/v1/reconcile")
 def reconcile(store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
+    """Compare the book with exchange clearing confirms and list the breaks."""
     return book.reconcile(store)
 
 
@@ -275,11 +293,13 @@ def reconcile(store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
 
 @app.get("/v1/physical-deals")
 def list_physical(store: StoreDep, user: AnyUser, state: str | None = None) -> list[dict[str, Any]]:
+    """List physical deals, optionally filtered by state."""
     return PhysicalStore(store).deals(state)
 
 
 @app.get("/v1/physical-deals/{deal_id}")
 def get_physical(deal_id: str, store: StoreDep, user: AnyUser) -> dict[str, Any]:
+    """Return one physical deal with its terms, flags and state."""
     d = PhysicalStore(store).get(deal_id)
     if d is None:
         raise HTTPException(404, f"no deal {deal_id}")
@@ -288,11 +308,13 @@ def get_physical(deal_id: str, store: StoreDep, user: AnyUser) -> dict[str, Any]
 
 @app.get("/v1/physical-deals/{deal_id}/history")
 def physical_history(deal_id: str, store: StoreDep, user: AnyUser) -> list[dict[str, Any]]:
+    """Every event on a physical deal in order."""
     return PhysicalStore(store).history(deal_id)
 
 
 @app.post("/v1/physical-deals/{deal_id}/confirm")
 def confirm_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
+    """Confirm a physical deal. Needs middle office, the current version, and no open subjects."""
     ps = PhysicalStore(store)
     ps.confirm(deal_id, user.identity, d.version)
     return {"deal_id": deal_id, "history": ps.history(deal_id)}
@@ -300,6 +322,7 @@ def confirm_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOff
 
 @app.post("/v1/physical-deals/{deal_id}/reject")
 def reject_physical(deal_id: str, d: Decision, store: StoreDep, user: MiddleOffice) -> dict[str, Any]:
+    """Reject a physical deal with a reason."""
     ps = PhysicalStore(store)
     ps.reject(deal_id, user.identity, d.reason or "", d.version)
     return {"deal_id": deal_id, "history": ps.history(deal_id)}

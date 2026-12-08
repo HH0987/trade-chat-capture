@@ -44,19 +44,30 @@ target-version = "py312"
 extend-exclude = ["migrations/versions"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP"]
+select = ["E", "F", "W", "I", "B", "UP", "D", "C90", "PLR2004", "PLW0603", "S101"]
 # str+Enum is deliberate (JSON/DB friendly); zip() lengths are checked by tests.
-ignore = ["UP042", "B905"]
+# __init__ and dunder methods are documented on their class (PEP 257 allows either).
+ignore = ["UP042", "B905", "D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Depends", "api.auth.require"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["B017"]
+"tests/*" = ["B017", "D", "S101", "PLR2004"]
+"migrations/*" = ["D"]
+# Synthetic data: the numbers are coin-flip odds for generating test cases.
+"tradechat/confirms.py" = ["PLR2004"]
 # Chat templates and report tables read better unwrapped.
-"tradechat/generator.py" = ["E501"]
-"tradechat/physical/generator.py" = ["E501"]
-"eval/*" = ["E501"]
+"tradechat/generator.py" = ["E501", "D", "PLR2004"]
+"tradechat/physical/generator.py" = ["E501", "D", "PLR2004"]
+"eval/*" = ["E501", "PLR2004"]
+"scripts/*" = ["PLR2004"]
 
 [tool.mypy]
 python_version = "3.12"

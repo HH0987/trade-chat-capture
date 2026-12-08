@@ -15,34 +15,46 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class DealStatus(str, Enum):
+    """Where the negotiation ended: agreed, agreed subject to a condition, or not agreed."""
+
     AGREED = "agreed"  # firm deal, no open conditions
     SUBJECT = "subject"  # agreed subject to a condition still open at the end (credit, vessel, management)
     NOT_AGREED = "not_agreed"  # negotiation ended without a deal, or a condition failed
 
 
 class Side(str, Enum):
+    """Whether we buy or sell the cargo."""
+
     BUY = "buy"
     SELL = "sell"
 
 
 class Incoterm(str, Enum):
+    """Delivery basis: who arranges the ship and where risk passes."""
+
     FOB = "FOB"  # buyer's vessel loads at seller's port; title/risk at loading
     CIF = "CIF"  # seller ships and insures to discharge port
     DES = "DES"  # delivered ex ship at discharge port
 
 
 class QtyUnit(str, Enum):
+    """Unit the cargo size is quoted in."""
+
     BBL = "bbl"
     MT = "mt"
 
 
 class TolOption(str, Enum):
+    """Who chooses the final quantity within the tolerance."""
+
     BUYER = "buyer"
     SELLER = "seller"
 
 
 class PricingWindow(BaseModel):
-    """How the benchmark is averaged. One flat object (not a union) so every model provider's
+    """How the benchmark is averaged.
+
+    One flat object (not a union) so every model provider's
     schema format can express it; `kind` says which fields apply.
 
     bl_window:     quotes around the bill of lading date. 2-1-2 = 2 before, BL day, 2 after.
@@ -79,20 +91,25 @@ class PricingWindow(BaseModel):
 
 
 def BLWindow(quotes_before: int, include_bl: bool, quotes_after: int) -> PricingWindow:  # noqa: N802
+    """Pricing on quotes around the bill of lading date, e.g. 2-1-2."""
     return PricingWindow(
         kind="bl_window", quotes_before=quotes_before, include_bl=include_bl, quotes_after=quotes_after
     )
 
 
 def FixedRange(start: date, end: date) -> PricingWindow:  # noqa: N802
+    """Pricing averaged over fixed calendar dates."""
     return PricingWindow(kind="fixed_range", start=start, end=end)
 
 
 def MonthAverage(month: str) -> PricingWindow:  # noqa: N802
+    """Pricing averaged over a calendar month."""
     return PricingWindow(kind="month_average", month=month)
 
 
 class PriceFormula(BaseModel):
+    """Benchmark plus or minus a differential, averaged over a pricing window."""
+
     benchmark: str = Field(description="Benchmark code, e.g. DATED_BRENT (see list_benchmarks)")
     window: PricingWindow
     differential: float = Field(description="Premium (+) or discount (-) to the benchmark average")
@@ -123,6 +140,8 @@ TERM_FIELDS = [
 
 
 class PhysicalDeal(BaseModel):
+    """The agreed terms of a physical cargo deal: what, how much, when, where, price and contract."""
+
     status: DealStatus
     side: Side | None = Field(default=None, description="Our side: buy or sell")
     counterparty_trader: str | None = None
@@ -152,6 +171,8 @@ class PhysicalDeal(BaseModel):
 
 
 class Evidence(BaseModel):
+    """A quote from the thread that supports one extracted term."""
+
     field: str = Field(description="Deal field name, e.g. laycan_start or price.differential")
     quote: str = Field(description="Exact text copied from the thread that states this value")
 
@@ -167,6 +188,8 @@ class PhysicalExtraction(BaseModel):
 
 
 class ThreadMessage(BaseModel):
+    """One chat message or email in a negotiation thread."""
+
     ts: str
     channel: Literal["chat", "email"]
     speaker: str
@@ -174,6 +197,8 @@ class ThreadMessage(BaseModel):
 
 
 class Thread(BaseModel):
+    """A full negotiation: chat messages and emails between two traders."""
+
     thread_id: str
     trade_date: date
     our_trader: str
@@ -181,6 +206,10 @@ class Thread(BaseModel):
     messages: list[ThreadMessage]
 
     def render(self) -> str:
+        """Render the thread as the model sees it, with speakers and email markers.
+
+        Evidence quotes are checked against this text.
+        """
         lines = [f"trade_date: {self.trade_date}", f"our_trader: {self.our_trader} ({self.our_company})", "thread:"]
         for m in self.messages:
             if m.channel == "email":

@@ -55,6 +55,7 @@ MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NO
 
 
 def find_recap(thread: Thread) -> ThreadMessage | None:
+    """Return the last recap email in the thread, if there is one."""
     emails = [m for m in thread.messages if m.channel == "email" and re.search(r"(?im)^laycan:", m.text)]
     return emails[-1] if emails else None
 

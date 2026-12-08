@@ -40,6 +40,7 @@ KINDS = {"futures_extract", "physical_extract", "ask"}
 
 
 def idempotency_key(kind: str, payload: dict[str, Any]) -> str:
+    """Hash of the job kind and payload, so resubmitting the same request finds the same job."""
     body = json.dumps({"kind": kind, "payload": payload}, sort_keys=True, default=str)
     return hashlib.sha256(body.encode()).hexdigest()
 
@@ -53,11 +54,16 @@ def _row(r: sa.RowMapping) -> dict[str, Any]:
 
 
 class JobStore:
+    """Durable record of background jobs: queued, running, succeeded or failed, with attempts."""
+
     def __init__(self, store: TradeStore):
         self.engine = store.engine
 
     def submit(self, kind: str, payload: dict[str, Any], created_by: str) -> tuple[dict[str, Any], bool]:
-        """Returns (job, created). An identical earlier submission returns that job with created=False."""
+        """Record a job and return (job, created).
+
+        An identical earlier submission returns that job with created=False.
+        """
         if kind not in KINDS:
             raise ValueError(f"unknown job kind {kind}")
         key = idempotency_key(kind, payload)
@@ -86,6 +92,7 @@ class JobStore:
         return job, True
 
     def get(self, job_id: str) -> dict[str, Any] | None:
+        """Return a job by id, or None."""
         with self.engine.connect() as cx:
             r = cx.execute(sa.select(jobs).where(jobs.c.job_id == job_id)).mappings().first()
             return _row(r) if r else None
@@ -104,6 +111,7 @@ class JobStore:
         return self.get(job_id)
 
     def succeed(self, job_id: str, result: dict[str, Any]) -> None:
+        """Mark a job finished and store its result."""
         with self.engine.begin() as cx:
             cx.execute(
                 jobs.update()

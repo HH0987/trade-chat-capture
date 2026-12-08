@@ -53,6 +53,8 @@ physical_deal_events = sa.Table(
 
 
 class PhysicalStore:
+    """Physical deals and their event history, with the same review controls as the futures book."""
+
     def __init__(self, store: TradeStore):
         self.engine = store.engine
 
@@ -178,12 +180,15 @@ class PhysicalStore:
             return v
 
     def confirm(self, deal_id: str, user: str, seen_version: int) -> int:
+        """Confirm a deal. Not by the trader who did it, not while subject, and only at the version reviewed."""
         return self._transition(deal_id, {"inferred"}, "confirmed", "CONFIRMED", user, seen_version)
 
     def reject(self, deal_id: str, user: str, reason: str, seen_version: int) -> int:
+        """Reject a deal with a reason, under the same rules as confirming."""
         return self._transition(deal_id, {"inferred"}, "rejected", "REJECTED", user, seen_version, reason)
 
     def deals(self, state: str | None = None) -> list[dict[str, Any]]:
+        """All deals, optionally filtered by state."""
         q = sa.select(physical_deals).order_by(physical_deals.c.deal_id)
         if state:
             q = q.where(physical_deals.c.state == state)
@@ -191,11 +196,13 @@ class PhysicalStore:
             return [{**dict(r), "updated_at": r["updated_at"].isoformat()} for r in cx.execute(q).mappings()]
 
     def get(self, deal_id: str) -> dict[str, Any] | None:
+        """One deal, or None."""
         with self.engine.connect() as cx:
             r = cx.execute(sa.select(physical_deals).where(physical_deals.c.deal_id == deal_id)).mappings().first()
             return {**dict(r), "updated_at": r["updated_at"].isoformat()} if r else None
 
     def history(self, deal_id: str) -> list[dict[str, Any]]:
+        """Every event on a deal in order."""
         q = (
             sa.select(physical_deal_events)
             .where(physical_deal_events.c.deal_id == deal_id)
