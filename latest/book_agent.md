@@ -1,5 +1,5 @@
 ## Book questions: agent (google_genai:gemini-3.5-flash-lite)
 
-30/30 answers match the independent SQL
+10/10 answers match the independent SQL
 
-30 completed, 0 failed; 66 model calls, 101,031 tokens in / 2,157 out
+10 completed, 20 failed; 22 model calls, 45,254 tokens in / 1,015 out

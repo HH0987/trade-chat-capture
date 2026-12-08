@@ -2,6 +2,7 @@
   "engine": "tools called directly",
   "correct": 50,
   "n": 50,
+  "usage": null,
   "results": [
     {
       "id": "q01",
@@ -10,7 +11,7 @@
       "got": 70.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q02",
@@ -19,7 +20,7 @@
       "got": 578.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q03",
@@ -28,7 +29,7 @@
       "got": 9,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q04",
@@ -37,7 +38,7 @@
       "got": 610.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q05",
@@ -46,7 +47,7 @@
       "got": 37,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q06",
@@ -55,7 +56,7 @@
       "got": 654760.0,
       "unit": "USD",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q07",
@@ -64,7 +65,7 @@
       "got": -160000.0,
       "unit": "USD",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q08",
@@ -73,7 +74,7 @@
       "got": 75.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q09",
@@ -82,7 +83,7 @@
       "got": 50.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q10",
@@ -91,7 +92,7 @@
       "got": -70.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q11",
@@ -100,7 +101,7 @@
       "got": 200.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q12",
@@ -109,7 +110,7 @@
       "got": -30.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q13",
@@ -118,7 +119,7 @@
       "got": 9,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q14",
@@ -127,7 +128,7 @@
       "got": 282.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q15",
@@ -136,7 +137,7 @@
       "got": 37,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q16",
@@ -145,7 +146,7 @@
       "got": 60350.0,
       "unit": "USD",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q17",
@@ -154,7 +155,7 @@
       "got": 617000.0,
       "unit": "USD",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q18",
@@ -163,7 +164,7 @@
       "got": 200.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q19",
@@ -172,7 +173,7 @@
       "got": 20.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q20",
@@ -181,7 +182,7 @@
       "got": -50.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q21",
@@ -190,7 +191,7 @@
       "got": -95.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q22",
@@ -199,7 +200,7 @@
       "got": 578.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q23",
@@ -208,7 +209,7 @@
       "got": 22,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q24",
@@ -217,7 +218,7 @@
       "got": 930.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q25",
@@ -226,7 +227,7 @@
       "got": 37,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q26",
@@ -235,7 +236,7 @@
       "got": 8.74,
       "unit": "EUR",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q27",
@@ -244,7 +245,7 @@
       "got": -578000.0,
       "unit": "USD",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q28",
@@ -253,7 +254,7 @@
       "got": 75.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q29",
@@ -262,7 +263,7 @@
       "got": 0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q30",
@@ -271,7 +272,7 @@
       "got": -70.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q31",
@@ -280,7 +281,7 @@
       "got": -160.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q32",
@@ -289,7 +290,7 @@
       "got": 450.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q33",
@@ -298,7 +299,7 @@
       "got": 22,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q34",
@@ -307,7 +308,7 @@
       "got": 1067.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q35",
@@ -316,7 +317,7 @@
       "got": 37,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q36",
@@ -325,7 +326,7 @@
       "got": 60350.0,
       "unit": "USD",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q37",
@@ -334,7 +335,7 @@
       "got": -450000.0,
       "unit": "USD",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q38",
@@ -343,7 +344,7 @@
       "got": 205.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q39",
@@ -352,7 +353,7 @@
       "got": -150.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q40",
@@ -361,7 +362,7 @@
       "got": -70.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q41",
@@ -370,7 +371,7 @@
       "got": -65.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q42",
@@ -379,7 +380,7 @@
       "got": 450.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q43",
@@ -388,7 +389,7 @@
       "got": 9,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q44",
@@ -397,7 +398,7 @@
       "got": 282.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q45",
@@ -406,7 +407,7 @@
       "got": 37,
       "unit": "trades",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q46",
@@ -415,7 +416,7 @@
       "got": 964625.0,
       "unit": "USD",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q47",
@@ -424,7 +425,7 @@
       "got": 160000.0,
       "unit": "USD",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q48",
@@ -433,7 +434,7 @@
       "got": 200.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q49",
@@ -442,7 +443,7 @@
       "got": -25.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     },
     {
       "id": "q50",
@@ -451,7 +452,7 @@
       "got": 42.0,
       "unit": "lots",
       "correct": true,
-      "tools": []
+      "meta": {}
     }
   ]
 }
