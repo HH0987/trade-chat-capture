@@ -12,6 +12,7 @@ Three kinds of check:
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from ..refdata import COUNTERPARTIES, TRADER_DIRECTORY
 from .refdata import BENCHMARKS, DISCHARGE_PORTS, GRADES, GTCS, TRADE_DATE
@@ -36,73 +37,146 @@ REQUIRED = [
 ]
 MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
+# Market conventions behind the flags. Changing one changes what gets flagged for review.
+MAX_LAYCAN_SPREAD_DAYS = 5  # wider than a 6-day window is unusual for a crude cargo
+MIN_QTY_FACTOR = 0.4  # cargo smaller than 40% of the grade's typical size is suspicious
+MAX_QTY_FACTOR = 2.5  # ...or larger than 2.5x
+MAX_TOLERANCE_PCT = 10  # operational tolerance is normally 5-10%
+MAX_PRICING_LAG_DAYS = 45  # a fixed pricing range should sit near the laycan
+NEAR_MONTH_OFFSETS = (0, 1, 11)  # month-average pricing in the laycan month or either side
 
-def _f(flag: str, detail: str) -> dict:
+Flag = dict[str, str]
+Rule = Callable[[PhysicalDeal], list[Flag]]
+
+
+def _f(flag: str, detail: str) -> Flag:
     return {"flag": flag, "detail": detail}
 
 
-def validate_deal(d: PhysicalDeal) -> list[dict]:
-    if d.status == DealStatus.NOT_AGREED:
+# ---------------------------------------------------------------- deal rules
+# Each rule looks at one aspect of the deal and returns its flags (empty if all is well).
+
+
+def check_subject(d: PhysicalDeal) -> list[Flag]:
+    """A deal agreed 'subject to' something is not firm until the condition is lifted."""
+    if d.status == DealStatus.SUBJECT:
+        return [_f("SUBJECT_OPEN", "agreed subject to a condition that is still open")]
+    return []
+
+
+def check_required(d: PhysicalDeal) -> list[Flag]:
+    """Every term a confirmation needs must be present."""
+    missing = [f for f in REQUIRED if getattr(d, f) is None]
+    return [_f("MISSING_FIELD", ", ".join(missing))] if missing else []
+
+
+def check_counterparty(d: PhysicalDeal) -> list[Flag]:
+    """The counterparty trader must map to a known, active legal entity."""
+    if not d.counterparty_trader:
+        return []
+    code = TRADER_DIRECTORY.get(d.counterparty_trader)
+    if code is None:
+        return [_f("UNKNOWN_COUNTERPARTY", d.counterparty_trader)]
+    if COUNTERPARTIES[code]["status"] != "active":
+        return [_f("COUNTERPARTY_SUSPENDED", code)]
+    return []
+
+
+def check_laycan(d: PhysicalDeal) -> list[Flag]:
+    """The loading window must run forwards, be a normal width and be in the future."""
+    if not (d.laycan_start and d.laycan_end):
         return []
     out = []
-    if d.status == DealStatus.SUBJECT:
-        out.append(_f("SUBJECT_OPEN", "agreed subject to a condition that is still open"))
-    missing = [f for f in REQUIRED if getattr(d, f) is None]
-    if missing:
-        out.append(_f("MISSING_FIELD", ", ".join(missing)))
+    spread = (d.laycan_end - d.laycan_start).days
+    if spread < 0:
+        out.append(_f("LAYCAN_ORDER", "laycan ends before it starts"))
+    elif spread > MAX_LAYCAN_SPREAD_DAYS:
+        out.append(_f("LAYCAN_WIDE", f"{spread + 1}-day laycan"))
+    if d.laycan_start <= TRADE_DATE:
+        out.append(_f("LAYCAN_PAST", f"laycan starts {d.laycan_start}, trade date {TRADE_DATE}"))
+    return out
 
-    if d.counterparty_trader:
-        code = TRADER_DIRECTORY.get(d.counterparty_trader)
-        if code is None:
-            out.append(_f("UNKNOWN_COUNTERPARTY", d.counterparty_trader))
-        elif COUNTERPARTIES[code]["status"] != "active":
-            out.append(_f("COUNTERPARTY_SUSPENDED", code))
 
-    if d.laycan_start and d.laycan_end:
-        if d.laycan_end < d.laycan_start:
-            out.append(_f("LAYCAN_ORDER", "laycan ends before it starts"))
-        elif (d.laycan_end - d.laycan_start).days > 5:
-            out.append(_f("LAYCAN_WIDE", f"{(d.laycan_end - d.laycan_start).days + 1}-day laycan"))
-        if d.laycan_start <= TRADE_DATE:
-            out.append(_f("LAYCAN_PAST", f"laycan starts {d.laycan_start}, trade date {TRADE_DATE}"))
+def check_grade(d: PhysicalDeal) -> list[Flag]:
+    """Size, unit, benchmark, differential and load port must fit the grade's normal market."""
+    if not d.grade:
+        return []
+    g = GRADES.get(d.grade)
+    if g is None:
+        return [_f("UNKNOWN_GRADE", d.grade)]
+    out = []
+    if d.quantity_unit and d.quantity_unit.value != g["unit"]:
+        out.append(_f("QUANTITY_UNIT", f"{d.grade} trades in {g['unit']}"))
+    typical = g["typical_qty"]
+    if d.quantity and not (MIN_QTY_FACTOR * typical <= d.quantity <= MAX_QTY_FACTOR * typical):
+        out.append(_f("QUANTITY_SIZE", f"{d.quantity:,.0f} vs typical {typical:,}"))
+    if d.price:
+        if d.price.benchmark != g["benchmark"]:
+            out.append(_f("BENCHMARK", f"{d.grade} usually prices off {g['benchmark']}"))
+        if abs(d.price.differential - g["market_diff"]) > g["diff_limit"]:
+            out.append(_f("OFF_MARKET_DIFF", f"{d.price.differential:+.2f} vs market {g['market_diff']:+.2f}"))
+    if d.incoterm == Incoterm.FOB and d.load_port and d.load_port not in g["load_ports"]:
+        out.append(_f("PORT", f"{d.grade} does not load at {d.load_port}"))
+    return out
 
-    g = GRADES.get(d.grade) if d.grade else None
-    if d.grade and g is None:
-        out.append(_f("UNKNOWN_GRADE", d.grade))
-    if g:
-        if d.quantity_unit and d.quantity_unit.value != g["unit"]:
-            out.append(_f("QUANTITY_UNIT", f"{d.grade} trades in {g['unit']}"))
-        if d.quantity and not (0.4 * g["typical_qty"] <= d.quantity <= 2.5 * g["typical_qty"]):
-            out.append(_f("QUANTITY_SIZE", f"{d.quantity:,.0f} vs typical {g['typical_qty']:,}"))
-        if d.price:
-            if d.price.benchmark != g["benchmark"]:
-                out.append(_f("BENCHMARK", f"{d.grade} usually prices off {g['benchmark']}"))
-            if abs(d.price.differential - g["market_diff"]) > g["diff_limit"]:
-                out.append(_f("OFF_MARKET_DIFF", f"{d.price.differential:+.2f} vs market {g['market_diff']:+.2f}"))
-        if d.incoterm == Incoterm.FOB and d.load_port and d.load_port not in g["load_ports"]:
-            out.append(_f("PORT", f"{d.grade} does not load at {d.load_port}"))
-    if d.gtc and d.gtc not in GTCS:
-        out.append(_f("UNKNOWN_GTC", d.gtc))
-    if d.tolerance_pct is not None and d.tolerance_pct > 10:
-        out.append(_f("TOLERANCE_HIGH", f"+/-{d.tolerance_pct:g}%"))
+
+def check_gtc(d: PhysicalDeal) -> list[Flag]:
+    """The general terms named must be ones the desk recognises."""
+    return [_f("UNKNOWN_GTC", d.gtc)] if d.gtc and d.gtc not in GTCS else []
+
+
+def check_tolerance(d: PhysicalDeal) -> list[Flag]:
+    """Quantity tolerance above the normal range needs a second look."""
+    if d.tolerance_pct is not None and d.tolerance_pct > MAX_TOLERANCE_PCT:
+        return [_f("TOLERANCE_HIGH", f"+/-{d.tolerance_pct:g}%")]
+    return []
+
+
+def check_ports(d: PhysicalDeal) -> list[Flag]:
+    """FOB needs a load port; CIF and DES need a known discharge port."""
     if d.incoterm == Incoterm.FOB and not d.load_port:
-        out.append(_f("PORT", "FOB deal with no load port"))
+        return [_f("PORT", "FOB deal with no load port")]
     if d.incoterm in (Incoterm.CIF, Incoterm.DES):
         if not d.discharge_port:
-            out.append(_f("PORT", f"{d.incoterm.value} deal with no discharge port"))
-        elif d.discharge_port not in DISCHARGE_PORTS:
-            out.append(_f("PORT", f"unknown discharge port {d.discharge_port}"))
+            return [_f("PORT", f"{d.incoterm.value} deal with no discharge port")]
+        if d.discharge_port not in DISCHARGE_PORTS:
+            return [_f("PORT", f"unknown discharge port {d.discharge_port}")]
+    return []
 
-    if d.price and d.laycan_start:
-        w = d.price.window
-        if w.kind == "fixed_range" and w.start and w.end:
-            if w.end < w.start or abs((w.start - d.laycan_start).days) > 45:
-                out.append(_f("PRICING_WINDOW", f"fixed range {w.start}..{w.end} vs laycan {d.laycan_start}"))
-        elif w.kind == "month_average" and w.month:
-            mi = MON.index(w.month[:3])
-            if abs((mi - (d.laycan_start.month - 1)) % 12) not in (0, 1, 11):
-                out.append(_f("PRICING_WINDOW", f"{w.month} average vs laycan {d.laycan_start}"))
-    return out
+
+def check_pricing_window(d: PhysicalDeal) -> list[Flag]:
+    """The pricing period should sit close to when the cargo loads."""
+    if not (d.price and d.laycan_start):
+        return []
+    w = d.price.window
+    if w.kind == "fixed_range" and w.start and w.end:
+        if w.end < w.start or abs((w.start - d.laycan_start).days) > MAX_PRICING_LAG_DAYS:
+            return [_f("PRICING_WINDOW", f"fixed range {w.start}..{w.end} vs laycan {d.laycan_start}")]
+    elif w.kind == "month_average" and w.month:
+        offset = (MON.index(w.month[:3]) - (d.laycan_start.month - 1)) % 12
+        if offset not in NEAR_MONTH_OFFSETS:
+            return [_f("PRICING_WINDOW", f"{w.month} average vs laycan {d.laycan_start}")]
+    return []
+
+
+DEAL_RULES: tuple[Rule, ...] = (
+    check_subject,
+    check_required,
+    check_counterparty,
+    check_laycan,
+    check_grade,
+    check_gtc,
+    check_tolerance,
+    check_ports,
+    check_pricing_window,
+)
+
+
+def validate_deal(d: PhysicalDeal) -> list[Flag]:
+    """Run every deal rule and collect the flags. Deals not yet agreed are not checked."""
+    if d.status == DealStatus.NOT_AGREED:
+        return []
+    return [flag for rule in DEAL_RULES for flag in rule(d)]
 
 
 # ---------------------------------------------------------------- evidence

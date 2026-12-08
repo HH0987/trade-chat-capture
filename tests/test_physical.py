@@ -157,3 +157,22 @@ def test_enrich_canonicalises_benchmark_and_gtc():
 
     assert _canon_benchmark("CIF_NWE_ULSD") == "PLATTS_CIF_NWE_ULSD"  # seen in live run 6
     assert _canon_benchmark("CIF_NWE") == "CIF_NWE"  # ambiguous: left as written, gets flagged
+
+
+def test_rules_can_be_tested_one_at_a_time():
+    import datetime as dt
+
+    from tradechat.physical import validate as v
+
+    gold = next(
+        PhysicalDeal.model_validate(val)
+        for line in open(ROOT / "data" / "physical_dev.jsonl")
+        for val in json.loads(line).values()
+        if isinstance(val, dict) and val.get("incoterm") == "FOB" and val.get("laycan_start")
+    )
+    wide = gold.model_copy(update={"laycan_end": gold.laycan_start + dt.timedelta(days=v.MAX_LAYCAN_SPREAD_DAYS + 1)})
+    assert [f["flag"] for f in v.check_laycan(wide)] == ["LAYCAN_WIDE"]
+    assert v.check_ports(gold.model_copy(update={"load_port": None})) == [
+        {"flag": "PORT", "detail": "FOB deal with no load port"}
+    ]
+    assert v.check_tolerance(gold.model_copy(update={"tolerance_pct": v.MAX_TOLERANCE_PCT + 5}))
