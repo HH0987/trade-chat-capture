@@ -50,6 +50,10 @@ jobs:
         run: python -m eval.run_physical_eval --engine recap >> "$GITHUB_STEP_SUMMARY"
       - name: Book tools vs independent SQL
         run: python -m eval.book_questions --engine tools --db "$TRADECHAT_TEST_PG" | head -3 >> "$GITHUB_STEP_SUMMARY"
+      - name: Topic tagging, offline keyword tagger (the yardstick)
+        env:
+          TRADECHAT_EMBED_MODEL: hash
+        run: python -m eval.run_tagging_eval --engine keywords >> "$GITHUB_STEP_SUMMARY"
       - name: Document search, offline embedder, on Postgres + pgvector
         env:
           TRADECHAT_EMBED_MODEL: hash
@@ -133,6 +137,10 @@ jobs:
         if: steps.gate.outputs.run == 'true' && env.RETRIEVAL == 'true'
         continue-on-error: true
         run: python -m eval.run_retrieval_eval $RETRIEVAL_AGENT_FLAG | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Topic tagging eval (Gemini tags every test thread, then "list every" questions to the agent)
+        if: steps.gate.outputs.run == 'true' && env.TAGGING == 'true'
+        continue-on-error: true
+        run: python -m eval.run_tagging_eval --engine llm $TAGGING_FLAGS | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Book questions eval
         if: steps.gate.outputs.run == 'true' && env.BOOK_N != '0'
         continue-on-error: true

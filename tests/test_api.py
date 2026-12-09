@@ -208,3 +208,17 @@ def test_search_unavailable_is_503_and_indexing_failure_does_not_fail_the_job(cl
     assert job["status"] == "succeeded"
     assert client.get("/v1/search", params={"q": "brent"}, headers=VIEWER).status_code == 503
     assert client.get("/v1/search", params={"q": "brent", "mode": "words"}, headers=VIEWER).status_code == 200
+
+
+def test_threads_are_tagged_on_arrival_and_listed_completely(client):
+    client.post("/v1/jobs/physical-extract", json={"thread": PHYS["thread"], "engine": "recap"}, headers=TRADER)
+    doc = client.get(f"/v1/documents/{PHYS['thread']['thread_id']}", headers=VIEWER).json()
+    assert isinstance(doc["topics"], dict)  # checked by the (offline, in tests) tagger
+
+    topics = client.get("/v1/topics", headers=VIEWER).json()
+    assert topics["coverage"] == {"conversations": 1, "checked": 1, "complete": True}
+    assert {t["topic"] for t in topics["topics"]} >= {"credit_approval", "no_deal", "demurrage"}
+    some = next(iter(doc["topics"]), "freight")
+    listing = client.get(f"/v1/topics/{some}", headers=VIEWER).json()
+    assert listing["coverage"]["complete"] and listing["count"] == (1 if doc["topics"] else 0)
+    assert client.get("/v1/topics/weather", headers=VIEWER).status_code == 404

@@ -23,9 +23,20 @@ from .physical.store import PhysicalStore
 from .schema import Chat
 from .settings import settings
 from .store import TradeStore
+from .tagging import tag_documents
 from .validate import validate
 
 log = logging.getLogger("tradechat.worker")
+
+
+def _tag_quietly(store: TradeStore, doc_id: str) -> None:
+    """Tag a new thread by topic. Failure must not fail the booking; `tagging tag` backfills."""
+    try:
+        stats = tag_documents(store, [doc_id], settings().tag_engine)
+        if stats.get("failed"):
+            log.warning("could not tag %s; run `python -m tradechat.tagging tag`", doc_id)
+    except Exception:  # noqa: BLE001
+        log.warning("could not tag %s; run `python -m tradechat.tagging tag`", doc_id, exc_info=True)
 
 
 def _index_quietly(store: TradeStore, doc_id: str) -> None:
@@ -93,6 +104,7 @@ async def _physical(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any
         auto_confirm=settings().auto_confirm_two_source,
     )
     _index_quietly(store, thread.thread_id)
+    _tag_quietly(store, thread.thread_id)
     return {
         "deal_id": deal_id,
         "deal": x.deal.model_dump(mode="json"),

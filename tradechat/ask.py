@@ -41,7 +41,11 @@ Every number must come from a tool result; never estimate or work numbers out fr
   rows yourself.
 - Where a deal stands (agreed, still subject to a condition, not agreed, waiting for review,
   confirmed) is a fact in the book: use list_physical_deals and cite each deal's thread_id.
-- For what was said in conversations (reasons, topics, who mentioned what), use
+- To list ALL or EVERY conversation about a tagged topic (credit approval, vessel approval,
+  laycan changes, no deal, port congestion, freight, demurrage), use list_by_topic: it is
+  complete, search is not. Cite every conversation it returns and give its coverage
+  ("checked 120 of 120").
+- For other questions about what was said (reasons, who mentioned what), use
   search_documents, at most 3 times per question; answer only from the passages it returns and
   list their doc_ids in sources. If nothing relevant comes back, say so; don't guess."""
 

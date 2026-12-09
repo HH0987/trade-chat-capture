@@ -35,6 +35,7 @@ from tradechat.physical.store import PhysicalStore  # noqa: E402
 from tradechat.physical.validate import enrich  # noqa: E402
 from tradechat.schema import Chat, Status, TradeTicket  # noqa: E402
 from tradechat.store import TradeStore  # noqa: E402
+from tradechat.tagging import TagStore, tag_documents  # noqa: E402
 from tradechat.validate import validate  # noqa: E402
 
 
@@ -100,6 +101,7 @@ def main() -> None:
     ap.add_argument("--physical-results")
     ap.add_argument("--futures", type=int, default=60, help="how many test chats to use")
     ap.add_argument("--physical", type=int, default=40, help="how many test threads to use")
+    ap.add_argument("--tag-engine", choices=["keywords", "llm"], default="keywords", help="llm needs a model key")
     a = ap.parse_args()
     store = TradeStore(a.db)
     store.reset()
@@ -107,7 +109,9 @@ def main() -> None:
     booked, waiting = seed_futures(store, docs, a.futures_results, a.futures)
     deals = seed_physical(store, docs, a.physical_results, a.physical)
     chunks = docs.index()
+    tagged = tag_documents(store, TagStore(store).untagged(), a.tag_engine)
     print(f"futures: {booked} booked, {waiting} waiting for review; physical: {deals} deals")
+    print(f"threads tagged by topic ({a.tag_engine}): {tagged['tagged']}")
     print(f"documents indexed for search with {docs.embedder.name}: {chunks} chunks")
 
 

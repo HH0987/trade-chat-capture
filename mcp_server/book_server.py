@@ -19,6 +19,7 @@ from tradechat import book
 from tradechat.documents import DocumentStore
 from tradechat.physical.store import PhysicalStore
 from tradechat.store import DEFAULT_URL, TradeStore
+from tradechat.tagging import TOPICS, TagStore
 
 mcp = FastMCP("desk-book")
 
@@ -171,6 +172,21 @@ def search_documents(
         results = docs.search(query, k, kind, counterparty, mode="words")
         note = f"meaning search unavailable ({e}); matched exact words only"
     return {"count": len(results), "results": results, "note": note}
+
+
+@mcp.tool()
+def list_by_topic(topic: str, counterparty: str | None = None) -> dict[str, Any]:
+    """Every physical negotiation tagged with a topic, each with the line that shows it.
+
+    Use when asked to list ALL or EVERY conversation about one of these topics; unlike
+    search, it is complete. Topics: credit_approval, vessel_approval, laycan_change, no_deal,
+    port_congestion, freight, demurrage. counterparty: code from list_counterparties.
+    The coverage field says how many conversations were checked; say so in the answer, and
+    if it is not complete, say the list may be missing some.
+    """
+    if topic not in TOPICS:
+        return {"error": f"unknown topic {topic!r}", "topics": TOPICS}
+    return TagStore(store()).by_topic(topic, counterparty)
 
 
 def main() -> None:

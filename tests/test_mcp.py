@@ -89,3 +89,27 @@ def test_book_tools_give_counts_and_physical_deal_status(tmp_path, monkeypatch):
     assert {d["thread_id"] for d in subject["deals"]} == expected
     assert subject["count_by_deal_status"] == {"subject": len(expected)}
     assert book_server.list_trades()["count_by_state"] == {}
+
+
+def test_list_by_topic_tool_reports_coverage(tmp_path, monkeypatch):
+    import json
+    from pathlib import Path
+
+    from mcp_server import book_server
+    from tradechat.documents import DocumentStore
+    from tradechat.embeddings import HashEmbedder
+    from tradechat.physical.schema import Thread
+    from tradechat.store import TradeStore
+    from tradechat.tagging import TagStore, tag_documents
+
+    s = TradeStore(f"sqlite:///{tmp_path}/t.db")
+    s.reset()
+    rows = [json.loads(line) for line in open(Path(__file__).parent.parent / "data" / "physical_test.jsonl")][:20]
+    for r in rows:
+        DocumentStore(s, HashEmbedder()).save_thread(Thread.model_validate(r["thread"]))
+    tag_documents(s, TagStore(s).untagged()[:15], "keywords")
+    monkeypatch.setattr(book_server, "store", lambda: s)
+
+    res = book_server.list_by_topic("freight")
+    assert res["coverage"] == {"conversations": 20, "checked": 15, "complete": False}
+    assert "error" in book_server.list_by_topic("weather")

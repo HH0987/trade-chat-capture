@@ -29,7 +29,10 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 .brand { font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
 .search { flex: 1; display: flex; gap: .4rem; max-width: 720px; }
 .search input { flex: 1; padding: .45rem .6rem; border: 0; border-radius: 4px; font: inherit; }
-.search button { padding: .45rem .9rem; border: 0; border-radius: 4px; background: #e9e7e1; }
+.search button, .search select { padding: .45rem .9rem; border: 0; border-radius: 4px; background: #e9e7e1; font: inherit; }
+.topics { margin: 0 0 .6rem; }
+.coverage { color: var(--muted); font-size: 12.5px; }
+.coverage.partial { color: var(--warn); font-weight: 600; }
 .who { margin-left: auto; display: flex; gap: .6rem; align-items: center; white-space: nowrap; color: #d9d9d9; }
 .link { background: none; border: 0; color: #9cc3ff; padding: 0; text-decoration: underline; }
 

@@ -4,6 +4,7 @@ import pytest
 
 # Tests never call a paid or rate-limited embedding API.
 os.environ.setdefault("TRADECHAT_EMBED_MODEL", "hash")
+os.environ.setdefault("TRADECHAT_TAG_ENGINE", "keywords")
 
 
 def db_urls():

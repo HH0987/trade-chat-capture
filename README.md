@@ -85,6 +85,7 @@ Deploying and operating it: [docs/deploy.md](docs/deploy.md).
 | `GET /v1/trades/{id}` | any | One trade in any state |
 | `GET /v1/documents/{id}` | any | The chat or thread as received, and what was booked from it |
 | `GET /v1/search?q=` | any | Hybrid search over every stored conversation (`kind`, `counterparty` filters) |
+| `GET /v1/topics`, `/v1/topics/{topic}` | any | Desk topics with counts; every conversation with a topic, and how many were checked |
 | `GET /v1/flags`, `/v1/me` | any | Flag meanings; the caller's roles (for the review screen) |
 | `GET /review/` | public page | The review screen; its data calls need a token |
 | `GET /health`, `/ready` | public | Liveness; readiness (DB, migrations at head, model key) |
@@ -106,6 +107,8 @@ Deploying and operating it: [docs/deploy.md](docs/deploy.md).
 | | `get_trade_history` | Every event on a trade: who and when |
 | | `list_counterparties` | Names to codes |
 | | `search_documents` | Search the original chats and threads; results link to the trade or deal booked from each |
+| | `list_by_topic` | Every negotiation tagged with a topic, with the quote that shows it and how many were checked |
+| | `list_physical_deals` | Physical deals by status (agreed, subject, not agreed), with counts |
 
 The book tools are fixed, parameterised queries. The model chooses the tool and the filters, and nothing it does can change a trade.
 
@@ -139,6 +142,14 @@ Every chat and thread is stored as it arrived (`tradechat/documents.py`), split 
 - **Hybrid retrieval:** meaning (vector distance) and exact words (BM25 over the Postgres full-text index) are merged with reciprocal rank fusion. Exact words matter in this domain: grade names, ports and codes like "2-1-2" are where meaning-only search is weakest.
 - **Linked to the book:** each result carries the trade or deal booked from that conversation and its state, so the agent can combine "what was said" with "what we hold".
 - **Grounded answers:** the book agent cites the document ids it used; if search returns nothing relevant it says so.
+
+### Complete lists: topics tagged on arrival
+
+Search ranks and returns the best few matches, so "list every deal held up by credit approval" gets examples, not all of them (in live run 10 the agent cited 2 of the 9 conversations about freight). For questions the desk asks again and again, each physical thread is instead **read once when it arrives** and tagged with a fixed set of topics (`tradechat/tagging.py`): credit approval, vessel approval, laycan changed after agreement, no deal, port congestion, freight, demurrage.
+- Each tag must come with a quote; a tag whose quote isn't in the thread is dropped, so the model can't invent one.
+- Every checked thread is recorded, tagged or not, so a list can say "checked 120 of 120". If some threads haven't been tagged yet (the model was down), the list says it may be incomplete.
+- "List every…" then becomes a lookup: the `list_by_topic` tool, `GET /v1/topics/{topic}`, and the "List every…" menu on the review screen.
+- New topics mean re-tagging past threads (`python -m tradechat.tagging tag`), so the list is kept short and desk-specific.
 
 ## The book
 
@@ -250,6 +261,22 @@ Questions cover positions by month and product, confirmed-only positions, trades
 
 Getting there took one fix round. Run 9 scored 27/30 on book questions and 7/8 here: the model counted rows by hand in a longer trade list and got 38 instead of 37, and with no tool for a deal's status it searched until it hit its step limit. The tools now return counts per state, there is a physical deals tool, and search is capped at three calls per question.
 
+### 5. Complete lists (topic tagging)
+
+`eval/run_tagging_eval.py` tags all 120 held-out threads and scores each topic against the right answer for every thread. Recall is the completeness measure: a list is complete when recall is 100%.
+
+| Keyword tagger (the yardstick) | right | tagged | precision | recall |
+|---|---|---|---|---|
+| credit approval | 25 | 46 | 54% | 100% |
+| vessel approval | 5 | 6 | 83% | 100% |
+| laycan changed after agreement | 6 | 120 | 5% | 100% |
+| no deal | 23 | 16 | 100% | 70% |
+| port congestion | 14 | 14 | 100% | 100% |
+| freight | 9 | 9 | 100% | 100% |
+| demurrage (never comes up) | 0 | 0 | 100% | 100% |
+
+Word lists find nearly everything but tag far too much: "laycan" is in every thread, and "open credit" is a payment term, not a credit approval. Gemini's tagger, and the agent answering "list every…" questions with it, are the next live run.
+
 ### Live runs against Gemini (free tier)
 
 Live evals run on GitHub Actions, not on a laptop, so the API key stays in a repo secret:
@@ -275,7 +302,7 @@ Any LangChain provider works: `--model openai:gpt-5.1`.
 
 ```bash
 pip install -r requirements-dev.lock
-pytest -q                          # 59 tests with Postgres + pgvector (TRADECHAT_TEST_PG), 51 without; no API key needed
+pytest -q                          # 72 tests with Postgres + pgvector (TRADECHAT_TEST_PG), 60 without; no API key needed
 ruff check . && mypy               # lint and type check, as CI does
 ```
 

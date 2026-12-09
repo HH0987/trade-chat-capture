@@ -235,6 +235,12 @@ function focusQuote(field, on) {
   if (on && marks[0]) marks[0].scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
+function topicBadges(doc) {
+  const topics = Object.keys((doc && doc.topics) || {});
+  if (!topics.length) return null;
+  return el("div", { class: "topics" }, "Topics: ", topics.map((t) => el("span", { class: "badge", title: doc.topics[t] }, t.replace(/_/g, " "))));
+}
+
 function messagesList(doc, evidence) {
   if (!doc) return el("p", { class: "why-not" }, "The original conversation isn't stored for this item.");
   return el(
@@ -400,7 +406,7 @@ function renderPhysical(d, doc, events) {
         el("div", { class: "card" }, el("h3", {}, "What was read"), el("p", { class: "why-not" }, "Hover a term marked “ to see the line it came from."), termsTable(rows, covered)),
         el("div", { class: "card" }, el("h3", {}, "History"), historyList(events))
       ),
-      el("div", { class: "card" }, el("h3", {}, "Original thread"), messagesList(doc, evidence))
+      el("div", { class: "card" }, el("h3", {}, "Original thread"), topicBadges(doc), messagesList(doc, evidence))
     ),
     actionBar("physical", d, d.our_trader)
   );
@@ -445,6 +451,55 @@ async function runSearch(q) {
   }
 }
 
+// ------------------------------------------------------------------ topics: complete lists
+
+async function loadTopics() {
+  const res = await api("/v1/topics");
+  const pick = document.getElementById("topic-pick");
+  pick.replaceChildren(
+    el("option", { value: "" }, "List every…"),
+    res.topics.map((t) => el("option", { value: t.topic, title: t.definition }, `${t.topic.replace(/_/g, " ")} (${t.count})`))
+  );
+}
+
+async function showTopic(topic) {
+  const detail = document.getElementById("detail");
+  try {
+    const res = await api(`/v1/topics/${encodeURIComponent(topic)}`);
+    const c = res.coverage;
+    state.selected = null;
+    renderQueue();
+    detail.replaceChildren(
+      el("div", { class: "head" }, el("h2", {}, `Every conversation: ${topic.replace(/_/g, " ")}`)),
+      el("p", {}, res.definition),
+      el(
+        "p",
+        { class: "coverage" + (c.complete ? "" : " partial") },
+        c.complete
+          ? `${res.count} found. All ${c.conversations} physical conversations were checked, so this list is complete.`
+          : `${res.count} found, but only ${c.checked} of ${c.conversations} conversations have been checked: the list may be missing some.`
+      ),
+      el(
+        "ul",
+        { class: "results" },
+        res.conversations.map((r) =>
+          el(
+            "li",
+            {},
+            el("div", { class: "item-top" }, el("span", { class: "item-title" }, `Physical thread ${r.doc_id}`), el("span", { class: "item-sub" }, `${r.trade_date} · ${r.counterparty ?? "unknown"}`)),
+            el("div", { class: "passage" }, `“${r.quote}”`),
+            r.deal_id
+              ? el("button", { class: "btn", type: "button", onclick: () => openItem("physical", r.deal_id) }, `Open ${r.deal_id} (${r.deal_state})`)
+              : el("span", { class: "why-not" }, "No deal booked from this conversation.")
+          )
+        )
+      )
+    );
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
 // ------------------------------------------------------------------ wiring
 
 function selectTab(tab) {
@@ -456,7 +511,7 @@ function selectTab(tab) {
 async function start() {
   try {
     state.flagText = await api("/v1/flags");
-    await loadQueue();
+    await Promise.all([loadQueue(), loadTopics()]);
   } catch (e) {
     if (e.status !== 401) toast(e.message, true);
   }
@@ -468,6 +523,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("state-filter").addEventListener("change", async (e) => {
     state.filter = e.target.value;
     await loadQueue();
+  });
+  document.getElementById("topic-pick").addEventListener("change", (e) => {
+    if (e.target.value) showTopic(e.target.value);
   });
   document.getElementById("search-form").addEventListener("submit", (e) => {
     e.preventDefault();

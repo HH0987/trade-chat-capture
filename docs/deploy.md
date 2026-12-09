@@ -54,6 +54,7 @@ Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/s
 | Setting | Default | Notes |
 |---|---|---|
 | `MODEL` | `google_genai:gemini-3.5-flash-lite` | Any LangChain `provider:model` |
+| `TAG_ENGINE` | `llm` | Topic tagging of physical threads on arrival: `llm` (one extra model call per thread) or `keywords` (offline, imprecise) |
 | `EMBED_MODEL` | `google_genai:gemini-embedding-001` | Document search. `hash` = offline word matching, for tests only. Changing it means re-embedding: `python -m tradechat.documents index --reembed` |
 | `RPM`, `CONCURRENCY` | 0, 2 | Keep within the provider's quota |
 | `TIMEOUT`, `ITEM_TIMEOUT`, `MAX_STEPS` | 90s, 300s, 40 | Per model call, per job, agent step cap |
@@ -72,6 +73,7 @@ Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/s
 | ApiErrorsAlarm | API raising errors | Look up the `request_id` in the API logs. Every log line carries it. |
 | `/ready` is 503 | Database down, a migration not applied, or the key missing | The 503 body names the failing check |
 | `could not index ... for search` in worker logs | The embedding call failed (quota or outage). The trade was still booked and the conversation stored. | Once the provider is back: `python -m tradechat.documents index` embeds everything missing |
+| `could not tag ...` in worker logs | The tagging call failed. The deal was still booked. Topic lists report the thread as not yet checked. | `python -m tradechat.tagging tag` tags everything not yet checked |
 | Search returns 503 | The API can't reach the embedding model | Same cause as above. The book agent falls back to exact-word search on its own. |
 
 Logs are JSON lines with `request_id`, or `job:<id>` in the worker. Every model call is logged with its duration and token counts, and every tool call with its input.

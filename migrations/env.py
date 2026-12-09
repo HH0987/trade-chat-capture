@@ -6,6 +6,7 @@ from sqlalchemy import create_engine
 import tradechat.documents  # noqa: F401  (registers tables)
 import tradechat.jobs  # noqa: F401
 import tradechat.physical.store  # noqa: F401
+import tradechat.tagging  # noqa: F401
 from tradechat.documents import EXPRESSION_INDEXES, PG_ONLY_INDEXES
 from tradechat.settings import settings
 from tradechat.store import meta

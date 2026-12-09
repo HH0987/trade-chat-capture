@@ -40,6 +40,8 @@ class Settings(BaseSettings):
 
     # Document search: "google_genai:gemini-embedding-001", or "hash" (offline, word matching only)
     embed_model: str = "google_genai:gemini-embedding-001"
+    # Topic tagging of physical threads on arrival: "llm" (the model above) or "keywords" (offline)
+    tag_engine: Literal["llm", "keywords"] = "llm"
 
     # API auth: hs256 = shared signing secret (dev/test), jwks = your identity provider (prod)
     auth_mode: Literal["hs256", "jwks", "none"] = "hs256"

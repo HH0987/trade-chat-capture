@@ -92,6 +92,7 @@ documents = sa.Table(
     sa.Column("kind", sa.String(20), nullable=False),  # futures_chat | physical_thread
     sa.Column("trade_date", sa.String(10), nullable=False),
     sa.Column("our_trader", sa.String(40), nullable=False),
+    sa.Column("our_company", sa.String(80)),  # physical threads only (migration 0003)
     sa.Column("counterparty", sa.String(10)),  # code resolved from the other trader's handle
     sa.Column("messages", sa.JSON, nullable=False),
     sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
@@ -231,6 +232,11 @@ class DocumentStore:
             old = cx.execute(sa.select(documents.c.messages).where(documents.c.doc_id == doc_id)).scalar()
             if old == doc["messages"]:
                 return doc_id  # same document re-submitted: keep its embeddings
+            # A changed conversation loses its old tags too (tagging.py), so it gets re-checked.
+            for name in ("document_tags", "document_tag_runs"):
+                if name in meta.tables:
+                    t = meta.tables[name]
+                    cx.execute(t.delete().where(t.c.doc_id == doc_id))
             cx.execute(document_chunks.delete().where(document_chunks.c.doc_id == doc_id))
             cx.execute(documents.delete().where(documents.c.doc_id == doc_id))
             cx.execute(documents.insert().values(**doc, created_at=_now()))
@@ -261,6 +267,7 @@ class DocumentStore:
             "kind": "physical_thread",
             "trade_date": str(thread.trade_date),
             "our_trader": thread.our_trader,
+            "our_company": thread.our_company,
             "counterparty": cp,
             "messages": [m.model_dump() for m in thread.messages],
         }

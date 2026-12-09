@@ -19,6 +19,8 @@ The book and review workflow (confirm/reject need middle_office and the version 
 Source documents and search:
   GET  /v1/documents/{doc_id}       the chat or thread as received, and what was booked from it
   GET  /v1/search                   ?q=&k=&kind=&counterparty=   hybrid search over all documents
+  GET  /v1/topics                   desk topics, how many conversations carry each, coverage
+  GET  /v1/topics/{topic}           every conversation with that topic (complete, unlike search)
   GET  /v1/flags                    what each review flag means
   GET  /v1/me                       who the token belongs to, and their roles
 
@@ -58,6 +60,7 @@ from tradechat.queue import enqueue
 from tradechat.schema import Chat
 from tradechat.settings import settings
 from tradechat.store import ConflictError, SegregationError, TradeStore
+from tradechat.tagging import TOPICS, TagStore
 
 settings()  # fail at import, not on the first request, if configuration is invalid
 setup_logging()
@@ -371,7 +374,29 @@ def get_document(doc_id: str, store: StoreDep, user: AnyUser) -> dict[str, Any]:
     doc = DocumentStore(store).get(doc_id)
     if doc is None:
         raise HTTPException(404, f"no document {doc_id}")
+    doc["topics"] = TagStore(store).tags(doc_id)
     return doc
+
+
+@app.get("/v1/topics")
+def list_topics(store: StoreDep, user: AnyUser) -> dict[str, Any]:
+    """List the topics conversations are tagged with, how many carry each, and how many were checked."""
+    ts = TagStore(store)
+    counts = ts.counts()
+    return {
+        "topics": [{"topic": t, "definition": d, "count": counts[t]} for t, d in TOPICS.items()],
+        "coverage": ts.coverage(),
+    }
+
+
+@app.get("/v1/topics/{topic}")
+def conversations_by_topic(
+    topic: str, store: StoreDep, user: AnyUser, counterparty: str | None = None
+) -> dict[str, Any]:
+    """Every conversation tagged with the topic (a complete list, unlike search), with coverage."""
+    if topic not in TOPICS:
+        raise HTTPException(404, f"unknown topic {topic}; topics: {', '.join(TOPICS)}")
+    return TagStore(store).by_topic(topic, counterparty)
 
 
 @app.get("/v1/search")

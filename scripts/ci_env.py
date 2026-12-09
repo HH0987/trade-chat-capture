@@ -23,6 +23,11 @@ for k, v in {
     "PHY_LIMIT": c["physical"]["limit"],
     "BOOK_N": c["book"]["n"],
     "RETRIEVAL": str(c.get("retrieval", {}).get("run", False)).lower(),
+    "TAGGING": str(c.get("tagging", {}).get("run", False)).lower(),
+    "TAGGING_FLAGS": " ".join(
+        (["--agent"] if c.get("tagging", {}).get("agent") else [])
+        + ([f"--limit {c['tagging']['limit']}"] if c.get("tagging", {}).get("limit") else [])
+    ),
     "RETRIEVAL_AGENT_FLAG": "--agent" if c.get("retrieval", {}).get("agent") else "",
     "TRADECHAT_EMBED_MODEL": c.get("retrieval", {}).get("embed_model", "google_genai:gemini-embedding-001"),
 }.items():
