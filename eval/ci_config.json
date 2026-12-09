@@ -1,6 +1,6 @@
 {
-  "run": 9,
-  "note": "Run 9: book agent answering search questions end to end (cited sources), and the full 30 book questions",
+  "run": 10,
+  "note": "Run 10: per-state counts in tool results, physical deal status tool; book 30 + agent search re-check",
   "model": "google_genai:gemini-3.5-flash-lite",
   "rpm": 12,
   "concurrency": 3,

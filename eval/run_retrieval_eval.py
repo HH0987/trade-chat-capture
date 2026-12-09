@@ -15,8 +15,9 @@ Two kinds of question, all over the held-out physical test threads:
 
 Each question runs three ways: words only, meaning only, and hybrid (both, merged).
 
-With --agent, the topic questions also go to the book agent end to end (it decides to call
-search_documents and answers from the passages). Scored by how many of the conversations it
+With --agent, the topic questions also go to the book agent end to end. It chooses its own
+tools: search_documents for what was said, list_physical_deals for where a deal stands (the
+book holds every test deal as booked). Scored by how many of the conversations it
 cites are right, and whether it cited any right one at all.
 
     python -m eval.run_retrieval_eval                      # offline hash embedder
@@ -36,7 +37,8 @@ from typing import Any
 
 from tradechat.documents import DocumentStore, SearchMode
 from tradechat.embeddings import make_embedder
-from tradechat.physical.schema import Thread
+from tradechat.physical.schema import PhysicalDeal, PhysicalExtraction, Thread
+from tradechat.physical.store import PhysicalStore
 from tradechat.refdata import COUNTERPARTIES, TRADER_DIRECTORY
 from tradechat.store import TradeStore
 
@@ -200,8 +202,14 @@ def main() -> None:
         store = TradeStore(url)
         store.reset()
         docs = DocumentStore(store, make_embedder())
+        deals = PhysicalStore(store)
         for r in rows:
-            docs.save_thread(Thread.model_validate(r["thread"]))
+            thread = Thread.model_validate(r["thread"])
+            docs.save_thread(thread)
+            # The book holds each deal as booked (the true terms): this eval tests finding and
+            # citing, not extraction, which run_physical_eval scores.
+            truth = PhysicalExtraction(deal=PhysicalDeal.model_validate(r["truth"]))
+            deals.record(thread.thread_id, str(thread.trade_date), thread.our_trader, truth, [], False, "truth")
         docs.index()
         res = evaluate(docs, rows, lookup_questions(rows, a.lookups, seed=5))
         if a.agent:

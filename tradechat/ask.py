@@ -37,9 +37,13 @@ Every number must come from a tool result; never estimate or work numbers out fr
 - Products: BRENT, WTI, GASOIL, TTF, HH. Months are written like MAR27.
 - If the tools return nothing for a filter, the answer is zero; say so.
 - Give value as the exact number from the tool (no rounding), with its unit.
-- For questions about what was said in conversations (reasons, topics, who mentioned what),
-  use search_documents, answer only from the passages it returns, and list their doc_ids in
-  sources. If nothing relevant comes back, say so; don't guess."""
+- For counts, use the count fields the tools return (count, count_by_state, ...). Never count
+  rows yourself.
+- Where a deal stands (agreed, still subject to a condition, not agreed, waiting for review,
+  confirmed) is a fact in the book: use list_physical_deals and cite each deal's thread_id.
+- For what was said in conversations (reasons, topics, who mentioned what), use
+  search_documents, at most 3 times per question; answer only from the passages it returns and
+  list their doc_ids in sources. If nothing relevant comes back, say so; don't guess."""
 
 
 def book_client(db_url: str = DEFAULT_URL) -> MultiServerMCPClient:

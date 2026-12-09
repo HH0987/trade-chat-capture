@@ -9,6 +9,7 @@ picks the tool and the filters; it never writes SQL, and nothing here can change
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from functools import lru_cache
 from typing import Any
 
@@ -16,6 +17,7 @@ from mcp.server.fastmcp import FastMCP
 
 from tradechat import book
 from tradechat.documents import DocumentStore
+from tradechat.physical.store import PhysicalStore
 from tradechat.store import DEFAULT_URL, TradeStore
 
 mcp = FastMCP("desk-book")
@@ -66,7 +68,59 @@ def list_trades(
     tenor matches either leg of a spread.
     """
     rows = book.list_trades(store(), product, tenor, counterparty, side, state)
-    return {"count": len(rows), "total_lots": sum(r["volume_lots"] or 0 for r in rows), "trades": rows}
+    by_state = dict(Counter(r["state"] for r in rows))
+    return {
+        "count": len(rows),
+        "count_by_state": by_state,  # so nobody has to count rows by hand
+        "total_lots": sum(r["volume_lots"] or 0 for r in rows),
+        "trades": rows,
+    }
+
+
+@mcp.tool()
+def list_physical_deals(
+    state: str | None = None,
+    deal_status: str | None = None,
+    counterparty: str | None = None,
+    grade: str | None = None,
+) -> dict[str, Any]:
+    """Physical cargo deals in the book, with counts. Use for any question about a deal's status.
+
+    deal_status: agreed, subject (agreed but a condition such as credit or vessel approval is
+    still open) or not_agreed. state: inferred (waiting for review), confirmed or rejected.
+    counterparty: code from list_counterparties. Each deal has its thread_id, the id of the
+    conversation it came from, for citing as a source.
+    """
+    deals = []
+    for d in PhysicalStore(store()).deals(state):
+        if deal_status and d["deal_status"] != deal_status:
+            continue
+        if counterparty and d["counterparty"] != counterparty.upper():
+            continue
+        if grade and d["grade"] != grade.upper():
+            continue
+        t = d["terms"] or {}
+        deals.append(
+            {
+                "deal_id": d["deal_id"],
+                "thread_id": d["thread_id"],
+                "state": d["state"],
+                "deal_status": d["deal_status"],
+                "grade": d["grade"],
+                "counterparty": d["counterparty"],
+                "side": t.get("side"),
+                "quantity": t.get("quantity"),
+                "quantity_unit": t.get("quantity_unit"),
+                "incoterm": t.get("incoterm"),
+                "laycan_start": t.get("laycan_start"),
+            }
+        )
+    return {
+        "count": len(deals),
+        "count_by_deal_status": dict(Counter(d["deal_status"] for d in deals)),
+        "count_by_state": dict(Counter(d["state"] for d in deals)),
+        "deals": deals,
+    }
 
 
 @mcp.tool()

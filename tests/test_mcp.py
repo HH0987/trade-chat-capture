@@ -64,3 +64,28 @@ def test_mcp_tools_end_to_end():
         },
     )
     assert {f["flag"] for f in res["flags"]} == {"OFF_MARKET", "COUNTERPARTY_SUSPENDED"}
+
+
+def test_book_tools_give_counts_and_physical_deal_status(tmp_path, monkeypatch):
+    import json
+    from pathlib import Path
+
+    from mcp_server import book_server
+    from tradechat.physical.schema import PhysicalDeal, PhysicalExtraction
+    from tradechat.physical.store import PhysicalStore
+    from tradechat.store import TradeStore
+
+    s = TradeStore(f"sqlite:///{tmp_path}/b.db")
+    s.reset()
+    rows = [json.loads(line) for line in open(Path(__file__).parent.parent / "data" / "physical_test.jsonl")]
+    for r in rows:
+        x = PhysicalExtraction(deal=PhysicalDeal.model_validate(r["truth"]))
+        PhysicalStore(s).record(r["thread"]["thread_id"], "2026-12-04", r["thread"]["our_trader"], x, [], False, "t")
+    monkeypatch.setattr(book_server, "store", lambda: s)
+
+    subject = book_server.list_physical_deals(deal_status="subject")
+    expected = {r["thread"]["thread_id"] for r in rows if r["truth"]["status"] == "subject"}
+    assert subject["count"] == len(expected) == len(subject["deals"])
+    assert {d["thread_id"] for d in subject["deals"]} == expected
+    assert subject["count_by_deal_status"] == {"subject": len(expected)}
+    assert book_server.list_trades()["count_by_state"] == {}
