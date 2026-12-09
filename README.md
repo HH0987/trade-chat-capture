@@ -227,7 +227,7 @@ Questions cover positions by month and product, confirmed-only positions, trades
 |---|---|
 | Book tools called directly | 50 / 50 (SQLite and Postgres) |
 | LangChain agent, plain-English questions (Gemini, live run 7) | **30 / 30** |
-| Same, after adding document search to the agent (live run 8) | 10 / 10 (the free daily quota ran out after 10) |
+| Same, after adding document search to the agent (live run 9) | 27 / 30 |
 
 #### 4. Search over conversations
 
@@ -246,7 +246,9 @@ Questions cover positions by month and product, confirmed-only positions, trades
 - **Where it's weak:** "which negotiations are still waiting on credit sign-off?" (20%). Threads where the subject was lifted read almost the same as ones where it's still open. That's a question about a deal's *state*, which the book answers exactly (`deal_status = subject`), so the agent should use the book for it, not search.
 - The offline word-hashing embedder used in tests scores 27% on the no-shared-words questions: a floor, not a result. Scores are identical on SQLite and on Postgres + pgvector.
 
-The book agent answering these questions end to end, with cited sources, ran out of free daily quota in run 8; it is the next live run.
+**The book agent end to end** (live run 9): asked the eight topic questions, it decided for itself to search, answered 7, and cited 26 conversations, **all 26 right**. The eighth ("still waiting on credit sign-off?") kept searching until it hit its step limit, because the agent has no tool for a physical deal's status, and that is the question it needed one for.
+
+Run 9's three wrong book answers were all one question, "how many tickets are unconfirmed?", asked three ways. The model counted rows by hand in a longer trade list (source chat and flag details had been added to each row) and got 38 or 39 instead of 37. The fix is for the tool to return the count per state, so the model never counts.
 
 ### Live runs against Gemini (free tier)
 
