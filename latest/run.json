@@ -1,9 +1,9 @@
 {
-  "sha": "29baac55cf484fc31f9ac23f142349046cbbfd51",
+  "sha": "0215b414074cea8c53f6be56137a3c8522c171b6",
   "model": "google_genai:gemini-3.5-flash-lite",
   "config": {
-    "run": 8,
-    "note": "Run 8: Gemini embeddings + book agent search end to end; physical and book re-checked after schema and prompt changes",
+    "run": 9,
+    "note": "Run 9: book agent answering search questions end to end (cited sources), and the full 30 book questions",
     "model": "google_genai:gemini-3.5-flash-lite",
     "rpm": 12,
     "concurrency": 3,
@@ -13,7 +13,7 @@
     },
     "physical": {
       "data": "data/physical_test.jsonl",
-      "limit": 40
+      "limit": 0
     },
     "book": {
       "n": 30
@@ -26,5 +26,5 @@
     "thinking_budget": 512,
     "timeout": 90
   },
-  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/48118193796"
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/48263162291"
 }

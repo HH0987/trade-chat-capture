@@ -1,0 +1,30 @@
+{
+  "sha": "0215b414074cea8c53f6be56137a3c8522c171b6",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 9,
+    "note": "Run 9: book agent answering search questions end to end (cited sources), and the full 30 book questions",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 12,
+    "concurrency": 3,
+    "futures": {
+      "data": "data/test_set.jsonl",
+      "limit": 0
+    },
+    "physical": {
+      "data": "data/physical_test.jsonl",
+      "limit": 0
+    },
+    "book": {
+      "n": 30
+    },
+    "retrieval": {
+      "run": true,
+      "agent": true,
+      "embed_model": "google_genai:gemini-embedding-001"
+    },
+    "thinking_budget": 512,
+    "timeout": 90
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/48263162291"
+}
