@@ -1,15 +1,15 @@
 {
   "engine": "agent (google_genai:gemini-3.5-flash-lite)",
-  "correct": 27,
+  "correct": 30,
   "n": 30,
   "usage": {
     "completed": 30,
     "failed": 0,
     "skipped_quota": 0,
-    "model_calls": 68,
-    "input_tokens": 142007,
-    "output_tokens": 2654,
-    "avg_seconds": 33.69,
+    "model_calls": 67,
+    "input_tokens": 160778,
+    "output_tokens": 2668,
+    "avg_seconds": 33.05,
     "error_samples": []
   },
   "results": [
@@ -26,9 +26,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2671,
-        "output_tokens": 135,
-        "seconds": 20.75
+        "input_tokens": 3135,
+        "output_tokens": 78,
+        "seconds": 10.62
       }
     },
     {
@@ -44,9 +44,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 3271,
-        "output_tokens": 60,
-        "seconds": 35.94
+        "input_tokens": 3805,
+        "output_tokens": 63,
+        "seconds": 25.76
       }
     },
     {
@@ -63,9 +63,9 @@
           "BookAnswer"
         ],
         "model_calls": 3,
-        "input_tokens": 6111,
+        "input_tokens": 6927,
         "output_tokens": 67,
-        "seconds": 40.93
+        "seconds": 56.21
       }
     },
     {
@@ -78,31 +78,32 @@
       "meta": {
         "tool_calls": [
           "list_counterparties",
+          "get_positions",
           "list_trades",
           "BookAnswer"
         ],
-        "model_calls": 3,
-        "input_tokens": 6972,
-        "output_tokens": 85,
-        "seconds": 50.34
+        "model_calls": 4,
+        "input_tokens": 13558,
+        "output_tokens": 106,
+        "seconds": 67.41
       }
     },
     {
       "id": "q05",
       "question": "How many tickets are unconfirmed right now?",
       "truth": 37.0,
-      "got": 39.0,
+      "got": 37.0,
       "unit": "trades",
-      "correct": false,
+      "correct": true,
       "meta": {
         "tool_calls": [
           "list_trades",
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 10216,
+        "input_tokens": 10769,
         "output_tokens": 53,
-        "seconds": 55.33
+        "seconds": 25.27
       }
     },
     {
@@ -118,9 +119,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2558,
-        "output_tokens": 76,
-        "seconds": 10.07
+        "input_tokens": 3089,
+        "output_tokens": 78,
+        "seconds": 40.38
       }
     },
     {
@@ -136,9 +137,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2648,
-        "output_tokens": 149,
-        "seconds": 30.25
+        "input_tokens": 3186,
+        "output_tokens": 153,
+        "seconds": 15.0
       }
     },
     {
@@ -154,9 +155,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 5455,
-        "output_tokens": 82,
-        "seconds": 15.18
+        "input_tokens": 6019,
+        "output_tokens": 83,
+        "seconds": 30.35
       }
     },
     {
@@ -172,9 +173,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2611,
-        "output_tokens": 84,
-        "seconds": 35.53
+        "input_tokens": 3244,
+        "output_tokens": 185,
+        "seconds": 38.67
       }
     },
     {
@@ -190,9 +191,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2598,
+        "input_tokens": 3127,
         "output_tokens": 67,
-        "seconds": 25.23
+        "seconds": 37.32
       }
     },
     {
@@ -208,9 +209,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2614,
+        "input_tokens": 3146,
         "output_tokens": 79,
-        "seconds": 30.31
+        "seconds": 20.13
       }
     },
     {
@@ -226,9 +227,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 3203,
-        "output_tokens": 59,
-        "seconds": 20.09
+        "input_tokens": 3739,
+        "output_tokens": 64,
+        "seconds": 35.74
       }
     },
     {
@@ -245,9 +246,9 @@
           "BookAnswer"
         ],
         "model_calls": 3,
-        "input_tokens": 6113,
-        "output_tokens": 67,
-        "seconds": 50.02
+        "input_tokens": 6926,
+        "output_tokens": 107,
+        "seconds": 50.63
       }
     },
     {
@@ -264,27 +265,27 @@
           "BookAnswer"
         ],
         "model_calls": 3,
-        "input_tokens": 5726,
-        "output_tokens": 92,
-        "seconds": 50.41
+        "input_tokens": 6548,
+        "output_tokens": 158,
+        "seconds": 33.49
       }
     },
     {
       "id": "q15",
       "question": "How many tickets are unconfirmed right now?",
       "truth": 37.0,
-      "got": 38.0,
+      "got": 37.0,
       "unit": "trades",
-      "correct": false,
+      "correct": true,
       "meta": {
         "tool_calls": [
           "list_trades",
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 10216,
+        "input_tokens": 10770,
         "output_tokens": 53,
-        "seconds": 31.39
+        "seconds": 40.06
       }
     },
     {
@@ -300,9 +301,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2555,
-        "output_tokens": 86,
-        "seconds": 59.51
+        "input_tokens": 3088,
+        "output_tokens": 77,
+        "seconds": 25.34
       }
     },
     {
@@ -318,9 +319,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2598,
+        "input_tokens": 3132,
         "output_tokens": 98,
-        "seconds": 30.36
+        "seconds": 30.26
       }
     },
     {
@@ -336,9 +337,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 6859,
-        "output_tokens": 97,
-        "seconds": 10.14
+        "input_tokens": 7422,
+        "output_tokens": 125,
+        "seconds": 45.39
       }
     },
     {
@@ -354,9 +355,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2614,
-        "output_tokens": 76,
-        "seconds": 30.13
+        "input_tokens": 3215,
+        "output_tokens": 148,
+        "seconds": 15.03
       }
     },
     {
@@ -372,9 +373,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2595,
-        "output_tokens": 67,
-        "seconds": 30.18
+        "input_tokens": 3129,
+        "output_tokens": 69,
+        "seconds": 25.34
       }
     },
     {
@@ -390,9 +391,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2715,
-        "output_tokens": 188,
-        "seconds": 20.58
+        "input_tokens": 3135,
+        "output_tokens": 68,
+        "seconds": 30.4
       }
     },
     {
@@ -408,9 +409,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 3275,
+        "input_tokens": 3804,
         "output_tokens": 60,
-        "seconds": 35.15
+        "seconds": 35.18
       }
     },
     {
@@ -427,9 +428,9 @@
           "BookAnswer"
         ],
         "model_calls": 3,
-        "input_tokens": 7925,
-        "output_tokens": 74,
-        "seconds": 45.58
+        "input_tokens": 8754,
+        "output_tokens": 75,
+        "seconds": 40.36
       }
     },
     {
@@ -446,27 +447,27 @@
           "BookAnswer"
         ],
         "model_calls": 3,
-        "input_tokens": 7058,
+        "input_tokens": 7892,
         "output_tokens": 93,
-        "seconds": 60.63
+        "seconds": 45.47
       }
     },
     {
       "id": "q25",
       "question": "How many tickets are unconfirmed right now?",
       "truth": 37.0,
-      "got": 39.0,
+      "got": 37.0,
       "unit": "trades",
-      "correct": false,
+      "correct": true,
       "meta": {
         "tool_calls": [
           "list_trades",
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 10213,
-        "output_tokens": 53,
-        "seconds": 30.52
+        "input_tokens": 10772,
+        "output_tokens": 56,
+        "seconds": 35.37
       }
     },
     {
@@ -482,9 +483,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2554,
+        "input_tokens": 3087,
         "output_tokens": 72,
-        "seconds": 10.2
+        "seconds": 40.22
       }
     },
     {
@@ -500,9 +501,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2699,
-        "output_tokens": 196,
-        "seconds": 45.35
+        "input_tokens": 3135,
+        "output_tokens": 99,
+        "seconds": 35.28
       }
     },
     {
@@ -518,9 +519,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 5454,
-        "output_tokens": 87,
-        "seconds": 20.41
+        "input_tokens": 6020,
+        "output_tokens": 83,
+        "seconds": 10.23
       }
     },
     {
@@ -533,14 +534,12 @@
       "meta": {
         "tool_calls": [
           "get_positions",
-          "get_positions",
-          "list_trades",
           "BookAnswer"
         ],
-        "model_calls": 4,
-        "input_tokens": 7313,
-        "output_tokens": 132,
-        "seconds": 45.04
+        "model_calls": 2,
+        "input_tokens": 3071,
+        "output_tokens": 77,
+        "seconds": 25.07
       }
     },
     {
@@ -556,9 +555,9 @@
           "BookAnswer"
         ],
         "model_calls": 2,
-        "input_tokens": 2597,
-        "output_tokens": 67,
-        "seconds": 35.02
+        "input_tokens": 3134,
+        "output_tokens": 74,
+        "seconds": 25.48
       }
     }
   ]

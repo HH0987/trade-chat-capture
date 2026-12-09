@@ -1,0 +1,564 @@
+{
+  "engine": "agent (google_genai:gemini-3.5-flash-lite)",
+  "correct": 30,
+  "n": 30,
+  "usage": {
+    "completed": 30,
+    "failed": 0,
+    "skipped_quota": 0,
+    "model_calls": 67,
+    "input_tokens": 160778,
+    "output_tokens": 2668,
+    "avg_seconds": 33.05,
+    "error_samples": []
+  },
+  "results": [
+    {
+      "id": "q01",
+      "question": "What's our net gasoil position in January 2027, in lots?",
+      "truth": 70.0,
+      "got": 70.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3135,
+        "output_tokens": 78,
+        "seconds": 10.62
+      }
+    },
+    {
+      "id": "q02",
+      "question": "Across all months, what's our net Henry Hub position in lots?",
+      "truth": 578.0,
+      "got": 578.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3805,
+        "output_tokens": 63,
+        "seconds": 25.76
+      }
+    },
+    {
+      "id": "q03",
+      "question": "How many trades have we done with Ostrava Resources AG today?",
+      "truth": 9.0,
+      "got": 9.0,
+      "unit": "trades",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_counterparties",
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 3,
+        "input_tokens": 6927,
+        "output_tokens": 67,
+        "seconds": 56.21
+      }
+    },
+    {
+      "id": "q04",
+      "question": "In total, how many lots have we sold to Fernhill Power & Gas BV today?",
+      "truth": 610.0,
+      "got": 610.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_counterparties",
+          "get_positions",
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 4,
+        "input_tokens": 13558,
+        "output_tokens": 106,
+        "seconds": 67.41
+      }
+    },
+    {
+      "id": "q05",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": 37.0,
+      "unit": "trades",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 10769,
+        "output_tokens": 53,
+        "seconds": 25.27
+      }
+    },
+    {
+      "id": "q06",
+      "question": "What's the mark-to-market on our Henry Hub trades against today's curve, in USD?",
+      "truth": 654760.0000000006,
+      "got": 654760.0,
+      "unit": "USD",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_mark_to_market",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3089,
+        "output_tokens": 78,
+        "seconds": 40.38
+      }
+    },
+    {
+      "id": "q07",
+      "question": "If the whole Brent curve moved up 1.0 USD/bbl, what would that do to our P&L?",
+      "truth": -160000.0,
+      "got": -160000.0,
+      "unit": "USD",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_curve_shift_pnl",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3186,
+        "output_tokens": 153,
+        "seconds": 15.0
+      }
+    },
+    {
+      "id": "q08",
+      "question": "What was our biggest TTF trade today, in lots?",
+      "truth": 75.0,
+      "got": 75.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 6019,
+        "output_tokens": 83,
+        "seconds": 30.35
+      }
+    },
+    {
+      "id": "q09",
+      "question": "What's our net confirmed gasoil position in July 2027, in lots?",
+      "truth": 50.0,
+      "got": 50.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3244,
+        "output_tokens": 185,
+        "seconds": 38.67
+      }
+    },
+    {
+      "id": "q10",
+      "question": "How long or short are we Henry Hub December 2027?",
+      "truth": -70.0,
+      "got": -70.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3127,
+        "output_tokens": 67,
+        "seconds": 37.32
+      }
+    },
+    {
+      "id": "q11",
+      "question": "What's our net gasoil position in April 2027, in lots?",
+      "truth": 200.0,
+      "got": 200.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3146,
+        "output_tokens": 79,
+        "seconds": 20.13
+      }
+    },
+    {
+      "id": "q12",
+      "question": "Across all months, what's our net TTF position in lots?",
+      "truth": -30.0,
+      "got": -30.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3739,
+        "output_tokens": 64,
+        "seconds": 35.74
+      }
+    },
+    {
+      "id": "q13",
+      "question": "How many trades have we done with Ostrava Resources AG today?",
+      "truth": 9.0,
+      "got": 9.0,
+      "unit": "trades",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_counterparties",
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 3,
+        "input_tokens": 6926,
+        "output_tokens": 107,
+        "seconds": 50.63
+      }
+    },
+    {
+      "id": "q14",
+      "question": "In total, how many lots have we sold to Ostrava Resources AG today?",
+      "truth": 282.0,
+      "got": 282.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_counterparties",
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 3,
+        "input_tokens": 6548,
+        "output_tokens": 158,
+        "seconds": 33.49
+      }
+    },
+    {
+      "id": "q15",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": 37.0,
+      "unit": "trades",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 10770,
+        "output_tokens": 53,
+        "seconds": 40.06
+      }
+    },
+    {
+      "id": "q16",
+      "question": "What's the mark-to-market on our WTI trades against today's curve, in USD?",
+      "truth": 60349.99999999843,
+      "got": 60350.0,
+      "unit": "USD",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_mark_to_market",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3088,
+        "output_tokens": 77,
+        "seconds": 25.34
+      }
+    },
+    {
+      "id": "q17",
+      "question": "If the whole WTI curve moved up 1.0 USD/bbl, what would that do to our P&L?",
+      "truth": 617000.0,
+      "got": 617000.0,
+      "unit": "USD",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_curve_shift_pnl",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3132,
+        "output_tokens": 98,
+        "seconds": 30.26
+      }
+    },
+    {
+      "id": "q18",
+      "question": "What was our biggest WTI trade today, in lots?",
+      "truth": 200.0,
+      "got": 200.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 7422,
+        "output_tokens": 125,
+        "seconds": 45.39
+      }
+    },
+    {
+      "id": "q19",
+      "question": "What's our net confirmed Henry Hub position in August 2027, in lots?",
+      "truth": 20.0,
+      "got": 20.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3215,
+        "output_tokens": 148,
+        "seconds": 15.03
+      }
+    },
+    {
+      "id": "q20",
+      "question": "How long or short are we Brent December 2027?",
+      "truth": -50.0,
+      "got": -50.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3129,
+        "output_tokens": 69,
+        "seconds": 25.34
+      }
+    },
+    {
+      "id": "q21",
+      "question": "What's our net Brent position in October 2027, in lots?",
+      "truth": -95.0,
+      "got": -95.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3135,
+        "output_tokens": 68,
+        "seconds": 30.4
+      }
+    },
+    {
+      "id": "q22",
+      "question": "Across all months, what's our net Henry Hub position in lots?",
+      "truth": 578.0,
+      "got": 578.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3804,
+        "output_tokens": 60,
+        "seconds": 35.18
+      }
+    },
+    {
+      "id": "q23",
+      "question": "How many trades have we done with Calder Commodities SA today?",
+      "truth": 22.0,
+      "got": 22.0,
+      "unit": "trades",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_counterparties",
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 3,
+        "input_tokens": 8754,
+        "output_tokens": 75,
+        "seconds": 40.36
+      }
+    },
+    {
+      "id": "q24",
+      "question": "In total, how many lots have we bought from Halyard Petroleum Pte Ltd today?",
+      "truth": 930.0,
+      "got": 930.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_counterparties",
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 3,
+        "input_tokens": 7892,
+        "output_tokens": 93,
+        "seconds": 45.47
+      }
+    },
+    {
+      "id": "q25",
+      "question": "How many tickets are unconfirmed right now?",
+      "truth": 37.0,
+      "got": 37.0,
+      "unit": "trades",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 10772,
+        "output_tokens": 56,
+        "seconds": 35.37
+      }
+    },
+    {
+      "id": "q26",
+      "question": "What's the mark-to-market on our TTF trades against today's curve, in EUR?",
+      "truth": 8.737500000000189,
+      "got": 8.74,
+      "unit": "EUR",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_mark_to_market",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3087,
+        "output_tokens": 72,
+        "seconds": 40.22
+      }
+    },
+    {
+      "id": "q27",
+      "question": "If the whole Henry Hub curve moved down 0.1 USD/MMBtu, what would that do to our P&L?",
+      "truth": -578000.0,
+      "got": -578000.0,
+      "unit": "USD",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_curve_shift_pnl",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3135,
+        "output_tokens": 99,
+        "seconds": 35.28
+      }
+    },
+    {
+      "id": "q28",
+      "question": "What was our biggest TTF trade today, in lots?",
+      "truth": 75.0,
+      "got": 75.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "list_trades",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 6020,
+        "output_tokens": 83,
+        "seconds": 10.23
+      }
+    },
+    {
+      "id": "q29",
+      "question": "What's our net confirmed Henry Hub position in December 2027, in lots?",
+      "truth": 0.0,
+      "got": 0.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3071,
+        "output_tokens": 77,
+        "seconds": 25.07
+      }
+    },
+    {
+      "id": "q30",
+      "question": "How long or short are we Henry Hub December 2027?",
+      "truth": -70.0,
+      "got": -70.0,
+      "unit": "lots",
+      "correct": true,
+      "meta": {
+        "tool_calls": [
+          "get_positions",
+          "BookAnswer"
+        ],
+        "model_calls": 2,
+        "input_tokens": 3134,
+        "output_tokens": 74,
+        "seconds": 25.48
+      }
+    }
+  ]
+}

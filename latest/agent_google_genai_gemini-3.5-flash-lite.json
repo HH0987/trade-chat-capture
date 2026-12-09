@@ -28,12 +28,12 @@
   "false_booking_ids": [],
   "failures": [],
   "engine": "agent (google_genai:gemini-3.5-flash-lite)",
-  "seconds": 16.7,
+  "seconds": 20.0,
   "tool_calls": {
+    "our_side": 1,
     "lookup_counterparty": 1,
     "normalise_product": 1,
     "normalise_tenor": 1,
-    "our_side": 1,
     "check_ticket": 1,
     "TradeTicket": 1
   },
@@ -42,9 +42,9 @@
     "failed": 0,
     "skipped_quota": 0,
     "model_calls": 3,
-    "input_tokens": 8518,
-    "output_tokens": 261,
-    "avg_seconds": 16.05,
+    "input_tokens": 9637,
+    "output_tokens": 825,
+    "avg_seconds": 19.02,
     "error_samples": []
   },
   "items": [
@@ -74,10 +74,10 @@
         "counterparty": "NGET"
       },
       "tool_calls": [
+        "our_side",
         "lookup_counterparty",
         "normalise_product",
         "normalise_tenor",
-        "our_side",
         "check_ticket",
         "TradeTicket"
       ],

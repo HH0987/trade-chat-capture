@@ -19,4 +19,4 @@
 | Which conversations touched on shipping costs? | 9 | 0% | 60% | 60% |
 | Who said their operations people were away? | 8 | 0% | 20% | 20% |
 
-**Book agent, end to end** (7/8 answered): 100% of cited conversations are right; cited at least one right conversation for 100% of questions.
+**Book agent, end to end** (8/8 answered): 100% of cited conversations are right; cited at least one right conversation for 100% of questions.

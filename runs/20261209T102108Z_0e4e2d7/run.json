@@ -1,0 +1,30 @@
+{
+  "sha": "0e4e2d78d0904afb2af7f94f09afec0e161a60ff",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 10,
+    "note": "Run 10: per-state counts in tool results, physical deal status tool; book 30 + agent search re-check",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 12,
+    "concurrency": 3,
+    "futures": {
+      "data": "data/test_set.jsonl",
+      "limit": 0
+    },
+    "physical": {
+      "data": "data/physical_test.jsonl",
+      "limit": 0
+    },
+    "book": {
+      "n": 30
+    },
+    "retrieval": {
+      "run": true,
+      "agent": true,
+      "embed_model": "google_genai:gemini-embedding-001"
+    },
+    "thinking_budget": 512,
+    "timeout": 90
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/48277992123"
+}
