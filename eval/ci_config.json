@@ -1,6 +1,6 @@
 {
-  "run": 8,
-  "note": "Run 8: Gemini embeddings + book agent search end to end; physical and book re-checked after schema and prompt changes",
+  "run": 9,
+  "note": "Run 9: book agent answering search questions end to end (cited sources), and the full 30 book questions",
   "model": "google_genai:gemini-3.5-flash-lite",
   "rpm": 12,
   "concurrency": 3,
@@ -10,7 +10,7 @@
   },
   "physical": {
     "data": "data/physical_test.jsonl",
-    "limit": 40
+    "limit": 0
   },
   "book": {
     "n": 30
