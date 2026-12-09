@@ -136,6 +136,15 @@ class TradeStore:
                 cur.close()
 
     # ---- setup ----
+    @staticmethod
+    def _register_all_tables() -> None:
+        # Tables are defined next to the code that uses them. Load every module so reset and
+        # create see the whole schema, whichever parts this process happened to import.
+        import importlib
+
+        for module in ("documents", "tagging", "jobs", "physical.store"):
+            importlib.import_module(f"tradechat.{module}")
+
     def _extensions(self) -> None:
         # Document search stores vectors with pgvector; only needed once its tables are registered.
         if self.engine.dialect.name == "postgresql" and "document_chunks" in meta.tables:
@@ -144,6 +153,7 @@ class TradeStore:
 
     def reset(self) -> None:
         """Drop and recreate all tables and load today's curves. For evals and tests only."""
+        self._register_all_tables()
         self._extensions()
         meta.drop_all(self.engine)
         meta.create_all(self.engine)
@@ -159,6 +169,7 @@ class TradeStore:
 
     def create(self) -> None:
         """Create any missing tables. Production uses migrations instead."""
+        self._register_all_tables()
         self._extensions()
         meta.create_all(self.engine)
 

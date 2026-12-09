@@ -6,7 +6,7 @@
 | Topic questions: recall@10 | 34% | 28% | 37% |
 | ...of which no shared words: precision@5 | 0% | 27% | 27% |
 | Cargo lookups: hit@5 | 97% | 63% | 87% |
-| Cargo lookups: MRR | 83% | 43% | 71% |
+| Cargo lookups: MRR | 83% | 43% | 73% |
 
 | Question | right | words p@5 | meaning p@5 | hybrid p@5 |
 |---|---|---|---|---|
