@@ -43,6 +43,7 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http>=1.30",
     "opentelemetry-instrumentation-fastapi>=0.51b0",
     "opentelemetry-instrumentation-sqlalchemy>=0.51b0",
+    "greenlet>=3",  # the SQLAlchemy instrumentation also hooks async engines, which need it
     "opentelemetry-instrumentation-redis>=0.51b0",
     "opentelemetry-instrumentation-httpx>=0.51b0",
 ]

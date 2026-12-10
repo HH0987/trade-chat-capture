@@ -95,6 +95,8 @@ google-genai==3.7.0
     #   pydantic-ai-slim
 googleapis-common-protos==1.76.0
     # via opentelemetry-exporter-otlp-proto-http
+greenlet==3.5.6
+    # via trade-chat-capture (pyproject.toml)
 griffelib==2.4.1
     # via pydantic-ai-slim
 h11==0.16.0
