@@ -330,6 +330,8 @@ Getting there took one fix round. Run 9 scored 27/30 on book questions and 7/8 h
 | **Overall** | | 37% / 92% | **96% / 94%** |
 
 Gemini checked all 120 threads with no failures, and every tag's quote was found in its thread (none dropped).
+
+The tagger has since moved from LangChain to Pydantic AI (live run 12, same model, first 30 threads, as the free quota allowed): precision 92% and recall 96%, against 91% and 91% for the LangChain version on the same 30 threads. No failures, and no quotes dropped.
 - **Word lists vs the model:** the keyword tagger finds nearly everything but tags far too much ("laycan" is in every thread; "open credit" is a payment term, not a credit approval). The model keeps the recall and fixes the precision.
 - **Misses:** "no deal" missed 4 threads that end on "let me come back to you" (arguably not over yet, so a definition question as much as a model error); freight missed one passing "did you see the freight numbers". On 3 threads where the recap email quoted different loading dates from the chat, the model read the recap's dates as an agreed change; that is a recap error, which the deal checks already flag.
 - **Answer key fixed after the run:** the first scoring only counted "subject to credit approval" and marked 4 correct tags on refusals ("credit didn't approve") as wrong. The key now matches the topic definitions, and the same recorded tags were re-scored (`--rescore`); nothing was re-run or re-tagged.
