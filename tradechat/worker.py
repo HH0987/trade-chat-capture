@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from . import telemetry
 from .coordination import job_lock
 from .documents import DocumentStore
 from .jobs import JobStore
@@ -127,19 +128,40 @@ async def _ask(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any]:
 HANDLERS = {"futures_extract": _futures, "physical_extract": _physical, "ask": _ask}
 
 
-async def process_job(job_id: str, store: TradeStore | None = None) -> dict[str, Any] | None:
-    """Run one job: claim it, call its handler, and record the result or the error."""
+async def process_job(
+    job_id: str, store: TradeStore | None = None, trace_headers: dict[str, str] | None = None
+) -> dict[str, Any] | None:
+    """Run one job: claim it, call its handler, and record the result or the error.
+
+    trace_headers continue the trace of the request that queued the job, so the API call and
+    the work it caused show up as one trace.
+    """
+    with telemetry.continued(trace_headers), telemetry.span("job", **{"tradechat.job.id": job_id}) as s:
+        try:
+            out = await _process_job(job_id, store, s)
+        except Exception as e:
+            telemetry.mark_error(s, e)
+            raise
+        if out is not None:
+            telemetry.set_attributes(s, **{"tradechat.job.status": out.get("status")})
+        return out
+
+
+async def _process_job(job_id: str, store: TradeStore | None, s: Any) -> dict[str, Any] | None:
     store = store or TradeStore()
     js = JobStore(store)
     with job_lock(job_id) as mine:
         if not mine:  # a duplicate delivery while another worker is on it
             log.info("job %s is running on another worker; skipping", job_id)
+            telemetry.set_attributes(s, **{"tradechat.job.skipped": "locked by another worker"})
             return None
         job = js.start(job_id)
         if job is None:
             log.info("job %s already finished or unknown; skipping", job_id)
             return None
         log.info("job %s (%s) attempt %d", job_id, job["kind"], job["attempts"])
+        s.update_name(f"job {job['kind']}")
+        telemetry.set_attributes(s, **{"tradechat.job.kind": job["kind"], "tradechat.job.attempt": job["attempts"]})
         try:
             result = await HANDLERS[job["kind"]](store, job["payload"])
         except Exception as e:
@@ -154,7 +176,9 @@ async def process_job(job_id: str, store: TradeStore | None = None) -> dict[str,
         return js.get(job_id)
 
 
-async def process_job_with_retries(job_id: str, store: TradeStore | None = None) -> dict[str, Any] | None:
+async def process_job_with_retries(
+    job_id: str, store: TradeStore | None = None, trace_headers: dict[str, str] | None = None
+) -> dict[str, Any] | None:
     """In-process mode: retry up to the attempt limit (SQS does this in AWS).
 
     The loop is bounded on its own count, so an error raised before the job's attempt
@@ -163,7 +187,7 @@ async def process_job_with_retries(job_id: str, store: TradeStore | None = None)
     limit = settings().job_max_attempts
     for i in range(limit):
         try:
-            return await process_job(job_id, store)
+            return await process_job(job_id, store, trace_headers)
         except Exception:  # noqa: BLE001 - recorded on the job where possible
             log.warning("job %s: in-process attempt %d/%d raised", job_id, i + 1, limit, exc_info=True)
     return None

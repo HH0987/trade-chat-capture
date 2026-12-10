@@ -7,6 +7,7 @@ import logging
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
+from . import telemetry
 from .settings import settings
 
 if TYPE_CHECKING:
@@ -28,12 +29,13 @@ def enqueue(job_id: str, background_tasks: BackgroundTasks | None = None, store:
     """Queue a job: send it to SQS in AWS, or run it in the background of this process locally."""
     cfg = settings()
     if cfg.job_mode == "sqs":
-        _sqs().send_message(QueueUrl=cfg.sqs_queue_url, MessageBody=json.dumps({"job_id": job_id}))
+        body = {"job_id": job_id, "trace": telemetry.carrier()}  # the worker continues this trace
+        _sqs().send_message(QueueUrl=cfg.sqs_queue_url, MessageBody=json.dumps(body))
         log.info("job %s sent to SQS", job_id)
         return "sqs"
     from .worker import process_job_with_retries
 
     if background_tasks is None:
         raise RuntimeError("inline job mode needs a background task runner")
-    background_tasks.add_task(process_job_with_retries, job_id, store)
+    background_tasks.add_task(process_job_with_retries, job_id, store, telemetry.carrier())
     return "inline"

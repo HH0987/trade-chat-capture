@@ -12,6 +12,8 @@ x-app: &app
     TRADECHAT_JWT_SECRET: ${TRADECHAT_JWT_SECRET:?set TRADECHAT_JWT_SECRET}
     TRADECHAT_JOB_MODE: inline
     TRADECHAT_REDIS_URL: redis://redis:6379/0
+    # with --profile tracing; spans are dropped quietly if Tempo isn't running
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318
     TRADECHAT_MODEL: ${TRADECHAT_MODEL:-google_genai:gemini-3.5-flash-lite}
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
 
@@ -48,3 +50,22 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+
+  # Optional tracing stack: docker compose --profile tracing up
+  # then open Grafana at http://localhost:3000 > Explore > Tempo, and paste an x-trace-id.
+  tempo:
+    profiles: ["tracing"]
+    image: grafana/tempo:2.8.1
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes: ["./infra/observability/tempo.yaml:/etc/tempo.yaml:ro"]
+    ports: ["3200:3200", "4318:4318"]
+  grafana:
+    profiles: ["tracing"]
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin  # local use only
+    volumes: ["./infra/observability/grafana:/etc/grafana/provisioning/datasources:ro"]
+    ports: ["3000:3000"]
+    depends_on: [tempo]
+

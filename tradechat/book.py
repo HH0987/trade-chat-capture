@@ -12,6 +12,7 @@ from typing import Any
 
 import polars as pl
 
+from . import telemetry
 from .refdata import CONTRACT_SPECS, COUNTERPARTIES, curve_price
 from .store import TradeStore
 
@@ -195,6 +196,15 @@ def reconcile(store: TradeStore) -> dict[str, Any]:
     3. Anything still unpaired is "in book, not at exchange" or "at exchange, not in book"
        (anti-joins). Rejected and cancelled trades are not expected at the exchange.
     """
+    with telemetry.span("reconcile") as s:
+        result = _reconcile(store)
+        telemetry.set_attributes(
+            s, **{"tradechat.recon.matched": result["matched"], "tradechat.recon.breaks": len(result["breaks"])}
+        )
+        return result
+
+
+def _reconcile(store: TradeStore) -> dict[str, Any]:
     book_rows = store.trades(LIVE)
     conf_rows = store.confirms()
     by_trade = {b["trade_id"]: b for b in book_rows}

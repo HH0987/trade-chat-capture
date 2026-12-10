@@ -78,6 +78,31 @@ jobs:
             docker run --rm --entrypoint python -e TRADECHAT_ENV=dev -e TRADECHAT_JOB_MODE=inline tradechat -c "import $m; print('ok', '$m')"
           done
 
+  tracing:
+    # Traces from a real request and its job arrive in Grafana Tempo as one trace.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.lock
+      - name: Start Grafana Tempo
+        run: |
+          docker run -d --name tempo -p 3200:3200 -p 4318:4318 \
+            -v "$PWD/infra/observability/tempo.yaml:/etc/tempo.yaml" \
+            grafana/tempo:2.8.1 -config.file=/etc/tempo.yaml
+          for i in $(seq 1 30); do curl -sf localhost:3200/ready && break; sleep 2; done
+      - name: Send a request and read its trace back from Tempo
+        env:
+          OTEL_EXPORTER_OTLP_ENDPOINT: http://localhost:4318
+          TEMPO_URL: http://localhost:3200
+        run: python scripts/check_tempo.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: docker logs tempo | tail -50
+
   airflow:
     # The nightly DAG loads in Airflow 3 and runs end to end against a seeded database.
     needs: test

@@ -43,6 +43,7 @@ from typing import Any, Literal
 import sqlalchemy as sa
 from pgvector.sqlalchemy import Vector
 
+from . import telemetry
 from .embeddings import EMBED_DIM, Embedder, make_embedder, tokens
 from .physical.schema import Thread
 from .physical.store import physical_deals
@@ -285,7 +286,8 @@ class DocumentStore:
             todo = cx.execute(q.order_by(document_chunks.c.chunk_id)).all()
         if not todo:
             return 0
-        vectors = self.embedder.embed_documents([t for _, t in todo])
+        with telemetry.span("document.embed", **{"gen_ai.request.model": name, "tradechat.chunks": len(todo)}):
+            vectors = self.embedder.embed_documents([t for _, t in todo])
         with self.engine.begin() as cx:
             for (cid, _), vec in zip(todo, vectors, strict=True):
                 cx.execute(
@@ -380,6 +382,14 @@ class DocumentStore:
         mode: "hybrid" (default) merges meaning and exact-word matches; "meaning" and "words"
         use one retriever only, for comparison in the retrieval eval.
         """
+        with telemetry.span("document.search", **{"tradechat.search.mode": mode, "tradechat.search.k": k}) as s:
+            hits = self._search(query, k, kind, counterparty, mode)
+            telemetry.set_attributes(s, **{"tradechat.search.results": len(hits)})
+            return hits
+
+    def _search(
+        self, query: str, k: int, kind: str | None, counterparty: str | None, mode: SearchMode
+    ) -> list[dict[str, Any]]:
         k = max(1, min(k, MAX_K))
         f = self._filters(kind, counterparty)
         n = k * CANDIDATES_PER_RESULT

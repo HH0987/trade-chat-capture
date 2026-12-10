@@ -65,9 +65,23 @@ Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/s
 | `AUTH_MODE` | `hs256` | `jwks` in production |
 | `JOB_MODE` | `inline` | `sqs` in production |
 | `JOB_MAX_ATTEMPTS` | 3 | Matches the queue's `maxReceiveCount` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` (no `TRADECHAT_` prefix) | unset | Tracing on and where to send it (see below). `OTEL_EXPORTER_OTLP_HEADERS` for hosted backends' API keys, `OTEL_SERVICE_NAME` to rename the service |
 | `REDIS_URL` | unset | Shared rate limit and job locks across workers; unset = one process |
 | `AUTO_CONFIRM_TWO_SOURCE` | false | When true, physical deals that pass the two-source check are confirmed automatically by `policy:two-source` |
 | `MAX_MESSAGES`, `MAX_MESSAGE_CHARS`, `MAX_PAYLOAD_CHARS` | 500, 4000, 200k | Request limits (413 beyond them) |
+
+## Tracing destinations
+
+The app exports OpenTelemetry traces over OTLP/HTTP; pick where they go with `OTEL_EXPORTER_OTLP_ENDPOINT`. Spans are batched and flushed at the end of each Lambda invocation.
+
+| Destination | Setting | Tested here |
+|---|---|---|
+| **Grafana Tempo** (self-hosted or via Grafana Alloy) | `http://<tempo-or-alloy>:4318` | Yes: CI sends a request and job to Tempo and reads the trace back |
+| **Grafana Cloud** | the stack's OTLP endpoint, with `OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <instance:token base64>` | Same protocol as above; not run against a Cloud account |
+| **Datadog** | the Datadog Agent with OTLP ingest on (`DD_OTLP_CONFIG_RECEIVER_PROTOCOLS_HTTP_ENDPOINT=0.0.0.0:4318`), or the Datadog Lambda extension with its OTLP receiver on; point the app at `http://localhost:4318` | No: needs a Datadog account. Same OTLP protocol. |
+| **AWS X-Ray** | the AWS Distro for OpenTelemetry Lambda layer, which receives OTLP on `localhost:4318` | No |
+
+Every response carries `x-trace-id`, and every JSON log line inside a request carries `trace_id`: paste either into the trace search to open the whole request, including the worker's part of it.
 
 ## Operating it
 
@@ -75,7 +89,8 @@ Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/s
 |---|---|---|
 | DeadLetterAlarm | A job failed 3 times | Read the job: `GET /v1/jobs/{id}` has the error. Fix the cause, then redrive the dead-letter queue from the SQS console. Re-submitting is safe: jobs are idempotent. |
 | QueueBacklogAlarm | Jobs waiting over 15 minutes | Usually the provider's quota or an outage. Check worker logs for `rate limited` or `quota`. Lower `RPM` or raise the quota. |
-| ApiErrorsAlarm | API raising errors | Look up the `request_id` in the API logs. Every log line carries it. |
+| ApiErrorsAlarm | API raising errors | Look up the `request_id` in the API logs. Every log line carries it, and its `trace_id` opens the full trace. |
+| A job is slow | Which step: a model call, a tool, the database? | Open the job's trace: each model call shows its duration and tokens, each tool call and SQL statement its own time |
 | `/ready` is 503 | Database down, a migration not applied, or the key missing | The 503 body names the failing check |
 | `could not index ... for search` in worker logs | The embedding call failed (quota or outage). The trade was still booked and the conversation stored. | Once the provider is back: `python -m tradechat.documents index` embeds everything missing |
 | `could not tag ...` in worker logs | The tagging call failed. The deal was still booked. Topic lists report the thread as not yet checked. | `python -m tradechat.tagging tag` tags everything not yet checked |

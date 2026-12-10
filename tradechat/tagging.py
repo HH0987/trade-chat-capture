@@ -30,6 +30,7 @@ from typing import Any, Literal
 import sqlalchemy as sa
 from pydantic import BaseModel, Field
 
+from . import telemetry
 from .documents import documents  # registers the documents tables these refer to
 from .physical.schema import Thread
 from .physical.store import physical_deals
@@ -309,6 +310,13 @@ def tag_documents(
     store: TradeStore, doc_ids: Sequence[str], engine: str = "llm", concurrency: int = 3
 ) -> dict[str, Any]:
     """Tag the given conversations and save the results. Stops cleanly if the daily quota runs out."""
+    with telemetry.span("tag_documents", **{"tradechat.tag.engine": engine, "tradechat.tag.count": len(doc_ids)}) as s:
+        stats = _tag_documents(store, doc_ids, engine, concurrency)
+        telemetry.set_attributes(s, **{f"tradechat.tag.{k}": v for k, v in stats.items()})
+        return stats
+
+
+def _tag_documents(store: TradeStore, doc_ids: Sequence[str], engine: str, concurrency: int) -> dict[str, Any]:
     from .mcp_agent import _is_daily_quota
 
     ts = TagStore(store)

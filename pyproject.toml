@@ -38,6 +38,13 @@ dependencies = [
     "redis>=5",
     # typed single-call agent for topic tagging
     "pydantic-ai-slim[google]>=1.0",
+    # tracing: OpenTelemetry, exported over OTLP to Grafana Tempo, Datadog or any collector
+    "opentelemetry-sdk>=1.30",
+    "opentelemetry-exporter-otlp-proto-http>=1.30",
+    "opentelemetry-instrumentation-fastapi>=0.51b0",
+    "opentelemetry-instrumentation-sqlalchemy>=0.51b0",
+    "opentelemetry-instrumentation-redis>=0.51b0",
+    "opentelemetry-instrumentation-httpx>=0.51b0",
 ]
 
 [project.optional-dependencies]

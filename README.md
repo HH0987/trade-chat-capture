@@ -74,6 +74,7 @@ flowchart LR
 | pandas | The daily Excel report (pivot of positions, trade P&L, breaks, review queue) |
 | Redis | One model-call rate limit shared by every worker, and a lock so each job runs on one worker |
 | Airflow | The nightly schedule: re-index and re-tag, reconcile, write the report |
+| OpenTelemetry | Tracing: one trace per request, across the queue, down to each model call, tool call and SQL statement; viewable in Grafana or Datadog |
 | FastAPI, SQS, Lambda (SAM) | The API, the job queue and the workers |
 
 - **The API never waits on a model.** Anything that calls one is recorded as a job, returns `202`, and runs in the worker, because API Gateway stops waiting after 30 seconds. Jobs are idempotent, failures are retried by SQS, and permanent failures alarm from the dead-letter queue.
@@ -209,6 +210,26 @@ In AWS many worker Lambdas run at once.
 - **Shared rate limit.** Each worker used to count its own model calls, so ten of them could together send ten times the provider's limit. With `TRADECHAT_REDIS_URL` set, every model call, from LangChain or Pydantic AI, takes a token from one bucket in Redis. A Lua script takes the token in one atomic step on Redis's own clock, so workers on different machines agree.
 - **One worker per job.** SQS can deliver a job twice. A Redis lock (`SET NX` with an expiry) makes the second worker skip it. If a worker crashes, its lock expires and the job is retried. A worker can only release a lock it still holds.
 - **Without Redis**, it falls back to an in-process limiter and no lock, which is fine for one process.
+
+### Tracing (OpenTelemetry)
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` and every request becomes one trace, a tree of timed steps:
+
+```
+POST /v1/jobs/physical-extract                      API
+  job physical_extract                              worker (joins the same trace across SQS)
+    invoke_agent PhysicalAgent                      model calls, tokens in and out
+      chat gemini-3.5-flash-lite                    tools the model chose
+      execute_tool check_deal                       failures marked red
+    document.embed / tag_documents (Pydantic AI)
+    SELECT / INSERT ...                             every SQL statement
+```
+
+- Model and tool spans use OpenTelemetry's `gen_ai` names (model, input/output tokens, tool name), which Grafana and Datadog both recognise. Search, embedding, tagging and reconciliation spans carry what they did (mode, results, matches, breaks).
+- The trace context travels in the SQS message, so the API call and the work it caused are one trace.
+- Every JSON log line inside a span carries `trace_id`, and every response carries an `x-trace-id` header: from a log line or a user's complaint to the full trace in one step.
+- Because it's OpenTelemetry, the destination is configuration: Grafana Tempo, Datadog, Honeycomb or AWS X-Ray.
+- **CI sends a real request and its job to Grafana Tempo and reads the trace back** (`scripts/check_tempo.py`). Locally: `docker compose --profile tracing up`, then Grafana at `localhost:3000`.
 
 ### Nightly jobs (Airflow)
 

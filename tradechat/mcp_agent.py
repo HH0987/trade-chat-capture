@@ -37,7 +37,9 @@ from langchain_core.outputs import LLMResult
 from langchain_core.tools import BaseTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
+from opentelemetry.trace import Span
 
+from . import telemetry
 from .coordination import rate_limiter
 from .settings import settings
 
@@ -55,16 +57,36 @@ KEY_FOR_PROVIDER = {
 class CallLogger(AsyncCallbackHandler):
     """Logs every model and tool call with timing, so a slow or stuck run can be diagnosed from CI logs."""
 
-    def __init__(self, item: str = ""):
+    def __init__(self, item: str = "", model: str = ""):
         self.item = item
+        self.model = model
         self.t: dict[Any, float] = {}
         self.trace: list[str] = []  # compact record, attached to the error if the item fails
+        self.spans: dict[Any, Span] = {}  # OpenTelemetry span per model or tool call
+
+    def _start(self, run_id: UUID, name: str, **attributes: Any) -> None:
+        self.spans[run_id] = telemetry.tracer.start_span(name)
+        telemetry.set_attributes(self.spans[run_id], **attributes)
+
+    def _end(self, run_id: UUID, error: BaseException | None = None, /, **attributes: Any) -> None:
+        s = self.spans.pop(run_id, None)
+        if s is not None:
+            telemetry.set_attributes(s, **attributes)
+            if error is not None:
+                telemetry.mark_error(s, error)
+            s.end()
 
     async def on_chat_model_start(
         self, serialized: dict[str, Any], messages: list[list[BaseMessage]], *, run_id: UUID, **kw: Any
     ) -> None:
-        """Start the clock on a model call."""
+        """Start the clock (and a span) on a model call."""
         self.t[run_id] = time.monotonic()
+        provider, _, model = self.model.partition(":")
+        self._start(
+            run_id,
+            f"chat {model or self.model}",
+            **{"gen_ai.operation.name": "chat", "gen_ai.provider.name": provider, "gen_ai.request.model": model},
+        )
         log.info("%s model call start (%d messages)", self.item, len(messages[0]) if messages else 0)
 
     async def on_llm_end(self, response: LLMResult, *, run_id: UUID, **kw: Any) -> None:
@@ -77,6 +99,15 @@ class CallLogger(AsyncCallbackHandler):
         usage: dict[str, Any] = dict(getattr(msg, "usage_metadata", None) or {})
         calls = [tc["name"] for tc in (getattr(msg, "tool_calls", None) or [])]
         self.trace.append(f"model {dt:.1f}s -> {calls or 'text'}")
+        self._end(
+            run_id,
+            None,
+            **{
+                "gen_ai.usage.input_tokens": usage.get("input_tokens"),
+                "gen_ai.usage.output_tokens": usage.get("output_tokens"),
+                "tradechat.tools_chosen": calls or None,
+            },
+        )
         log.info(
             "%s model call done %.1fs tokens in/out %s/%s -> %s",
             self.item,
@@ -89,21 +120,28 @@ class CallLogger(AsyncCallbackHandler):
     async def on_llm_error(self, error: BaseException, *, run_id: UUID, **kw: Any) -> None:
         """Log a failed model call."""
         dt = time.monotonic() - self.t.pop(run_id, time.monotonic())
+        self._end(run_id, error)
         log.warning("%s model call FAILED after %.1fs: %s", self.item, dt, str(error)[:300])
 
     async def on_tool_start(self, serialized: dict[str, Any], input_str: str, *, run_id: UUID, **kw: Any) -> None:
-        """Start the clock on a tool call and record it in the trace."""
+        """Start the clock (and a span) on a tool call and record it in the trace."""
         self.t[run_id] = time.monotonic()
+        name = (serialized or {}).get("name")
+        self._start(
+            run_id, f"execute_tool {name}", **{"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name}
+        )
         self.trace.append(f"tool {(serialized or {}).get('name')}({str(input_str)[:80]})")
         log.info("%s tool %s(%s)", self.item, (serialized or {}).get("name"), str(input_str)[:120])
 
     async def on_tool_end(self, output: Any, *, run_id: UUID, **kw: Any) -> None:
         """Log how long the tool call took."""
+        self._end(run_id)
         log.info("%s tool done %.2fs", self.item, time.monotonic() - self.t.pop(run_id, time.monotonic()))
 
     async def on_tool_error(self, error: BaseException, *, run_id: UUID, **kw: Any) -> None:
         """Log a failed tool call and record it in the trace."""
         self.trace.append(f"tool error: {str(error)[:120]}")
+        self._end(run_id, error)
         log.warning("%s tool FAILED: %s", self.item, str(error)[:300])
 
 
@@ -228,31 +266,47 @@ class MCPAgent[T]:
             async with self:
                 return await self.run(content, item)
         t0 = time.monotonic()
-        cb = CallLogger(item)
-        try:
-            res = await asyncio.wait_for(
-                self._agent.ainvoke(
-                    {"messages": [{"role": "user", "content": content}]},
-                    config={"recursion_limit": self.max_steps, "callbacks": [cb]},
-                ),
-                timeout=settings().item_timeout,
+        cb = CallLogger(item, self.model_name)
+        with telemetry.span(
+            f"invoke_agent {type(self).__name__}",
+            **{
+                "gen_ai.operation.name": "invoke_agent",
+                "gen_ai.agent.name": type(self).__name__,
+                "tradechat.item": item,
+            },
+        ) as agent_span:
+            try:
+                res = await asyncio.wait_for(
+                    self._agent.ainvoke(
+                        {"messages": [{"role": "user", "content": content}]},
+                        config={"recursion_limit": self.max_steps, "callbacks": [cb]},
+                    ),
+                    timeout=settings().item_timeout,
+                )
+            except BaseException as e:
+                # Attach the call trace so run_many can report where the item got stuck.
+                setattr(e, "trace", cb.trace[-30:])  # noqa: B010
+                raise
+            meta: dict[str, Any] = {"tool_calls": [], "model_calls": 0, "input_tokens": 0, "output_tokens": 0}
+            for m in res["messages"]:
+                meta["tool_calls"] += [tc["name"] for tc in (getattr(m, "tool_calls", None) or [])]
+                u = getattr(m, "usage_metadata", None)
+                if u:
+                    meta["model_calls"] += 1
+                    meta["input_tokens"] += u.get("input_tokens", 0)
+                    meta["output_tokens"] += u.get("output_tokens", 0)
+            meta["seconds"] = round(time.monotonic() - t0, 2)
+            telemetry.set_attributes(
+                agent_span,
+                **{
+                    "tradechat.model_calls": meta["model_calls"],
+                    "gen_ai.usage.input_tokens": meta["input_tokens"],
+                    "gen_ai.usage.output_tokens": meta["output_tokens"],
+                },
             )
-        except BaseException as e:
-            # Attach the call trace so run_many can report where the item got stuck.
-            setattr(e, "trace", cb.trace[-30:])  # noqa: B010
-            raise
-        meta: dict[str, Any] = {"tool_calls": [], "model_calls": 0, "input_tokens": 0, "output_tokens": 0}
-        for m in res["messages"]:
-            meta["tool_calls"] += [tc["name"] for tc in (getattr(m, "tool_calls", None) or [])]
-            u = getattr(m, "usage_metadata", None)
-            if u:
-                meta["model_calls"] += 1
-                meta["input_tokens"] += u.get("input_tokens", 0)
-                meta["output_tokens"] += u.get("output_tokens", 0)
-        meta["seconds"] = round(time.monotonic() - t0, 2)
-        if res.get("structured_response") is None:
-            raise RuntimeError("agent finished without a structured answer")
-        return res["structured_response"], meta
+            if res.get("structured_response") is None:
+                raise RuntimeError("agent finished without a structured answer")
+            return res["structured_response"], meta
 
 
 async def run_many[T](

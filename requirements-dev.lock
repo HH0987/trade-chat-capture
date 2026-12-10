@@ -26,6 +26,8 @@ anyio==4.16.0
     #   pydantic-graph
     #   sse-starlette
     #   starlette
+asgiref==3.13.0
+    # via opentelemetry-instrumentation-asgi
 ast-serialize==0.13.1
     # via mypy
 attrs==26.1.0
@@ -91,6 +93,8 @@ google-genai==3.7.0
     # via
     #   langchain-google-genai
     #   pydantic-ai-slim
+googleapis-common-protos==1.76.0
+    # via opentelemetry-exporter-otlp-proto-http
 griffelib==2.4.1
     # via pydantic-ai-slim
 h11==0.16.0
@@ -222,7 +226,65 @@ opentelemetry-api==1.46.1
     # via
     #   anthropic
     #   fastapi
+    #   opentelemetry-exporter-http-transport
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-instrumentation
+    #   opentelemetry-instrumentation-asgi
+    #   opentelemetry-instrumentation-fastapi
+    #   opentelemetry-instrumentation-httpx
+    #   opentelemetry-instrumentation-redis
+    #   opentelemetry-instrumentation-sqlalchemy
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
     #   pydantic-ai-slim
+opentelemetry-exporter-http-transport==0.67b1
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-common==0.67b1
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-common==1.46.1
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-http==1.46.1
+    # via trade-chat-capture (pyproject.toml)
+opentelemetry-instrumentation==0.67b1
+    # via
+    #   opentelemetry-instrumentation-asgi
+    #   opentelemetry-instrumentation-fastapi
+    #   opentelemetry-instrumentation-httpx
+    #   opentelemetry-instrumentation-redis
+    #   opentelemetry-instrumentation-sqlalchemy
+opentelemetry-instrumentation-asgi==0.67b1
+    # via opentelemetry-instrumentation-fastapi
+opentelemetry-instrumentation-fastapi==0.67b1
+    # via trade-chat-capture (pyproject.toml)
+opentelemetry-instrumentation-httpx==0.67b1
+    # via trade-chat-capture (pyproject.toml)
+opentelemetry-instrumentation-redis==0.67b1
+    # via trade-chat-capture (pyproject.toml)
+opentelemetry-instrumentation-sqlalchemy==0.67b1
+    # via trade-chat-capture (pyproject.toml)
+opentelemetry-proto==1.46.1
+    # via
+    #   opentelemetry-exporter-otlp-proto-common
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-sdk==1.46.1
+    # via
+    #   opentelemetry-exporter-otlp-common
+    #   opentelemetry-exporter-otlp-proto-http
+    #   trade-chat-capture (pyproject.toml)
+opentelemetry-semantic-conventions==0.67b1
+    # via
+    #   opentelemetry-instrumentation
+    #   opentelemetry-instrumentation-asgi
+    #   opentelemetry-instrumentation-fastapi
+    #   opentelemetry-instrumentation-httpx
+    #   opentelemetry-instrumentation-redis
+    #   opentelemetry-instrumentation-sqlalchemy
+    #   opentelemetry-sdk
+opentelemetry-util-http==0.67b1
+    # via
+    #   opentelemetry-instrumentation-asgi
+    #   opentelemetry-instrumentation-fastapi
+    #   opentelemetry-instrumentation-httpx
 orjson==3.13.0
     # via
     #   langgraph-sdk
@@ -236,6 +298,8 @@ packaging==26.4
     #   build
     #   langchain-core
     #   langsmith
+    #   opentelemetry-instrumentation
+    #   opentelemetry-instrumentation-sqlalchemy
     #   pip-audit
     #   pip-requirements-parser
     #   pytest
@@ -262,6 +326,10 @@ polars==2.2.0
     # via trade-chat-capture (pyproject.toml)
 polars-runtime-32==2.2.0
     # via polars
+protobuf==7.37.0
+    # via
+    #   googleapis-common-protos
+    #   opentelemetry-proto
 psycopg==3.3.9
     # via trade-chat-capture (pyproject.toml)
 psycopg-binary==3.3.9
@@ -342,6 +410,8 @@ requests==2.34.2
     #   google-auth
     #   google-genai
     #   langsmith
+    #   opentelemetry-exporter-http-transport
+    #   opentelemetry-exporter-otlp-proto-http
     #   pip-audit
     #   requests-toolbelt
     #   tiktoken
@@ -408,6 +478,9 @@ typing-extensions==4.16.0
     #   mypy
     #   openai
     #   opentelemetry-api
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
     #   pydantic
     #   pydantic-core
     #   pydantic-settings
@@ -440,6 +513,12 @@ websockets==17.4
     #   langsmith
 wheel==0.48.0
     # via pip-tools
+wrapt==2.5.2
+    # via
+    #   opentelemetry-instrumentation
+    #   opentelemetry-instrumentation-httpx
+    #   opentelemetry-instrumentation-redis
+    #   opentelemetry-instrumentation-sqlalchemy
 xxhash==4.1.0
     # via
     #   langgraph

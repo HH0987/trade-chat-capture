@@ -51,7 +51,7 @@ from mangum import Mangum
 from pydantic import BaseModel, Field
 
 from api.auth import Principal, current_user, require
-from tradechat import book
+from tradechat import book, telemetry
 from tradechat.documents import MAX_K, DocumentStore, SearchMode
 from tradechat.flag_text import FLAG_TEXT
 from tradechat.jobs import JobStore
@@ -67,9 +67,11 @@ from tradechat.tagging import TOPICS, TagStore
 
 settings()  # fail at import, not on the first request, if configuration is invalid
 setup_logging()
+telemetry.setup_tracing("tradechat-api")  # on when OTEL_EXPORTER_OTLP_ENDPOINT is set
 log = logging.getLogger("tradechat.api")
 
 app = FastAPI(title="Trade chat capture", version="0.5.0")
+telemetry.instrument_app(app)
 
 
 @lru_cache(maxsize=1)
@@ -120,6 +122,8 @@ async def request_context(request: Request, call_next: Callable[[Request], Await
     finally:
         request_id.reset(token)
     response.headers["x-request-id"] = rid
+    if trace_ids := telemetry.ids():  # quote this to find the request's trace in Grafana or Datadog
+        response.headers["x-trace-id"] = trace_ids[0]
     response.headers["x-content-type-options"] = "nosniff"
     response.headers["referrer-policy"] = "no-referrer"
     if request.url.path.startswith("/review"):
@@ -459,4 +463,12 @@ def review_redirect() -> RedirectResponse:
 
 app.mount("/review", StaticFiles(directory=STATIC, html=True), name="review")
 
-handler = Mangum(app, lifespan="off")
+_mangum = Mangum(app, lifespan="off")
+
+
+def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
+    """Lambda entry point: serve the request, then send its spans before Lambda freezes the process."""
+    try:
+        return dict(_mangum(event, context))
+    finally:
+        telemetry.flush()

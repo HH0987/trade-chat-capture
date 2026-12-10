@@ -6,32 +6,15 @@ from pathlib import Path
 
 import jwt
 import pytest
-from fastapi.testclient import TestClient
 
-import api.app as appmod
 from scripts.mint_token import mint
-from tradechat.migrate import upgrade
-from tradechat.store import TradeStore
 
 ROOT = Path(__file__).resolve().parent.parent
-SECRET = "s" * 40
+SECRET = "s" * 40  # the client fixture (conftest.py) sets the API to the same secret
 CHAT = json.loads((ROOT / "examples" / "chat.json").read_text())
 PHYS = next(
     json.loads(line) for line in open(ROOT / "data" / "physical_test.jsonl") if '"scenario": "recap_mismatch"' in line
 )
-
-
-@pytest.fixture
-def client(monkeypatch, tmp_path):
-    monkeypatch.setenv("TRADECHAT_AUTH_MODE", "hs256")
-    monkeypatch.setenv("TRADECHAT_JWT_SECRET", SECRET)
-    monkeypatch.setenv("TRADECHAT_JOB_MODE", "inline")
-    url = f"sqlite:///{tmp_path}/api.db"
-    upgrade(url)  # the real migration, not create_all
-    store = TradeStore(url)
-    appmod.app.dependency_overrides[appmod.get_store] = lambda: store
-    yield TestClient(appmod.app)
-    appmod.app.dependency_overrides.clear()
 
 
 def auth(sub, roles, handle=None):
