@@ -78,6 +78,31 @@ jobs:
             docker run --rm --entrypoint python -e TRADECHAT_ENV=dev -e TRADECHAT_JOB_MODE=inline tradechat -c "import $m; print('ok', '$m')"
           done
 
+  airflow:
+    # The nightly DAG loads in Airflow 3 and runs end to end against a seeded database.
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      AIRFLOW_HOME: /tmp/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_FOLDER: ${{ github.workspace }}/orchestration/dags
+      TRADECHAT_EMBED_MODEL: hash
+      TRADECHAT_TAG_ENGINE: keywords
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Airflow with its constraints, then the app
+        run: |
+          pip install -r requirements-airflow.txt \
+            --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.4.0/constraints-3.12.txt
+          pip install -e .
+          pip check
+      - run: airflow db migrate
+      - run: pytest -q orchestration/tests -p no:cacheprovider
+
   agent-eval:
     # Live evals against a real model. Runs when eval/ci_config.json changes (so ordinary pushes
     # don't spend the free daily quota) or by hand. Results are published to the eval-results branch.

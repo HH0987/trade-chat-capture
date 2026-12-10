@@ -1,0 +1,36 @@
+Metadata-Version: 2.4
+Name: trade-chat-capture
+Version: 0.5.0
+Summary: Commodity trade capture from trader chat: LLM extraction with deterministic controls, review workflow, reconciliation
+Requires-Python: >=3.12
+Requires-Dist: pydantic<3,>=2.7
+Requires-Dist: pydantic-settings<3,>=2.4
+Requires-Dist: fastapi>=0.115
+Requires-Dist: mangum>=0.19
+Requires-Dist: uvicorn>=0.30
+Requires-Dist: sqlalchemy<3,>=2.0
+Requires-Dist: psycopg[binary]>=3.1
+Requires-Dist: alembic>=1.13
+Requires-Dist: pyjwt[crypto]>=2.8
+Requires-Dist: boto3>=1.34
+Requires-Dist: mcp<2,>=1.20
+Requires-Dist: langchain<2,>=1.0
+Requires-Dist: langchain-core<2,>=1.0
+Requires-Dist: langchain-anthropic>=1.0
+Requires-Dist: langchain-openai>=1.0
+Requires-Dist: langchain-google-genai>=2.0
+Requires-Dist: langchain-mcp-adapters<0.4,>=0.3
+Requires-Dist: langgraph>=1.0
+Requires-Dist: pgvector>=0.3
+Requires-Dist: polars>=1.0
+Requires-Dist: pandas>=2.2
+Requires-Dist: openpyxl>=3.1
+Requires-Dist: redis>=5
+Requires-Dist: pydantic-ai-slim[google]>=1.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"
+Requires-Dist: httpx>=0.27; extra == "dev"
+Requires-Dist: ruff>=0.6; extra == "dev"
+Requires-Dist: mypy>=1.10; extra == "dev"
+Requires-Dist: pip-audit>=2.7; extra == "dev"
+Requires-Dist: pip-tools>=7.4; extra == "dev"

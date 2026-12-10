@@ -1,0 +1,4 @@
+api
+mcp_server
+migrations
+tradechat

@@ -1,0 +1,7 @@
+# Airflow runs in its own environment: it pins its own versions of shared libraries.
+# Install Airflow with its constraints first, then this project on top:
+#   pip install -r requirements-airflow.txt \
+#     --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.4.0/constraints-3.12.txt
+#   pip install -e .
+apache-airflow==3.4.0
+pytest
