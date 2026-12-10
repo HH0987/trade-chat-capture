@@ -1,0 +1,151 @@
+{
+  "topics": {
+    "credit_approval": {
+      "right": 25,
+      "tagged": 28,
+      "precision": 0.8928571428571429,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": [
+        "p21-0066",
+        "p21-0083",
+        "p21-0097"
+      ]
+    },
+    "vessel_approval": {
+      "right": 5,
+      "tagged": 6,
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": [
+        "p21-0096"
+      ]
+    },
+    "laycan_change": {
+      "right": 6,
+      "tagged": 9,
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": [
+        "p21-0012",
+        "p21-0021",
+        "p21-0048"
+      ]
+    },
+    "no_deal": {
+      "right": 23,
+      "tagged": 19,
+      "precision": 1.0,
+      "recall": 0.8260869565217391,
+      "missed": [
+        "p21-0003",
+        "p21-0060",
+        "p21-0101",
+        "p21-0103"
+      ],
+      "wrong": []
+    },
+    "port_congestion": {
+      "right": 14,
+      "tagged": 14,
+      "precision": 1.0,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": []
+    },
+    "freight": {
+      "right": 9,
+      "tagged": 8,
+      "precision": 1.0,
+      "recall": 0.8888888888888888,
+      "missed": [
+        "p21-0028"
+      ],
+      "wrong": []
+    },
+    "demurrage": {
+      "right": 0,
+      "tagged": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": []
+    }
+  },
+  "precision": 0.9166666666666666,
+  "recall": 0.9390243902439024,
+  "complete_topics": 5,
+  "coverage": {
+    "conversations": 120,
+    "checked": 120,
+    "complete": true
+  },
+  "tagging": {
+    "tagged": 120,
+    "failed": 0,
+    "dropped_quotes": 0,
+    "quota_stop": false
+  },
+  "agent": {
+    "items": [
+      {
+        "question": "List every conversation that touched on shipping costs.",
+        "right": 9,
+        "cited": 8,
+        "cited_right": 8,
+        "recall": 0.8888888888888888,
+        "precision": 1.0,
+        "answer": "Checked 120 of 120 conversations. There are 8 conversations touching on freight/shipping costs: p21-0008, p21-0017, p21-0033, p21-0047, p21-0048, p21-0060, p21-0065, and p21-0101.",
+        "tool_calls": [
+          "list_by_topic",
+          "BookAnswer"
+        ],
+        "error": null
+      },
+      {
+        "question": "List every negotiation where someone warned about berth congestion.",
+        "right": 14,
+        "cited": 14,
+        "cited_right": 14,
+        "recall": 1.0,
+        "precision": 1.0,
+        "answer": "Checked 120 of 120 conversations. There are 14 conversations where someone warned about berth congestion: p21-0002, p21-0005, p21-0014, p21-0015, p21-0022, p21-0027, p21-0044, p21-0050, p21-0064, p21-0067, p21-0090, p21-0098, p21-0106, and p21-0109.",
+        "tool_calls": [
+          "list_by_topic",
+          "BookAnswer"
+        ],
+        "error": null
+      },
+      {
+        "question": "List every deal that was made conditional on credit approval.",
+        "right": 25,
+        "cited": 22,
+        "cited_right": 22,
+        "recall": 0.88,
+        "precision": 1.0,
+        "answer": "Checked 120 of 120 conversations. Listed all deals made conditional on credit approval from the conversations (checked 120 of 120).",
+        "tool_calls": [
+          "list_by_topic",
+          "BookAnswer"
+        ],
+        "error": null
+      },
+      {
+        "question": "List every negotiation where the loading dates were changed after the deal was agreed.",
+        "right": 6,
+        "cited": 9,
+        "cited_right": 6,
+        "recall": 1.0,
+        "precision": 0.6666666666666666,
+        "answer": "There are 9 negotiations where loading dates (laycan) were changed after the deal was agreed (checked 120 of 120 conversations). The conversations are doc_ids p21-0002, p21-0004, p21-0012, p21-0021, p21-0048, p21-0052, p21-0061, p21-0100, and p21-0111.",
+        "tool_calls": [
+          "list_by_topic",
+          "BookAnswer"
+        ],
+        "error": null
+      }
+    ]
+  }
+}

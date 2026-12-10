@@ -1,9 +1,9 @@
 {
-  "sha": "0e4e2d78d0904afb2af7f94f09afec0e161a60ff",
+  "sha": "b70509db8190f8b14601983342844fa1048d519f",
   "model": "google_genai:gemini-3.5-flash-lite",
   "config": {
-    "run": 10,
-    "note": "Run 10: per-state counts in tool results, physical deal status tool; book 30 + agent search re-check",
+    "run": 11,
+    "note": "Run 11: Gemini topic tagging of all 120 test threads + 'list every' agent questions",
     "model": "google_genai:gemini-3.5-flash-lite",
     "rpm": 12,
     "concurrency": 3,
@@ -16,15 +16,19 @@
       "limit": 0
     },
     "book": {
-      "n": 30
+      "n": 0
     },
     "retrieval": {
-      "run": true,
+      "run": false,
       "agent": true,
       "embed_model": "google_genai:gemini-embedding-001"
     },
     "thinking_budget": 512,
-    "timeout": 90
+    "timeout": 90,
+    "tagging": {
+      "run": true,
+      "agent": true
+    }
   },
-  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/48277992123"
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/48506877067"
 }

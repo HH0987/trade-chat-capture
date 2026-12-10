@@ -10,8 +10,8 @@
 | Flag precision / recall | 0.0% / 0.0% |
 | Run errors | 0 |
 | Completed / failed | 1 / 0 |
-| Model calls, tokens in/out | 3, 9,637 / 825 |
-| Avg seconds per chat | 19.02 |
+| Model calls, tokens in/out | 3, 8,510 / 261 |
+| Avg seconds per chat | 15.99 |
 
 | Field | Accuracy |
 |---|---|

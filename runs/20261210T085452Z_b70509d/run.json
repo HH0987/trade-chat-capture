@@ -1,0 +1,34 @@
+{
+  "sha": "b70509db8190f8b14601983342844fa1048d519f",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 11,
+    "note": "Run 11: Gemini topic tagging of all 120 test threads + 'list every' agent questions",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 12,
+    "concurrency": 3,
+    "futures": {
+      "data": "data/test_set.jsonl",
+      "limit": 0
+    },
+    "physical": {
+      "data": "data/physical_test.jsonl",
+      "limit": 0
+    },
+    "book": {
+      "n": 0
+    },
+    "retrieval": {
+      "run": false,
+      "agent": true,
+      "embed_model": "google_genai:gemini-embedding-001"
+    },
+    "thinking_budget": 512,
+    "timeout": 90,
+    "tagging": {
+      "run": true,
+      "agent": true
+    }
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/48506877067"
+}

@@ -1,0 +1,461 @@
+{
+  "n_threads": 120,
+  "n_agreed": 87,
+  "status_accuracy": 0.7333,
+  "false_agreements": 0,
+  "missed_agreements": 22,
+  "deal_exact_match": 0.4828,
+  "field_accuracy": {
+    "side": 1.0,
+    "grade": 1.0,
+    "quantity": 1.0,
+    "quantity_unit": 1.0,
+    "tolerance_pct": 1.0,
+    "tolerance_option": 0.9538,
+    "incoterm": 1.0,
+    "load_port": 1.0,
+    "discharge_port": 1.0,
+    "laycan_start": 0.8308,
+    "laycan_end": 0.8308,
+    "price": 0.9231,
+    "payment_days": 0.9385,
+    "security": 1.0,
+    "gtc": 1.0,
+    "law": 1.0,
+    "counterparty_trader": 1.0,
+    "counterparty": 1.0
+  },
+  "recap_mismatch_precision": 0.0,
+  "recap_mismatch_recall": 0.0,
+  "flag_precision": 1.0,
+  "flag_recall": 0.3273,
+  "evidence_problems": 0,
+  "routing": {
+    "one_source": {
+      "auto_booked": 48,
+      "auto_rate": 0.4,
+      "wrong_among_auto": 19
+    },
+    "two_source": {
+      "auto_booked": 0,
+      "auto_rate": 0.0,
+      "wrong_among_auto": 0
+    }
+  },
+  "correct_by_scenario": {
+    "chat_only": "0/22",
+    "clean_recap": "21/21",
+    "laycan_moved": "0/6",
+    "not_agreed": "15/15",
+    "off_market": "9/9",
+    "recap_mismatch": "0/17",
+    "subject_failed": "8/8",
+    "subject_lifted": "12/12",
+    "subject_open": "0/10"
+  },
+  "status_confusion": {
+    "agreed->agreed": 65,
+    "agreed->not_agreed": 22,
+    "not_agreed->not_agreed": 23,
+    "subject->not_agreed": 10
+  },
+  "failures": [
+    {
+      "id": "p21-0001",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0002",
+      "scenario": "laycan_moved",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0004",
+      "scenario": "laycan_moved",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0005",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0007",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0008",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "price"
+      ]
+    },
+    {
+      "id": "p21-0009",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "tolerance_option"
+      ]
+    },
+    {
+      "id": "p21-0010",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "payment_days"
+      ]
+    },
+    {
+      "id": "p21-0012",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0016",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0019",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0020",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0021",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0023",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0025",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0026",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "tolerance_option"
+      ]
+    },
+    {
+      "id": "p21-0029",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0030",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "payment_days"
+      ]
+    },
+    {
+      "id": "p21-0031",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0032",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0034",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0035",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0038",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0041",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0043",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0044",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0047",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0048",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0050",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0051",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0052",
+      "scenario": "laycan_moved",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0054",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0055",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0058",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0059",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "tolerance_option"
+      ]
+    },
+    {
+      "id": "p21-0061",
+      "scenario": "laycan_moved",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0067",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0068",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "payment_days"
+      ]
+    },
+    {
+      "id": "p21-0069",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0071",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "price"
+      ]
+    },
+    {
+      "id": "p21-0073",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0078",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0079",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0080",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "price"
+      ]
+    },
+    {
+      "id": "p21-0082",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0089",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0093",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "price"
+      ]
+    },
+    {
+      "id": "p21-0094",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "price"
+      ]
+    },
+    {
+      "id": "p21-0098",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0100",
+      "scenario": "laycan_moved",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0105",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0108",
+      "scenario": "chat_only",
+      "wrong": [
+        "status not_agreed vs agreed"
+      ]
+    },
+    {
+      "id": "p21-0109",
+      "scenario": "subject_open",
+      "wrong": [
+        "status not_agreed vs subject"
+      ]
+    },
+    {
+      "id": "p21-0111",
+      "scenario": "laycan_moved",
+      "wrong": [
+        "laycan_start",
+        "laycan_end"
+      ]
+    },
+    {
+      "id": "p21-0116",
+      "scenario": "recap_mismatch",
+      "wrong": [
+        "payment_days"
+      ]
+    }
+  ],
+  "engine": "recap parser only (no model)"
+}
