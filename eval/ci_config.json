@@ -1,6 +1,6 @@
 {
-  "run": 11,
-  "note": "Run 11: Gemini topic tagging of all 120 test threads + 'list every' agent questions",
+  "run": 12,
+  "note": "Run 12: topic tagger on Pydantic AI (first 30 test threads; quota already used today)",
   "model": "google_genai:gemini-3.5-flash-lite",
   "rpm": 12,
   "concurrency": 3,
@@ -24,6 +24,7 @@
   "timeout": 90,
   "tagging": {
     "run": true,
-    "agent": true
+    "agent": false,
+    "limit": 30
   }
 }
