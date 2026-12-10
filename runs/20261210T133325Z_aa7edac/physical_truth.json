@@ -1,0 +1,63 @@
+{
+  "n_threads": 120,
+  "n_agreed": 87,
+  "status_accuracy": 1.0,
+  "false_agreements": 0,
+  "missed_agreements": 0,
+  "deal_exact_match": 1.0,
+  "field_accuracy": {
+    "side": 1.0,
+    "grade": 1.0,
+    "quantity": 1.0,
+    "quantity_unit": 1.0,
+    "tolerance_pct": 1.0,
+    "tolerance_option": 1.0,
+    "incoterm": 1.0,
+    "load_port": 1.0,
+    "discharge_port": 1.0,
+    "laycan_start": 1.0,
+    "laycan_end": 1.0,
+    "price": 1.0,
+    "payment_days": 1.0,
+    "security": 1.0,
+    "gtc": 1.0,
+    "law": 1.0,
+    "counterparty_trader": 1.0,
+    "counterparty": 1.0
+  },
+  "recap_mismatch_precision": 1.0,
+  "recap_mismatch_recall": 1.0,
+  "flag_precision": 1.0,
+  "flag_recall": 1.0,
+  "evidence_problems": 0,
+  "routing": {
+    "one_source": {
+      "auto_booked": 67,
+      "auto_rate": 0.5583,
+      "wrong_among_auto": 0
+    },
+    "two_source": {
+      "auto_booked": 29,
+      "auto_rate": 0.2417,
+      "wrong_among_auto": 0
+    }
+  },
+  "correct_by_scenario": {
+    "chat_only": "22/22",
+    "clean_recap": "21/21",
+    "laycan_moved": "6/6",
+    "not_agreed": "15/15",
+    "off_market": "9/9",
+    "recap_mismatch": "17/17",
+    "subject_failed": "8/8",
+    "subject_lifted": "12/12",
+    "subject_open": "10/10"
+  },
+  "status_confusion": {
+    "agreed->agreed": 87,
+    "not_agreed->not_agreed": 23,
+    "subject->subject": 10
+  },
+  "failures": [],
+  "engine": "correct deals (sanity check)"
+}

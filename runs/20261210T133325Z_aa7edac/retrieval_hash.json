@@ -1,0 +1,178 @@
+{
+  "topics": [
+    {
+      "question": "Which deals fell through because credit or the vessel wasn't approved?",
+      "right": 8,
+      "needs_meaning": false,
+      "words": {
+        "p@5": 0.4,
+        "r@10": 0.5
+      },
+      "meaning": {
+        "p@5": 0.2,
+        "r@10": 0.125
+      },
+      "hybrid": {
+        "p@5": 0.2,
+        "r@10": 0.5
+      }
+    },
+    {
+      "question": "Where did we agree to move the loading dates after the recap went out?",
+      "right": 6,
+      "needs_meaning": false,
+      "words": {
+        "p@5": 1.0,
+        "r@10": 1.0
+      },
+      "meaning": {
+        "p@5": 0.8,
+        "r@10": 0.8333333333333334
+      },
+      "hybrid": {
+        "p@5": 1.0,
+        "r@10": 1.0
+      }
+    },
+    {
+      "question": "Which negotiations are still waiting on credit sign-off?",
+      "right": 10,
+      "needs_meaning": false,
+      "words": {
+        "p@5": 1.0,
+        "r@10": 0.5
+      },
+      "meaning": {
+        "p@5": 0.2,
+        "r@10": 0.2
+      },
+      "hybrid": {
+        "p@5": 0.4,
+        "r@10": 0.3
+      }
+    },
+    {
+      "question": "Which talks ended with no deal because we couldn't agree?",
+      "right": 15,
+      "needs_meaning": false,
+      "words": {
+        "p@5": 0.0,
+        "r@10": 0.0
+      },
+      "meaning": {
+        "p@5": 0.4,
+        "r@10": 0.2
+      },
+      "hybrid": {
+        "p@5": 0.0,
+        "r@10": 0.0
+      }
+    },
+    {
+      "question": "Who warned that the berth was congested?",
+      "right": 14,
+      "needs_meaning": false,
+      "words": {
+        "p@5": 1.0,
+        "r@10": 0.7142857142857143
+      },
+      "meaning": {
+        "p@5": 0.6,
+        "r@10": 0.42857142857142855
+      },
+      "hybrid": {
+        "p@5": 1.0,
+        "r@10": 0.7142857142857143
+      }
+    },
+    {
+      "question": "Who mentioned travelling to Switzerland?",
+      "right": 9,
+      "needs_meaning": true,
+      "words": {
+        "p@5": 0.0,
+        "r@10": 0.0
+      },
+      "meaning": {
+        "p@5": 0.2,
+        "r@10": 0.1111111111111111
+      },
+      "hybrid": {
+        "p@5": 0.2,
+        "r@10": 0.1111111111111111
+      }
+    },
+    {
+      "question": "Which conversations touched on shipping costs?",
+      "right": 9,
+      "needs_meaning": true,
+      "words": {
+        "p@5": 0.0,
+        "r@10": 0.0
+      },
+      "meaning": {
+        "p@5": 0.2,
+        "r@10": 0.1111111111111111
+      },
+      "hybrid": {
+        "p@5": 0.2,
+        "r@10": 0.1111111111111111
+      }
+    },
+    {
+      "question": "Who said their operations people were away?",
+      "right": 8,
+      "needs_meaning": true,
+      "words": {
+        "p@5": 0.0,
+        "r@10": 0.0
+      },
+      "meaning": {
+        "p@5": 0.4,
+        "r@10": 0.25
+      },
+      "hybrid": {
+        "p@5": 0.4,
+        "r@10": 0.25
+      }
+    }
+  ],
+  "lookup": {
+    "words": {
+      "hit@5": 0.9666666666666667,
+      "mrr": 0.8344444444444445
+    },
+    "meaning": {
+      "hit@5": 0.6333333333333333,
+      "mrr": 0.4327248677248676
+    },
+    "hybrid": {
+      "hit@5": 0.8666666666666667,
+      "mrr": 0.727037037037037
+    }
+  },
+  "summary": {
+    "words": {
+      "topic_p@5": 0.425,
+      "topic_r@10": 0.3392857142857143,
+      "meaning_only_p@5": 0.0,
+      "hit@5": 0.9666666666666667,
+      "mrr": 0.8344444444444445
+    },
+    "meaning": {
+      "topic_p@5": 0.375,
+      "topic_r@10": 0.282390873015873,
+      "meaning_only_p@5": 0.26666666666666666,
+      "hit@5": 0.6333333333333333,
+      "mrr": 0.4327248677248676
+    },
+    "hybrid": {
+      "topic_p@5": 0.425,
+      "topic_r@10": 0.37331349206349207,
+      "meaning_only_p@5": 0.26666666666666666,
+      "hit@5": 0.8666666666666667,
+      "mrr": 0.727037037037037
+    }
+  },
+  "embedder": "hash"
+}

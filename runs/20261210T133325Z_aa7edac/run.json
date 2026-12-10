@@ -1,0 +1,35 @@
+{
+  "sha": "aa7edac311076ce413b88ea94df93abf1e3c59a8",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 12,
+    "note": "Run 12: topic tagger on Pydantic AI (first 30 test threads; quota already used today)",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 12,
+    "concurrency": 3,
+    "futures": {
+      "data": "data/test_set.jsonl",
+      "limit": 0
+    },
+    "physical": {
+      "data": "data/physical_test.jsonl",
+      "limit": 0
+    },
+    "book": {
+      "n": 0
+    },
+    "retrieval": {
+      "run": false,
+      "agent": true,
+      "embed_model": "google_genai:gemini-embedding-001"
+    },
+    "thinking_budget": 512,
+    "timeout": 90,
+    "tagging": {
+      "run": true,
+      "agent": false,
+      "limit": 30
+    }
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/48556542971"
+}

@@ -1,0 +1,117 @@
+{
+  "topics": {
+    "credit_approval": {
+      "right": 5,
+      "tagged": 5,
+      "precision": 1.0,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": [],
+      "tagged_ids": [
+        "p21-0001",
+        "p21-0014",
+        "p21-0017",
+        "p21-0027",
+        "p21-0028"
+      ]
+    },
+    "vessel_approval": {
+      "right": 1,
+      "tagged": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": [],
+      "tagged_ids": [
+        "p21-0011"
+      ]
+    },
+    "laycan_change": {
+      "right": 2,
+      "tagged": 3,
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": [
+        "p21-0021"
+      ],
+      "tagged_ids": [
+        "p21-0002",
+        "p21-0004",
+        "p21-0021"
+      ]
+    },
+    "no_deal": {
+      "right": 6,
+      "tagged": 5,
+      "precision": 1.0,
+      "recall": 0.8333333333333334,
+      "missed": [
+        "p21-0003"
+      ],
+      "wrong": [],
+      "tagged_ids": [
+        "p21-0011",
+        "p21-0015",
+        "p21-0022",
+        "p21-0024",
+        "p21-0027"
+      ]
+    },
+    "port_congestion": {
+      "right": 6,
+      "tagged": 6,
+      "precision": 1.0,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": [],
+      "tagged_ids": [
+        "p21-0002",
+        "p21-0005",
+        "p21-0014",
+        "p21-0015",
+        "p21-0022",
+        "p21-0027"
+      ]
+    },
+    "freight": {
+      "right": 3,
+      "tagged": 4,
+      "precision": 0.75,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": [
+        "p21-0025"
+      ],
+      "tagged_ids": [
+        "p21-0008",
+        "p21-0017",
+        "p21-0025",
+        "p21-0028"
+      ]
+    },
+    "demurrage": {
+      "right": 0,
+      "tagged": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "missed": [],
+      "wrong": [],
+      "tagged_ids": []
+    }
+  },
+  "precision": 0.9166666666666666,
+  "recall": 0.9565217391304348,
+  "complete_topics": 6,
+  "coverage": {
+    "conversations": 30,
+    "checked": 30,
+    "complete": true
+  },
+  "tagging": {
+    "tagged": 30,
+    "failed": 0,
+    "dropped_quotes": 0,
+    "quota_stop": false
+  }
+}
