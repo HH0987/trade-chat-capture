@@ -265,17 +265,30 @@ Getting there took one fix round. Run 9 scored 27/30 on book questions and 7/8 h
 
 `eval/run_tagging_eval.py` tags all 120 held-out threads and scores each topic against the right answer for every thread. Recall is the completeness measure: a list is complete when recall is 100%.
 
-| Keyword tagger (the yardstick) | right | tagged | precision | recall |
-|---|---|---|---|---|
-| credit approval | 25 | 46 | 54% | 100% |
-| vessel approval | 5 | 6 | 83% | 100% |
-| laycan changed after agreement | 6 | 120 | 5% | 100% |
-| no deal | 23 | 16 | 100% | 70% |
-| port congestion | 14 | 14 | 100% | 100% |
-| freight | 9 | 9 | 100% | 100% |
-| demurrage (never comes up) | 0 | 0 | 100% | 100% |
+| Topic | right | Keywords (yardstick): precision / recall | **Gemini tagger, live run 11**: precision / recall |
+|---|---|---|---|
+| credit approval (conditional on, granted or refused) | 28 | 61% / 100% | **100% / 100%** |
+| vessel approval | 6 | 100% / 100% | **100% / 100%** |
+| laycan changed after agreement | 6 | 5% / 100% | 67% / **100%** |
+| no deal | 23 | 100% / 70% | 100% / 83% |
+| port congestion | 14 | 100% / 100% | **100% / 100%** |
+| freight | 9 | 100% / 100% | 100% / 89% |
+| demurrage (never comes up) | 0 | nothing tagged | nothing tagged |
+| **Overall** | | 37% / 92% | **96% / 94%** |
 
-Word lists find nearly everything but tag far too much: "laycan" is in every thread, and "open credit" is a payment term, not a credit approval. Gemini's tagger, and the agent answering "list every…" questions with it, are the next live run.
+Gemini checked all 120 threads with no failures, and every tag's quote was found in its thread (none dropped).
+- **Word lists vs the model:** the keyword tagger finds nearly everything but tags far too much ("laycan" is in every thread; "open credit" is a payment term, not a credit approval). The model keeps the recall and fixes the precision.
+- **Misses:** "no deal" missed 4 threads that end on "let me come back to you" (arguably not over yet, so a definition question as much as a model error); freight missed one passing "did you see the freight numbers". On 3 threads where the recap email quoted different loading dates from the chat, the model read the recap's dates as an agreed change; that is a recap error, which the deal checks already flag.
+- **Answer key fixed after the run:** the first scoring only counted "subject to credit approval" and marked 4 correct tags on refusals ("credit didn't approve") as wrong. The key now matches the topic definitions, and the same recorded tags were re-scored (`--rescore`); nothing was re-run or re-tagged.
+
+| Agent: "list every…" (live run 11) | right | cited | of them right | Run 10, search only |
+|---|---|---|---|---|
+| ...conversation that touched on shipping costs | 9 | 8 | 8 | 2 of 9 |
+| ...negotiation where someone warned about berth congestion | 14 | 14 | **14** | 5 of 14 |
+| ...deal made conditional on credit approval | 25 | 22 | 22 | — |
+| ...negotiation where loading dates changed after agreeing | 6 | 9 | 6 | — |
+
+The agent used `list_by_topic` for every question and stated coverage ("checked 120 of 120"). Recall went from 2 of 9 and 5 of 14 with search to 8 of 9 and 14 of 14. One lesson: for the credit question the tool returned all 28 tagged threads, but the model copied only 22 of them into its answer. A long list shouldn't go through a model's retelling: the API (`/v1/topics/{topic}`) and the review screen show the tool's list as is.
 
 ### Live runs against Gemini (free tier)
 

@@ -4,8 +4,9 @@ Each held-out physical thread is tagged by topic, and the tags are scored agains
 answer for every thread, which comes from how the thread was generated or what it actually
 says, never from the tagger:
 
-- credit_approval / vessel_approval: the deal was done "subject to credit approval" or
-  "subject to vessel acceptance" (payment terms like "open credit" don't count)
+- credit_approval / vessel_approval: the deal was made subject to credit approval or vessel
+  acceptance, or that approval was given or refused (payment terms like "open credit" don't
+  count)
 - laycan_change: the loading dates were moved after the deal was agreed
 - no_deal: the negotiation ended without a deal
 - port_congestion / freight: someone said so
@@ -48,8 +49,10 @@ def _said(*phrases: str) -> Callable[[Row], bool]:
 
 
 TRUTH: dict[str, Callable[[Row], bool]] = {
-    "credit_approval": _said("subject to credit approval"),
-    "vessel_approval": _said("subject to vessel acceptance"),
+    # Conditional on, granted or refused, as the topic definitions say. (Run 11 first scored
+    # only "subject to ..." and so marked 4 correct tags on refusals as wrong.)
+    "credit_approval": _said("subject to credit approval", "credit approved", "credit didn't approve"),
+    "vessel_approval": _said("subject to vessel acceptance", "vessel not accepted"),
     "laycan_change": lambda r: r["scenario"] == "laycan_moved",
     "no_deal": lambda r: r["truth"]["status"] == "not_agreed",
     "port_congestion": _said("congested"),
@@ -81,6 +84,7 @@ def score(ts: TagStore, rows: list[Row], checked: set[str]) -> dict[str, Any]:
             "recall": tp / len(right) if right else 1.0,
             "missed": sorted(right - got),
             "wrong": sorted(got - right),
+            "tagged_ids": sorted(got),  # kept so a corrected answer key can re-score the same tags
         }
     out["precision"] = tp_all / (tp_all + fp_all) if tp_all + fp_all else 1.0
     out["recall"] = tp_all / (tp_all + fn_all) if tp_all + fn_all else 1.0
@@ -140,6 +144,39 @@ def to_md(engine: str, res: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
+def rescore(path: str, rows: list[Row]) -> dict[str, Any]:
+    """Re-score a saved result against the current answer key, without tagging again."""
+    old = json.loads(Path(path).read_text())
+    ids = {r["thread"]["thread_id"] for r in rows}
+    out: dict[str, Any] = {"topics": {}}
+    tp_all = fp_all = fn_all = 0
+    for topic, is_right in TRUTH.items():
+        t = old["topics"][topic]
+        if "tagged_ids" in t:
+            got = set(t["tagged_ids"])
+        else:  # older results: tagged = (right under the old key, minus missed) plus wrong
+            got = (set(t.get("_old_right", [])) - set(t["missed"])) | set(t["wrong"])
+        right = {r["thread"]["thread_id"] for r in rows if is_right(r)} & ids
+        tp, fp, fn = len(got & right), len(got - right), len(right - got)
+        tp_all, fp_all, fn_all = tp_all + tp, fp_all + fp, fn_all + fn
+        out["topics"][topic] = {
+            "right": len(right),
+            "tagged": len(got),
+            "precision": tp / len(got) if got else (1.0 if not right else 0.0),
+            "recall": tp / len(right) if right else 1.0,
+            "missed": sorted(right - got),
+            "wrong": sorted(got - right),
+            "tagged_ids": sorted(got),
+        }
+    out["precision"] = tp_all / (tp_all + fp_all) if tp_all + fp_all else 1.0
+    out["recall"] = tp_all / (tp_all + fn_all) if tp_all + fn_all else 1.0
+    out["complete_topics"] = sum(t["recall"] == 1.0 for t in out["topics"].values())
+    for k in ("coverage", "tagging", "agent"):
+        if k in old:
+            out[k] = old[k]
+    return out
+
+
 def main() -> None:
     """Tag the test threads in a scratch database and score completeness."""
     ap = argparse.ArgumentParser()
@@ -148,9 +185,15 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0, help="only the first N threads (0 = all)")
     ap.add_argument("--agent", action="store_true", help="also ask the book agent (needs a model key)")
     ap.add_argument("--db", default=None)
+    ap.add_argument("--rescore", help="re-score a saved result file against the current answer key")
     a = ap.parse_args()
     rows = [json.loads(line) for line in open(a.data)]
     rows = rows[: a.limit] if a.limit else rows
+    if a.rescore:
+        res = rescore(a.rescore, rows)
+        print(to_md(f"{a.engine}, re-scored", res))
+        Path(a.rescore).with_suffix(".rescored.json").write_text(json.dumps(res, indent=2))
+        return
     with tempfile.TemporaryDirectory() as tmp:
         url = a.db or f"sqlite:///{tmp}/tagging.db"
         store = TradeStore(url)
