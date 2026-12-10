@@ -57,6 +57,8 @@ distro==1.9.0
     #   langsmith
 docstring-parser==0.18.0
     # via anthropic
+et-xmlfile==2.0.0
+    # via openpyxl
 fastapi==0.165.2
     # via trade-chat-capture (pyproject.toml)
 filetype==1.2.0
@@ -161,8 +163,12 @@ mcp==1.30.0
     # via
     #   langchain-mcp-adapters
     #   trade-chat-capture (pyproject.toml)
+numpy==2.5.5
+    # via pandas
 openai==3.66.0
     # via langchain-openai
+openpyxl==3.1.5
+    # via trade-chat-capture (pyproject.toml)
 opentelemetry-api==1.46.1
     # via
     #   anthropic
@@ -177,8 +183,14 @@ packaging==26.4
     # via
     #   langchain-core
     #   langsmith
+pandas==3.1.2
+    # via trade-chat-capture (pyproject.toml)
 pgvector==0.5.1
     # via trade-chat-capture (pyproject.toml)
+polars==2.2.0
+    # via trade-chat-capture (pyproject.toml)
+polars-runtime-32==2.2.0
+    # via polars
 psycopg==3.3.9
     # via trade-chat-capture (pyproject.toml)
 psycopg-binary==3.3.9
@@ -215,7 +227,9 @@ pyjwt==2.15.1
     #   mcp
     #   trade-chat-capture (pyproject.toml)
 python-dateutil==2.9.0.post0
-    # via botocore
+    # via
+    #   botocore
+    #   pandas
 python-dotenv==1.2.4
     # via pydantic-settings
 python-multipart==0.0.34

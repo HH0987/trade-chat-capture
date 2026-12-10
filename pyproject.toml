@@ -29,6 +29,11 @@ dependencies = [
     "langgraph>=1.0",
     # vector column type and distance operators for Postgres document search
     "pgvector>=0.3",
+    # dataframe engine for the book-vs-exchange reconciliation (joins in Rust, all cores)
+    "polars>=1.0",
+    # the daily Excel report for middle office
+    "pandas>=2.2",
+    "openpyxl>=3.1",
 ]
 
 [project.optional-dependencies]

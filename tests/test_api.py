@@ -222,3 +222,11 @@ def test_threads_are_tagged_on_arrival_and_listed_completely(client):
     listing = client.get(f"/v1/topics/{some}", headers=VIEWER).json()
     assert listing["coverage"]["complete"] and listing["count"] == (1 if doc["topics"] else 0)
     assert client.get("/v1/topics/weather", headers=VIEWER).status_code == 404
+
+
+def test_daily_report_download_is_middle_office_only(client):
+    client.post("/v1/jobs/futures-extract", json={"chat": CHAT, "engine": "baseline"}, headers=TRADER)
+    r = client.get("/v1/reports/daily.xlsx", headers=MO)
+    assert r.status_code == 200 and r.content[:2] == b"PK"  # an .xlsx is a zip file
+    assert r.headers["content-disposition"].startswith('attachment; filename="book_')
+    assert client.get("/v1/reports/daily.xlsx", headers=TRADER).status_code == 403

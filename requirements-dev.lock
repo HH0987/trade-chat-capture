@@ -73,6 +73,8 @@ distro==1.9.0
     #   langsmith
 docstring-parser==0.18.0
     # via anthropic
+et-xmlfile==2.0.0
+    # via openpyxl
 fastapi==0.165.2
     # via trade-chat-capture (pyproject.toml)
 filelock==4.3.3
@@ -198,8 +200,12 @@ mypy-extensions==1.2.0
     # via
     #   librt
     #   mypy
+numpy==2.5.5
+    # via pandas
 openai==3.66.0
     # via langchain-openai
+openpyxl==3.1.5
+    # via trade-chat-capture (pyproject.toml)
 opentelemetry-api==1.46.1
     # via
     #   anthropic
@@ -221,6 +227,8 @@ packaging==26.4
     #   pip-requirements-parser
     #   pytest
     #   wheel
+pandas==3.1.2
+    # via trade-chat-capture (pyproject.toml)
 pathspec==1.1.1
     # via mypy
 pgvector==0.5.1
@@ -237,6 +245,10 @@ platformdirs==4.14.9
     # via pip-audit
 pluggy==1.7.0
     # via pytest
+polars==2.2.0
+    # via trade-chat-capture (pyproject.toml)
+polars-runtime-32==2.2.0
+    # via polars
 psycopg==3.3.9
     # via trade-chat-capture (pyproject.toml)
 psycopg-binary==3.3.9
@@ -287,7 +299,9 @@ pyproject-hooks==1.3.3
 pytest==9.2.0
     # via trade-chat-capture (pyproject.toml)
 python-dateutil==2.9.0.post0
-    # via botocore
+    # via
+    #   botocore
+    #   pandas
 python-dotenv==1.2.4
     # via pydantic-settings
 python-multipart==0.0.34

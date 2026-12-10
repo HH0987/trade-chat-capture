@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
+import polars as pl
+
 from .refdata import CONTRACT_SPECS, COUNTERPARTIES, curve_price
 from .store import TradeStore
 
@@ -160,63 +162,91 @@ def list_counterparties() -> list[dict[str, Any]]:
 MATCH_FIELDS = ("side", "product", "tenor", "volume_lots", "price")
 
 
+KEY = ("side", "product", "tenor", "_vol", "_price")  # match key; numbers rounded to 6 dp
+PAIR_KEY = ("side", "product", "tenor")
+ROUND_DP = 6
+
+
+def _frame(rows: list[dict[str, Any]], id_col: str) -> pl.DataFrame:
+    """Put the matching columns of book or exchange rows in a Polars frame, in their original order."""
+    schema = {
+        id_col: pl.String,
+        "side": pl.String,
+        "product": pl.String,
+        "tenor": pl.String,
+        "volume_lots": pl.Float64,
+        "price": pl.Float64,
+    }
+    df = pl.DataFrame([{k: r[k] for k in schema} for r in rows], schema=schema, orient="row")
+    return df.with_row_index("_row").with_columns(
+        pl.col("volume_lots").round(ROUND_DP).alias("_vol"),
+        pl.col("price").round(ROUND_DP).alias("_price"),
+    )
+
+
 def reconcile(store: TradeStore) -> dict[str, Any]:
-    """Match live trades in the book to clearing confirms.
+    """Match live trades in the book to clearing confirms, with Polars doing the matching.
 
-    1. Exact match on side, product, tenor, volume and price.
-    2. What's left is paired on side, product and tenor, and reported as a break with the
-       fields that differ.
-    3. Anything still unpaired is "in book, not at exchange" or "at exchange, not in book".
-    Rejected and cancelled trades are not expected at the exchange.
+    1. Exact match on side, product, tenor, volume and price: a join. Where several trades
+       share the same terms, each is paired with a different confirm (numbered within the key).
+    2. What's left is paired on side, product and tenor with the nearest confirm by volume, then
+       price, and reported as a break with the fields that differ. Candidates come from a join;
+       the pairing goes one trade at a time, in book order, so no confirm is used twice.
+    3. Anything still unpaired is "in book, not at exchange" or "at exchange, not in book"
+       (anti-joins). Rejected and cancelled trades are not expected at the exchange.
     """
-    book = store.trades(LIVE)
-    conf = store.confirms()
-    used_b, used_c = set(), set()
+    book_rows = store.trades(LIVE)
+    conf_rows = store.confirms()
+    by_trade = {b["trade_id"]: b for b in book_rows}
+    by_confirm = {c["confirm_id"]: c for c in conf_rows}
+    book = _frame(book_rows, "trade_id")
+    conf = _frame(conf_rows, "confirm_id")
 
-    def key(r: dict[str, Any], fields: tuple[str, ...]) -> tuple[Any, ...]:
-        return tuple(round(r[f], 6) if isinstance(r[f], float) else r[f] for f in fields)
+    # 1. exact matches, one-to-one within each key
+    numbered = pl.int_range(pl.len()).over(KEY).alias("_n")
+    complete = book.drop_nulls(["side", "_vol", "_price"]).with_columns(numbered)
+    matched = complete.join(conf.with_columns(numbered), on=[*KEY, "_n"], how="inner").select("trade_id", "confirm_id")
+    rest_b = book.join(matched, on="trade_id", how="anti").sort("_row")
+    rest_c = conf.join(matched, on="confirm_id", how="anti").sort("_row")
 
-    index: defaultdict[tuple[Any, ...], list[str]] = defaultdict(list)
-    for c in conf:
-        index[key(c, MATCH_FIELDS)].append(c["confirm_id"])
-    matched = []
-    for b in book:
-        if b["price"] is None or b["volume_lots"] is None or b["side"] is None:
-            continue
-        ids = index.get(key(b, MATCH_FIELDS))
-        while ids:
-            cid = ids.pop()
-            if cid not in used_c:
-                used_b.add(b["trade_id"])
-                used_c.add(cid)
-                matched.append((b["trade_id"], cid))
-                break
+    # 2. nearest remaining confirm for each remaining trade
+    candidates = (
+        rest_b.join(rest_c, on=list(PAIR_KEY), how="inner", suffix="_c")
+        .with_columns(
+            (pl.col("volume_lots_c") - pl.col("volume_lots").fill_null(0)).abs().alias("_dv"),
+            (pl.col("price_c") - pl.col("price").fill_null(0)).abs().alias("_dp"),
+        )
+        .sort("_row", "_dv", "_dp", "_row_c")
+    )
+    paired: dict[str, str] = {}
+    used: set[str] = set()
+    for trade_id, confirm_id in candidates.select("trade_id", "confirm_id").iter_rows():
+        if trade_id not in paired and confirm_id not in used:
+            paired[trade_id] = confirm_id
+            used.add(confirm_id)
 
-    rest_c = {c["confirm_id"]: c for c in conf if c["confirm_id"] not in used_c}
-    breaks = []
-    for b in book:
-        if b["trade_id"] in used_b:
-            continue
-        cands = [
-            c for c in rest_c.values() if key(c, ("side", "product", "tenor")) == key(b, ("side", "product", "tenor"))
-        ]
-        if cands:
-            c = min(
-                cands,
-                key=lambda c: (abs(c["volume_lots"] - (b["volume_lots"] or 0)), abs(c["price"] - (b["price"] or 0))),
-            )
+    breaks: list[dict[str, Any]] = []
+    for trade_id in rest_b["trade_id"]:
+        b = by_trade[trade_id]
+        if trade_id in paired:
+            c = by_confirm[paired[trade_id]]
             diff = {
                 f: {"book": b[f], "exchange": c[f]}
                 for f in ("volume_lots", "price")
                 if b[f] is None or abs(b[f] - c[f]) > PRICE_EPSILON
             }
-            breaks.append({"type": "MISMATCH", "trade_id": b["trade_id"], "confirm_id": c["confirm_id"], "diff": diff})
-            del rest_c[c["confirm_id"]]
+            breaks.append({"type": "MISMATCH", "trade_id": trade_id, "confirm_id": c["confirm_id"], "diff": diff})
         else:
-            breaks.append({"type": "NOT_AT_EXCHANGE", "trade_id": b["trade_id"]})
-    for c in rest_c.values():
-        breaks.append({"type": "NOT_IN_BOOK", "confirm_id": c["confirm_id"], "detail": {f: c[f] for f in MATCH_FIELDS}})
-    counts: defaultdict[str, int] = defaultdict(int)
-    for b in breaks:
-        counts[b["type"]] += 1
-    return {"matched": len(matched), "breaks": breaks, "break_counts": dict(counts)}
+            breaks.append({"type": "NOT_AT_EXCHANGE", "trade_id": trade_id})
+    # 3. confirms nobody claimed
+    for confirm_id in rest_c.filter(~pl.col("confirm_id").is_in(list(used)))["confirm_id"]:
+        c = by_confirm[confirm_id]
+        breaks.append({"type": "NOT_IN_BOOK", "confirm_id": confirm_id, "detail": {f: c[f] for f in MATCH_FIELDS}})
+
+    counts = pl.DataFrame({"type": [b["type"] for b in breaks]}, schema={"type": pl.String})
+    by_type = counts.group_by("type").len().sort("type")
+    return {
+        "matched": matched.height,
+        "breaks": breaks,
+        "break_counts": dict(by_type.iter_rows()),
+    }

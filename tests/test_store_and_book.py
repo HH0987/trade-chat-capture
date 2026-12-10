@@ -98,3 +98,32 @@ def test_book_tools_match_independent_sql(db_url):
     build_book(s, ROWS, [TradeTicket.model_validate(r["truth"]) for r in ROWS], "truth")
     for q in make_questions(s, 50):
         assert close(tool_answer(s, q), sql_answer(s, q), q["tol"]), q["question"]
+
+
+def test_reconcile_pairs_duplicates_one_to_one_and_handles_gaps():
+    from tradechat.book import reconcile
+
+    class Store:
+        def trades(self, states):
+            base = {"side": "buy", "product": "BRENT", "tenor": "MAR27", "volume_lots": 10, "price": 70.0}
+            return [
+                {"trade_id": "T1", **base},
+                {"trade_id": "T2", **base},  # same terms as T1
+                {"trade_id": "T3", **base, "price": None},  # price never read from the chat
+                {"trade_id": "T4", **base, "tenor": "DEC27"},
+            ]
+
+        def confirms(self):
+            base = {"side": "buy", "product": "BRENT", "tenor": "MAR27", "volume_lots": 10, "price": 70.0}
+            return [
+                {"confirm_id": "C1", **base},
+                {"confirm_id": "C2", **base},
+                {"confirm_id": "C3", **base, "price": 70.25},
+                {"confirm_id": "C9", **base, "tenor": "JUN27"},
+            ]
+
+    r = reconcile(Store())
+    assert r["matched"] == 2  # T1 and T2 each take their own confirm
+    assert r["break_counts"] == {"MISMATCH": 1, "NOT_AT_EXCHANGE": 1, "NOT_IN_BOOK": 1}
+    mismatch = next(b for b in r["breaks"] if b["type"] == "MISMATCH")
+    assert mismatch["trade_id"] == "T3" and mismatch["diff"] == {"price": {"book": None, "exchange": 70.25}}

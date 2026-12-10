@@ -327,4 +327,5 @@ class TradeStore:
     def confirms(self) -> list[dict[str, Any]]:
         """All clearing confirms."""
         with self.engine.connect() as cx:
-            return [dict(r) for r in cx.execute(sa.select(clearing_confirms)).mappings()]
+            q = sa.select(clearing_confirms).order_by(clearing_confirms.c.confirm_id)
+            return [dict(r) for r in cx.execute(q).mappings()]

@@ -21,6 +21,7 @@ Source documents and search:
   GET  /v1/search                   ?q=&k=&kind=&counterparty=   hybrid search over all documents
   GET  /v1/topics                   desk topics, how many conversations carry each, coverage
   GET  /v1/topics/{topic}           every conversation with that topic (complete, unlike search)
+  GET  /v1/reports/daily.xlsx       the daily book report (middle office)
   GET  /v1/flags                    what each review flag means
   GET  /v1/me                       who the token belongs to, and their roles
 
@@ -37,6 +38,7 @@ import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -57,6 +59,7 @@ from tradechat.logs import request_id, setup_logging
 from tradechat.physical.schema import Thread as PhysicalThread
 from tradechat.physical.store import PhysicalStore
 from tradechat.queue import enqueue
+from tradechat.reports import daily_report
 from tradechat.schema import Chat
 from tradechat.settings import settings
 from tradechat.store import ConflictError, SegregationError, TradeStore
@@ -415,6 +418,20 @@ def search_documents(
     except RuntimeError as e:  # embedding model not configured or unavailable
         raise HTTPException(503, f"search unavailable: {e}") from e
     return {"query": q, "results": hits}
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@app.get("/v1/reports/daily.xlsx")
+def daily_report_xlsx(store: StoreDep, user: MiddleOffice) -> Response:
+    """Download today's book report: summary, positions grid, trade P&L, breaks, review queue."""
+    today = date.today().isoformat()
+    return Response(
+        daily_report(store),
+        media_type=XLSX,
+        headers={"content-disposition": f'attachment; filename="book_{today}.xlsx"'},
+    )
 
 
 @app.get("/v1/flags")
