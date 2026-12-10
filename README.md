@@ -59,7 +59,22 @@ flowchart LR
     W -->|conversation + chunks| DOC[(documents,<br/>pgvector embeddings)]
     K -->|hybrid search| DOC
     UI[Review screen<br/>/review] --> API
+    W <-->|rate limit, job locks| RD[(Redis)]
+    AF[Airflow, nightly] -->|re-index, re-tag,<br/>reconcile, Excel report| DB
 ```
+
+**What each piece does:**
+
+| Tool | Job here |
+|---|---|
+| LangChain + MCP | The capture and book agents, and the tools they call |
+| Pydantic AI | The topic tagger: one typed call per thread, answer validated against a Pydantic model |
+| Postgres + pgvector | The book, the event history, jobs, and the embeddings for search |
+| Polars | The book-vs-exchange reconciliation (joins, anti-joins, counts) |
+| pandas | The daily Excel report (pivot of positions, trade P&L, breaks, review queue) |
+| Redis | One model-call rate limit shared by every worker, and a lock so each job runs on one worker |
+| Airflow | The nightly schedule: re-index and re-tag, reconcile, write the report |
+| FastAPI, SQS, Lambda (SAM) | The API, the job queue and the workers |
 
 - **The API never waits on a model.** Anything that calls one is recorded as a job, returns `202`, and runs in the worker, because API Gateway stops waiting after 30 seconds. Jobs are idempotent, failures are retried by SQS, and permanent failures alarm from the dead-letter queue.
 - **Signed tokens with roles.** Callers authenticate with JWTs (your identity provider's published keys in production) and get roles: `trader`, `middle_office`, `viewer`, `service`. The approver's identity comes from the token, so the segregation-of-duties check means something.
@@ -171,6 +186,44 @@ Reading a chat again after it has moved on (a late amendment, say) creates an AM
 | The question agent can't change the book | Its MCP server opens read-only database sessions (Postgres `READ ONLY` transactions, SQLite `query_only`), so the database itself refuses writes. |
 | Every change can be traced to a person or model | Each event records the actor, including the model name for agent captures (`agent:<model>`). |
 | Ticket rules | The Pydantic schema checks tenor format, positive volume, and spread structure matching the tenor. Database constraints check valid states and positive volume a second time. |
+
+### Reconciliation and the daily report
+
+**Reconciliation** (`book.reconcile`, Polars) matches the book against the exchange's clearing confirms in three passes:
+- exact matches as a join on side, product, month, lots and price, with trades on identical terms each paired to a different confirm;
+- near misses: the remaining trades paired with the closest confirm on the same product and month, reported as breaks with the fields that differ;
+- what's left on either side: anti-joins, reported as "in the book, not at the exchange" and the reverse.
+
+It was moved from plain Python loops to Polars and checked against the old version: identical output on the test book, and the same on 3,000 random books apart from equally valid choices between confirms that are equal to 6 decimal places.
+
+**The daily report** (`tradechat/reports.py`, pandas, `GET /v1/reports/daily.xlsx` for middle office) is one workbook:
+- **Summary:** trades by state, P&L by currency, breaks, physical deals by status.
+- **Positions:** net lots as a product × month grid.
+- **Trade P&L:** every live trade marked to today's curve. The pandas calculation is checked against the book's own figure to the cent.
+- **Breaks:** everything reconciliation couldn't match.
+- **Review queue:** everything waiting for review, with flags in plain English.
+
+### Several workers, one budget (Redis)
+
+In AWS many worker Lambdas run at once.
+- **Shared rate limit.** Each worker used to count its own model calls, so ten of them could together send ten times the provider's limit. With `TRADECHAT_REDIS_URL` set, every model call, from LangChain or Pydantic AI, takes a token from one bucket in Redis. A Lua script takes the token in one atomic step on Redis's own clock, so workers on different machines agree.
+- **One worker per job.** SQS can deliver a job twice. A Redis lock (`SET NX` with an expiry) makes the second worker skip it. If a worker crashes, its lock expires and the job is retried. A worker can only release a lock it still holds.
+- **Without Redis**, it falls back to an in-process limiter and no lock, which is fine for one process.
+
+### Nightly jobs (Airflow)
+
+`orchestration/dags/tradechat_nightly.py` runs on weekdays at 18:30 London:
+
+```
+search index  ─┐
+               ├─> reconcile with exchange ─> daily Excel report
+topic tags    ─┘
+```
+
+- Re-indexing and re-tagging catch anything that failed during the day (an embedding or tagging call hit a quota), so search and "list every…" are complete again by morning.
+- Tasks retry with backoff. Missed nights aren't backfilled, and only one run goes at a time.
+- The work itself is in `tradechat/nightly.py`, tested with the rest of the code and runnable by hand (`python -m tradechat.nightly`).
+- CI loads the DAG in Airflow 3.4 and runs it end to end on a seeded database (`orchestration/tests`). Airflow has its own environment (`requirements-airflow.txt`), because it pins its own versions of shared libraries.
 
 ## Test set
 
@@ -315,7 +368,7 @@ Any LangChain provider works: `--model openai:gpt-5.1`.
 
 ```bash
 pip install -r requirements-dev.lock
-pytest -q                          # 72 tests with Postgres + pgvector (TRADECHAT_TEST_PG), 60 without; no API key needed
+pytest -q                          # 67 tests; 88 with Postgres + pgvector (TRADECHAT_TEST_PG) and Redis (TRADECHAT_TEST_REDIS); no API key needed
 ruff check . && mypy               # lint and type check, as CI does
 ```
 
@@ -328,7 +381,7 @@ CI enforces, on every push:
 
 ```bash
 
-# Local stack: Postgres + migrations + API
+# Local stack: Postgres + Redis + migrations + API
 export TRADECHAT_JWT_SECRET=$(python -c "import secrets;print(secrets.token_hex(32))")
 docker compose up --build
 TOKEN=$(python scripts/mint_token.py --sub you --roles trader middle_office)
@@ -347,7 +400,7 @@ The tests run the real Alembic migration, sign real tokens, process jobs through
 - API throttling and 30-day log retention
 - an optional VPC for the database
 
-Runbook: [docs/deploy.md](docs/deploy.md).
+Runbook: [docs/deploy.md](docs/deploy.md). Redis and Airflow are optional in AWS; see the runbook for the managed options and what they cost.
 
 ## Design choices
 

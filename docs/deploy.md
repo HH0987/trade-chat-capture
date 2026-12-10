@@ -28,6 +28,10 @@ client ──HTTPS + JWT──▶ API Gateway (throttled) ──▶ ApiFunction 
     "TRADECHAT_JWT_SECRET": "unused-with-jwks-but-must-exist"}
    ```
 4. **Model provider.** Use a **paid tier with a data-processing agreement and zero data retention** for real trader chats. Free tiers log prompts, and some train on them. Pin the exact model ID in `ModelName` and change it deliberately, after running the evals on the new one.
+5. **Redis (once more than one worker can run at a time).** ElastiCache (Redis or Valkey) in the same private subnets, with in-transit encryption and an auth token. Put `TRADECHAT_REDIS_URL` (`rediss://:token@host:6379/0`) in the secret. Without it every worker keeps its own rate limit, so N workers can send N times the provider's limit, and a duplicate SQS delivery can run a job twice at the same moment.
+6. **Nightly jobs.** Two ways to run `tradechat/nightly.py`:
+   - **Amazon MWAA** (managed Airflow) with `orchestration/dags/tradechat_nightly.py`. Install this package in the environment with `requirements-airflow.txt`, and set the Airflow Variables `tradechat_db_url` and `tradechat_report_dir` (an S3 path or a mounted folder). MWAA runs all the time, so it is the expensive option; it makes sense if the desk already runs Airflow.
+   - **EventBridge Scheduler calling a Lambda** that runs `python -m tradechat.nightly`. Same work, no Airflow UI or retries per task, and almost no cost.
 
 ## Deploy
 
@@ -54,13 +58,14 @@ Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/s
 | Setting | Default | Notes |
 |---|---|---|
 | `MODEL` | `google_genai:gemini-3.5-flash-lite` | Any LangChain `provider:model` |
-| `TAG_ENGINE` | `llm` | Topic tagging of physical threads on arrival: `llm` (one extra model call per thread) or `keywords` (offline, imprecise) |
+| `TAG_ENGINE` | `llm` | Topic tagging of physical threads on arrival: `llm` (a Pydantic AI agent, one extra model call per thread) or `keywords` (offline, imprecise) |
 | `EMBED_MODEL` | `google_genai:gemini-embedding-001` | Document search. `hash` = offline word matching, for tests only. Changing it means re-embedding: `python -m tradechat.documents index --reembed` |
 | `RPM`, `CONCURRENCY` | 0, 2 | Keep within the provider's quota |
 | `TIMEOUT`, `ITEM_TIMEOUT`, `MAX_STEPS` | 90s, 300s, 40 | Per model call, per job, agent step cap |
 | `AUTH_MODE` | `hs256` | `jwks` in production |
 | `JOB_MODE` | `inline` | `sqs` in production |
 | `JOB_MAX_ATTEMPTS` | 3 | Matches the queue's `maxReceiveCount` |
+| `REDIS_URL` | unset | Shared rate limit and job locks across workers; unset = one process |
 | `AUTO_CONFIRM_TWO_SOURCE` | false | When true, physical deals that pass the two-source check are confirmed automatically by `policy:two-source` |
 | `MAX_MESSAGES`, `MAX_MESSAGE_CHARS`, `MAX_PAYLOAD_CHARS` | 500, 4000, 200k | Request limits (413 beyond them) |
 
@@ -74,6 +79,8 @@ Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/s
 | `/ready` is 503 | Database down, a migration not applied, or the key missing | The 503 body names the failing check |
 | `could not index ... for search` in worker logs | The embedding call failed (quota or outage). The trade was still booked and the conversation stored. | Once the provider is back: `python -m tradechat.documents index` embeds everything missing |
 | `could not tag ...` in worker logs | The tagging call failed. The deal was still booked. Topic lists report the thread as not yet checked. | `python -m tradechat.tagging tag` tags everything not yet checked |
+| `job ... is running on another worker; skipping` | A duplicate SQS delivery while the job ran elsewhere: expected, nothing to do | If a job stays `running` long after its worker died, its Redis lock expires after 15 minutes and SQS redelivers it |
+| Nightly DAG task failed | Usually a model quota (index or tags) or the database | The Airflow UI shows which task and its log; clear the task to rerun it. Reruns rewrite the same report file. |
 | Search returns 503 | The API can't reach the embedding model | Same cause as above. The book agent falls back to exact-word search on its own. |
 
 Logs are JSON lines with `request_id`, or `job:<id>` in the worker. Every model call is logged with its duration and token counts, and every tool call with its input.
