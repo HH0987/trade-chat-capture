@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from .coordination import job_lock
 from .documents import DocumentStore
 from .jobs import JobStore
 from .physical.schema import DealStatus, PhysicalDeal, PhysicalExtraction
@@ -130,23 +131,27 @@ async def process_job(job_id: str, store: TradeStore | None = None) -> dict[str,
     """Run one job: claim it, call its handler, and record the result or the error."""
     store = store or TradeStore()
     js = JobStore(store)
-    job = js.start(job_id)
-    if job is None:
-        log.info("job %s already finished or unknown; skipping", job_id)
-        return None
-    log.info("job %s (%s) attempt %d", job_id, job["kind"], job["attempts"])
-    try:
-        result = await HANDLERS[job["kind"]](store, job["payload"])
-    except Exception as e:
-        final = job["attempts"] >= settings().job_max_attempts
-        js.fail(job_id, f"{type(e).__name__}: {e}", final=final)
-        log.warning("job %s attempt %d failed (final=%s): %s", job_id, job["attempts"], final, str(e)[:300])
-        if not final:
-            raise
+    with job_lock(job_id) as mine:
+        if not mine:  # a duplicate delivery while another worker is on it
+            log.info("job %s is running on another worker; skipping", job_id)
+            return None
+        job = js.start(job_id)
+        if job is None:
+            log.info("job %s already finished or unknown; skipping", job_id)
+            return None
+        log.info("job %s (%s) attempt %d", job_id, job["kind"], job["attempts"])
+        try:
+            result = await HANDLERS[job["kind"]](store, job["payload"])
+        except Exception as e:
+            final = job["attempts"] >= settings().job_max_attempts
+            js.fail(job_id, f"{type(e).__name__}: {e}", final=final)
+            log.warning("job %s attempt %d failed (final=%s): %s", job_id, job["attempts"], final, str(e)[:300])
+            if not final:
+                raise
+            return js.get(job_id)
+        js.succeed(job_id, result)
+        log.info("job %s succeeded", job_id)
         return js.get(job_id)
-    js.succeed(job_id, result)
-    log.info("job %s succeeded", job_id)
-    return js.get(job_id)
 
 
 async def process_job_with_retries(job_id: str, store: TradeStore | None = None) -> dict[str, Any] | None:

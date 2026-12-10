@@ -1,4 +1,4 @@
-# Local stack: Postgres, migrations, API (jobs run in-process).
+# Local stack: Postgres, Redis, migrations, API (jobs run in-process).
 #   export TRADECHAT_JWT_SECRET=$(python -c "import secrets;print(secrets.token_hex(32))")
 #   docker compose up --build
 #   TOKEN=$(python scripts/mint_token.py --sub you --roles trader middle_office)
@@ -11,6 +11,7 @@ x-app: &app
     TRADECHAT_AUTH_MODE: hs256
     TRADECHAT_JWT_SECRET: ${TRADECHAT_JWT_SECRET:?set TRADECHAT_JWT_SECRET}
     TRADECHAT_JOB_MODE: inline
+    TRADECHAT_REDIS_URL: redis://redis:6379/0
     TRADECHAT_MODEL: ${TRADECHAT_MODEL:-google_genai:gemini-3.5-flash-lite}
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
 
@@ -23,6 +24,13 @@ services:
     ports: ["5432:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 20
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 2s
       retries: 20
   migrate:
@@ -38,3 +46,5 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy

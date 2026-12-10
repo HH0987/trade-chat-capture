@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     retry_wait: float = 20  # base backoff (s) after a rate-limit error
     thinking_budget: int | None = None  # Gemini thinking tokens; None = provider default
 
+    # Redis, shared by all workers: one model-call rate limit and one runner per job.
+    # Unset = single process (in-memory limiter, no job lock).
+    redis_url: str | None = None
+
     # Document search: "google_genai:gemini-embedding-001", or "hash" (offline, word matching only)
     embed_model: str = "google_genai:gemini-embedding-001"
     # Topic tagging of physical threads on arrival: "llm" (the model above) or "keywords" (offline)

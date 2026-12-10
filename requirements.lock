@@ -236,6 +236,8 @@ python-multipart==0.0.34
     # via mcp
 pyyaml==6.0.4
     # via langchain-core
+redis==8.2.0
+    # via trade-chat-capture (pyproject.toml)
 referencing==0.37.0
     # via
     #   jsonschema

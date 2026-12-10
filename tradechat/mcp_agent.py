@@ -34,11 +34,11 @@ from langchain_core.callbacks import AsyncCallbackHandler
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
 from langchain_core.outputs import LLMResult
-from langchain_core.rate_limiters import InMemoryRateLimiter
 from langchain_core.tools import BaseTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
 
+from .coordination import rate_limiter
 from .settings import settings
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -128,9 +128,6 @@ def check_model_config(model: str) -> None:
         os.environ["GOOGLE_API_KEY"] = os.environ["GEMINI_API_KEY"]
 
 
-_limiters: dict[float, InMemoryRateLimiter] = {}
-
-
 def make_llm(model: str) -> BaseChatModel:
     """Build the chat model with temperature 0, timeouts, retries and the shared rate limiter."""
     check_model_config(model)
@@ -144,9 +141,7 @@ def make_llm(model: str) -> BaseChatModel:
     if model.startswith("google_genai:") and cfg.thinking_budget is not None:
         kw["thinking_budget"] = cfg.thinking_budget
     if rpm > 0:
-        kw["rate_limiter"] = _limiters.setdefault(
-            rpm, InMemoryRateLimiter(requests_per_second=rpm / 60, check_every_n_seconds=0.2, max_bucket_size=1)
-        )
+        kw["rate_limiter"] = rate_limiter(model, rpm)  # shared across workers when Redis is set
     llm: BaseChatModel = init_chat_model(model, **kw)
     return llm
 
