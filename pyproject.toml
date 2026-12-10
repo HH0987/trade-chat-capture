@@ -36,6 +36,8 @@ dependencies = [
     "openpyxl>=3.1",
     # shared rate limit and job locks across workers
     "redis>=5",
+    # typed single-call agent for topic tagging
+    "pydantic-ai-slim[google]>=1.0",
 ]
 
 [project.optional-dependencies]

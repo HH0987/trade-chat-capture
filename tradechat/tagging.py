@@ -7,9 +7,9 @@ with the line that shows it. Listing every one is then a lookup, and the answer 
 many conversations were checked.
 
 Two taggers:
-- ``llm``: one model call per conversation with structured output. Every tag must come with a
-  quote, and a tag whose quote isn't in the conversation is dropped, so the model can't
-  invent one.
+- ``llm``: a Pydantic AI agent, one call per conversation, whose answer must validate as
+  ``TopicTags``. Every tag must come with a quote, and a tag whose quote isn't in the
+  conversation is dropped, so the model can't invent one.
 - ``keywords``: plain word lists. Offline and free, used by tests and as the yardstick: it
   shows what simple matching gets wrong ("open credit" is a payment term, not a credit
   approval; "laycan" is in every thread).
@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
 import re
 from collections.abc import Sequence
 from typing import Any, Literal
@@ -67,6 +68,7 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
 
 TAG_KINDS = ("physical_thread",)
 MIN_QUOTE_CHARS = 4
+OUTPUT_RETRIES = 2  # times Pydantic AI may ask the model to fix an answer that doesn't fit TopicTags
 
 document_tags = sa.Table(
     "document_tags",
@@ -137,21 +139,67 @@ For each topic that applies, copy a short exact quote from the conversation that
 Copy the words exactly as written; don't paraphrase. If no topic applies, return an empty list."""
 
 
-class LLMTagger:
-    """Tags a thread with one structured-output model call."""
+def pydantic_ai_model(name: str) -> Any:
+    """Turn our model name ("google_genai:gemini-...") into a Pydantic AI model."""
+    from .mcp_agent import check_model_config
 
-    def __init__(self, model: str | None = None):
-        from .mcp_agent import make_llm
+    provider, _, model = name.partition(":")
+    if provider != "google_genai":
+        return name  # Pydantic AI's own names ("openai:gpt-4o", "anthropic:...") pass straight through
+    from pydantic_ai.models.google import GoogleModel
+    from pydantic_ai.providers.google import GoogleProvider
+
+    check_model_config(name)  # clear error if the key is missing; maps GEMINI_API_KEY
+    return GoogleModel(model, provider=GoogleProvider(api_key=os.environ["GOOGLE_API_KEY"]))
+
+
+class LLMTagger:
+    """Tags a thread with a Pydantic AI agent that must return a valid TopicTags.
+
+    Pydantic AI validates the model's answer against TopicTags and, if it doesn't fit, sends
+    the validation error back to the model to correct (up to OUTPUT_RETRIES times). Every call
+    first takes a token from the shared rate limiter (Redis when configured), so tagging and
+    the LangChain agents draw on the same budget.
+    """
+
+    def __init__(self, model: str | Any | None = None):
+        from pydantic_ai import Agent
+        from pydantic_ai.models.google import GoogleModelSettings
+
+        from .coordination import rate_limiter
         from .settings import settings
 
-        self.name = model or settings().model
-        self._llm: Any = make_llm(self.name).with_structured_output(TopicTags)
-        self._system = PROMPT.format(topics="\n".join(f"- {k}: {v}" for k, v in TOPICS.items()))
+        cfg = settings()
+        self.name = model if isinstance(model, str) else getattr(model, "model_name", None) or cfg.model
+        model_settings = GoogleModelSettings(temperature=0, timeout=cfg.timeout)
+        if cfg.thinking_budget is not None:
+            model_settings["google_thinking_config"] = {"thinking_budget": cfg.thinking_budget}
+        self._agent: Any = Agent(
+            pydantic_ai_model(self.name) if model is None or isinstance(model, str) else model,
+            output_type=TopicTags,
+            instructions=PROMPT.format(topics="\n".join(f"- {k}: {v}" for k, v in TOPICS.items())),
+            model_settings=model_settings,
+            retries=OUTPUT_RETRIES,
+        )
+        self._limiter = rate_limiter(self.name, cfg.rpm) if cfg.rpm > 0 else None
+        self._max_attempts = cfg.max_retries + 1
+        self._wait = cfg.retry_wait
 
     async def tag(self, thread: Thread) -> tuple[dict[str, str], list[str]]:
         """Return verified tags and the topics whose quotes didn't check out."""
-        result = await self._llm.ainvoke([("system", self._system), ("human", thread.render())])
-        return verified(result if isinstance(result, TopicTags) else TopicTags.model_validate(result), thread)
+        from .mcp_agent import _is_daily_quota, _is_rate_limit
+
+        for attempt in range(self._max_attempts):
+            if self._limiter is not None:
+                await self._limiter.aacquire()
+            try:
+                result = await self._agent.run(thread.render())
+                return verified(result.output, thread)
+            except Exception as e:
+                if not _is_rate_limit(e) or _is_daily_quota(e) or attempt == self._max_attempts - 1:
+                    raise
+                await asyncio.sleep(self._wait * (attempt + 1))
+        raise AssertionError("unreachable")  # pragma: no cover
 
 
 class TagStore:

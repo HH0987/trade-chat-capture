@@ -22,6 +22,8 @@ anyio==4.16.0
     #   langsmith
     #   mcp
     #   openai
+    #   pydantic-ai-slim
+    #   pydantic-graph
     #   sse-starlette
     #   starlette
 ast-serialize==0.13.1
@@ -81,10 +83,16 @@ filelock==4.3.3
     # via cachecontrol
 filetype==1.2.0
     # via langchain-google-genai
+genai-prices==0.3.0
+    # via pydantic-ai-slim
 google-auth==2.63.3
     # via google-genai
 google-genai==3.7.0
-    # via langchain-google-genai
+    # via
+    #   langchain-google-genai
+    #   pydantic-ai-slim
+griffelib==2.4.1
+    # via pydantic-ai-slim
 h11==0.16.0
     # via
     #   httpcore
@@ -105,9 +113,11 @@ httpx-sse==0.4.3
 httpx2==2.18.1
     # via
     #   anthropic
+    #   genai-prices
     #   google-genai
     #   langsmith
     #   openai
+    #   pydantic-ai-slim
 idna==3.21
     # via
     #   anyio
@@ -178,6 +188,8 @@ librt==0.17.0
     # via mypy
 license-expression==30.4.4
     # via cyclonedx-python-lib
+logfire-api==6.2.0
+    # via pydantic-graph
 mako==1.4.3
     # via alembic
 mangum==0.22.0
@@ -210,6 +222,7 @@ opentelemetry-api==1.46.1
     # via
     #   anthropic
     #   fastapi
+    #   pydantic-ai-slim
 orjson==3.13.0
     # via
     #   langgraph-sdk
@@ -265,6 +278,7 @@ pydantic==2.14.4
     # via
     #   anthropic
     #   fastapi
+    #   genai-prices
     #   google-genai
     #   langchain
     #   langchain-anthropic
@@ -274,10 +288,16 @@ pydantic==2.14.4
     #   langsmith
     #   mcp
     #   openai
+    #   pydantic-ai-slim
+    #   pydantic-graph
     #   pydantic-settings
     #   trade-chat-capture (pyproject.toml)
+pydantic-ai-slim==2.66.0
+    # via trade-chat-capture (pyproject.toml)
 pydantic-core==2.50.5
     # via pydantic
+pydantic-graph==2.66.0
+    # via pydantic-ai-slim
 pydantic-settings==2.16.4
     # via
     #   mcp
@@ -398,6 +418,8 @@ typing-inspection==0.4.5
     #   fastapi
     #   mcp
     #   pydantic
+    #   pydantic-ai-slim
+    #   pydantic-graph
     #   pydantic-settings
 urllib3==2.8.0
     # via

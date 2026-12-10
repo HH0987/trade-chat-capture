@@ -91,17 +91,27 @@ def test_changed_conversation_is_checked_again(store):
     assert ts.tags(t.thread_id) == {}
 
 
-def test_llm_tagger_keeps_only_verified_tags(store, monkeypatch):
+def test_pydantic_ai_tagger_keeps_only_verified_tags():
+    from pydantic_ai.models.test import TestModel
+
     t = Thread.model_validate(congested_row()["thread"])
     line = next(m.text for m in t.messages if "congested" in m.text)
-
-    class FakeModel:
-        async def ainvoke(self, messages):
-            assert "port_congestion" in messages[0][1]  # definitions are in the prompt
-            return TopicTags(
-                tags=[TopicTag(topic="port_congestion", quote=line), TopicTag(topic="freight", quote="x9z")]
-            )
-
-    tagger = LLMTagger.__new__(LLMTagger)
-    tagger.name, tagger._llm, tagger._system = "fake", FakeModel(), "topics: port_congestion"
+    model = TestModel(
+        custom_output_args={
+            "tags": [{"topic": "port_congestion", "quote": line}, {"topic": "freight", "quote": "not in this thread"}]
+        }
+    )
+    tagger = LLMTagger(model)
     assert asyncio.run(tagger.tag(t)) == ({"port_congestion": line}, ["freight"])
+    # the agent was given the topic definitions and the thread as the model sees it
+    sent = tagger._agent.run_sync(t.render()).all_messages()[0]
+    assert "port_congestion" in str(sent) and t.our_trader in str(sent)
+
+
+def test_pydantic_ai_rejects_answers_that_do_not_fit_the_schema():
+    from pydantic_ai.exceptions import UnexpectedModelBehavior
+    from pydantic_ai.models.test import TestModel
+
+    tagger = LLMTagger(TestModel(custom_output_args={"tags": [{"topic": "weather", "quote": "sunny"}]}))
+    with pytest.raises(UnexpectedModelBehavior):  # not a known topic: retried, then refused
+        asyncio.run(tagger.tag(thread(0)))
