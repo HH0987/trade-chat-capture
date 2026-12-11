@@ -197,6 +197,10 @@ jobs:
         if: steps.gate.outputs.run == 'true' && env.TAGGING == 'true'
         continue-on-error: true
         run: python -m eval.run_tagging_eval --engine llm $TAGGING_FLAGS | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: CompatibL TradeEntry benchmark (their one-step baseline vs ours, their scoring)
+        if: steps.gate.outputs.run == 'true' && env.COMPATIBL == 'true'
+        continue-on-error: true
+        run: python -m eval.compatibl.run $COMPATIBL_FLAGS | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Book questions eval
         if: steps.gate.outputs.run == 'true' && env.BOOK_N != '0'
         continue-on-error: true

@@ -28,6 +28,9 @@ for k, v in {
         (["--agent"] if c.get("tagging", {}).get("agent") else [])
         + ([f"--limit {c['tagging']['limit']}"] if c.get("tagging", {}).get("limit") else [])
     ),
+    "COMPATIBL": str(c.get("compatibl", {}).get("run", False)).lower(),
+    "COMPATIBL_FLAGS": f"--solution {c.get('compatibl', {}).get('solution', 'both')} "
+    f"--trials {c.get('compatibl', {}).get('trials', 10)}",
     "RETRIEVAL_AGENT_FLAG": "--agent" if c.get("retrieval", {}).get("agent") else "",
     "TRADECHAT_EMBED_MODEL": c.get("retrieval", {}).get("embed_model", "google_genai:gemini-embedding-001"),
 }.items():

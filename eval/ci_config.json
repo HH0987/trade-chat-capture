@@ -1,6 +1,6 @@
 {
-  "run": 12,
-  "note": "Run 12: topic tagger on Pydantic AI (first 30 test threads; quota already used today)",
+  "run": 13,
+  "note": "Run 13: CompatibL TradeEntry benchmark, their one-step baseline vs ours, 12 public trades x 10 trials",
   "model": "google_genai:gemini-3.5-flash-lite",
   "rpm": 12,
   "concurrency": 3,
@@ -23,8 +23,13 @@
   "thinking_budget": 512,
   "timeout": 90,
   "tagging": {
-    "run": true,
+    "run": false,
     "agent": false,
     "limit": 30
+  },
+  "compatibl": {
+    "run": true,
+    "solution": "both",
+    "trials": 10
   }
 }
