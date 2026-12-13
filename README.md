@@ -277,6 +277,16 @@ The live agent column is **gemini-3.5-flash-lite** on Gemini's free tier, run in
 | Flag precision / recall | 40.0% / 85.0% | **100% / 100%** |
 | Cost and speed | none | 2.6 model calls and ~7,000 tokens per chat; ~40s each at 12 requests/min |
 
+**One model call per chat (December 2026).** The capture step was rebuilt so the model reads each chat once and code does the conversions (see Design choices). Live run 15 ran out of the free daily quota after 43 of the 60 chats, so here are all three versions on those same 43 chats (35 real trades):
+
+| Same 43 chats | Tickets fully right | False bookings | Model calls per chat | Seconds per chat |
+|---|---|---|---|---|
+| Tool-loop agent (run 6) | 31 / 35 | 0 | 2.6 | 40 |
+| One-call reader (run 14) | 30 / 35 | 0 | 1 | 14 |
+| One-call reader, quote side picked in code (run 15) | **34 / 35** | **0** | **1** | 12 (mostly rate-limit wait) |
+
+In run 14, five of the misses were the model taking the wrong side of a two-way quote. Since run 15 the model reports the bid and offer, and code picks the side from the taking word. 35 trades is a small sample: 34 of 35 is consistent with a true rate anywhere from about 85% to 99%.
+
 The baseline gets product, tenor and counterparty right every time. It fails on anything that depends on the order of events in the chat: amendments, re-dos, refused changes and negotiated prices. The agent's remaining errors are mostly side (who bought). That's why side is now worked out in code from the message that took the price (the `our_side` tool), a fix that came from the dev set.
 
 **How the live numbers moved, run by run:**

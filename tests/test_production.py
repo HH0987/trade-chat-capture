@@ -58,6 +58,16 @@ def test_daily_quota_stops_batch_cleanly(monkeypatch):
     assert (u["completed"], u["failed"], u["skipped_quota"], u["input_tokens"]) == (1, 3, 2, 100)
 
 
+def test_free_tier_quota_message_counts_as_daily():
+    from tradechat.llm import _is_daily_quota, _is_rate_limit
+
+    e = RuntimeError(
+        "status_code: 429, body: You exceeded your current quota, please check your plan and billing details"
+    )
+    assert _is_rate_limit(e) and _is_daily_quota(e)
+    assert not _is_daily_quota(RuntimeError("429 RESOURCE_EXHAUSTED: rate limit, retry shortly"))
+
+
 def test_other_errors_fail_one_item_only():
     out = asyncio.run(run_many(FlakyAgent({"b": "boom"}), ["a", "b", "c"], concurrency=2))
     assert [x for x, _ in out] == ["A", None, "C"] and "ValueError" in out[1][1]["error"]

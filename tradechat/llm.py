@@ -77,7 +77,18 @@ def _is_rate_limit(e: Exception) -> bool:
 
 def _is_daily_quota(e: Exception) -> bool:
     s = str(e).lower()
-    return any(k in s for k in ("perday", "per day", "per_day", "requests per day", "daily"))
+    # Gemini's free tier says "You exceeded your current quota, please check your plan" when the
+    # day's allowance is gone; retrying that only burns time until the reset.
+    keys = (
+        "perday",
+        "per day",
+        "per_day",
+        "requests per day",
+        "daily",
+        "exceeded your current quota",
+        "check your plan",
+    )
+    return any(k in s for k in keys)
 
 
 def _is_transient(e: Exception) -> bool:
