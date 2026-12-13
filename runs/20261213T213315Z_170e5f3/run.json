@@ -1,0 +1,40 @@
+{
+  "sha": "170e5f324731896920e97546d73afee325d7affd",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 15,
+    "note": "Run 15: run 14 fixes - quote side picked in code, taking phrase tolerated, unreadable quotes skipped, 503s retried in CompatibL runner. Futures 60, physical 28, CompatibL x10; book skipped (29/29 in run 14)",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 12,
+    "concurrency": 3,
+    "futures": {
+      "data": "data/test_set.jsonl",
+      "limit": 60
+    },
+    "physical": {
+      "data": "data/physical_test.jsonl",
+      "limit": 28
+    },
+    "book": {
+      "n": 0
+    },
+    "retrieval": {
+      "run": false,
+      "agent": true,
+      "embed_model": "google_genai:gemini-embedding-001"
+    },
+    "thinking_budget": 512,
+    "timeout": 90,
+    "tagging": {
+      "run": false,
+      "agent": false,
+      "limit": 30
+    },
+    "compatibl": {
+      "run": true,
+      "solution": "both",
+      "trials": 10
+    }
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/49155015758"
+}
