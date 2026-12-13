@@ -1,0 +1,40 @@
+{
+  "sha": "101bc6987388ee813934a7422ead9912d156b961",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 14,
+    "note": "Run 14: one-call readers (no LangChain, no tool loop). Futures 60 and physical 28 for comparison with runs 6 and 8, book questions 30, CompatibL baseline vs ours x10",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 12,
+    "concurrency": 3,
+    "futures": {
+      "data": "data/test_set.jsonl",
+      "limit": 60
+    },
+    "physical": {
+      "data": "data/physical_test.jsonl",
+      "limit": 28
+    },
+    "book": {
+      "n": 30
+    },
+    "retrieval": {
+      "run": false,
+      "agent": true,
+      "embed_model": "google_genai:gemini-embedding-001"
+    },
+    "thinking_budget": 512,
+    "timeout": 90,
+    "tagging": {
+      "run": false,
+      "agent": false,
+      "limit": 30
+    },
+    "compatibl": {
+      "run": true,
+      "solution": "both",
+      "trials": 10
+    }
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/49150410005"
+}
