@@ -1,6 +1,6 @@
 {
-  "run": 14,
-  "note": "Run 14: one-call readers (no LangChain, no tool loop). Futures 60 and physical 28 for comparison with runs 6 and 8, book questions 30, CompatibL baseline vs ours x10",
+  "run": 15,
+  "note": "Run 15: run 14 fixes - quote side picked in code, taking phrase tolerated, unreadable quotes skipped, 503s retried in CompatibL runner. Futures 60, physical 28, CompatibL x10; book skipped (29/29 in run 14)",
   "model": "google_genai:gemini-3.5-flash-lite",
   "rpm": 12,
   "concurrency": 3,
@@ -13,7 +13,7 @@
     "limit": 28
   },
   "book": {
-    "n": 30
+    "n": 0
   },
   "retrieval": {
     "run": false,

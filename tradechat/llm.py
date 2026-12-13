@@ -178,7 +178,7 @@ class Reader[T]:
             except BaseException as e:
                 setattr(e, "trace", _trace(messages))  # noqa: B010 - run_many reports where it stopped
                 raise
-        usage = res.usage()
+        usage = res.usage() if callable(res.usage) else res.usage
         return res.output, {
             "model_calls": usage.requests,
             "tool_calls": [p.tool_name for p in _parts(res.all_messages()) if p.tool_name != "final_result"],
@@ -198,7 +198,7 @@ def _trace(messages: list[ModelMessage]) -> list[str]:
 
 
 async def run_many[T](
-    reader: Reader[T], contents: list[str], concurrency: int | None = None, attempts: int = 3
+    reader: Reader[T], contents: list[str], concurrency: int | None = None, attempts: int = 4
 ) -> list[tuple[T | None, dict[str, Any]]]:
     """Run a batch. Each failed item returns (None, {"error": ...}).
 

@@ -68,3 +68,37 @@ def test_side_product_and_lots():
     assert to_lots("25MW", "TTF") == 25
     assert to_lots("20 lots", "WTI") == 20
     assert to_lots("5kt", "BRENT") is None  # tonnes don't fit a barrel contract: left for a person
+
+
+def test_code_picks_the_side_of_the_quote():
+    # We say "yours" into 39.680 at 39.690: we sell at the bid, whatever price the model picked.
+    chat = Chat(
+        chat_id="y",
+        trade_date="2026-12-04",
+        our_trader="e.hart",
+        messages=[
+            Message(ts="1", speaker="m.novak_ost", text="39.680 at 39.690"),
+            Message(ts="2", speaker="e.hart", text="yours 15MW"),
+            Message(ts="3", speaker="m.novak_ost", text="deal"),
+        ],
+    )
+    said = {
+        "status": "done",
+        "taker_handle": "e.hart",
+        "taking_word": "yours",
+        "product_words": "39",  # not a product: dropped
+        "bid": 39.68,
+        "offer": 39.69,
+        "price": 39.69,
+        "counterparty_trader": "m.novak_ost",
+    }
+    t, _ = asyncio.run(TicketReader(model=TestModel(custom_output_args=said)).extract(chat))
+    assert t.side == Side.SELL and t.price == 39.68
+    # A price that is neither bid nor offer (an amendment) stands.
+    t, _ = asyncio.run(TicketReader(model=TestModel(custom_output_args=said | {"price": 39.6})).extract(chat))
+    assert t.price == 39.6
+
+
+def test_taking_phrase_still_gives_the_side():
+    assert our_side("pdumont_cc", "I'll sell", "jfox") == Side.BUY
+    assert our_side("jfox", "mine x10", "jfox") == Side.BUY

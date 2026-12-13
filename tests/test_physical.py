@@ -139,3 +139,11 @@ def test_rules_can_be_tested_one_at_a_time():
         {"flag": "PORT", "detail": "FOB deal with no load port"}
     ]
     assert v.check_tolerance(gold.model_copy(update={"tolerance_pct": v.MAX_TOLERANCE_PCT + 5}))
+
+
+def test_an_unreadable_quote_keeps_the_model_value():
+    from tradechat.physical.agent import reread
+
+    _, thread, truth = first("clean_recap")
+    x = PhysicalExtraction(deal=truth, evidence=[Evidence(field="laycan_start", quote="12-13 Smarch")])
+    assert reread(x, thread).deal.laycan_start == truth.laycan_start

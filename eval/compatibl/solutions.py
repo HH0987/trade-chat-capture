@@ -49,7 +49,7 @@ def make_agent(output_type: Any, instructions: str | None = None, model: Any = N
 
 async def call_with_retry(agent: Any, prompt: str) -> Any:
     """Run the agent once, waiting on rate limits (not on the daily quota)."""
-    from tradechat.llm import _is_daily_quota, _is_rate_limit
+    from tradechat.llm import _is_daily_quota, _is_rate_limit, _is_transient
     from tradechat.settings import settings
 
     cfg = settings()
@@ -57,7 +57,8 @@ async def call_with_retry(agent: Any, prompt: str) -> Any:
         try:
             return (await agent.run(prompt)).output
         except Exception as e:
-            if not _is_rate_limit(e) or _is_daily_quota(e) or attempt == cfg.max_retries:
+            retryable = (_is_rate_limit(e) and not _is_daily_quota(e)) or _is_transient(e)
+            if not retryable or attempt == cfg.max_retries:
                 raise
             await asyncio.sleep(cfg.retry_wait * (attempt + 1))
     raise AssertionError("unreachable")  # pragma: no cover

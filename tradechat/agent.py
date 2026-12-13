@@ -41,20 +41,25 @@ Status
 
 What to report for a DONE trade
 - taker_handle: the handle that sent the message taking the price.
-- taking_word: the word in that message that took it, exactly as written: "mine", "yours",
-  "lift", "hit", "pay", "sell", "buy", "bought", "sold".
+- taking_word: the single word in that message that took it, exactly as written: "mine", "yours",
+  "lift", "hit", "pay", "sell", "buy", "bought", "sold". For a trade cancelled and re-done
+  ("redo same level"), give the word from the original take.
 - product_words: the product exactly as written, e.g. "cl", "b", "ice go", "henry", "dutch gas".
 - tenor_words: the contract month or spread exactly as written, e.g. "H7", "Mar", "mar27/apr27".
 - volume_words: the agreed size exactly as written, e.g. "50kb", "5kt", "25MW", "20 lots", "20".
-- price: the agreed price as a full number. A two-way quote "72.40/45" means bid 72.40, offer
-  72.45; "mine at 45" after it means 72.45. Calendar spreads are first leg minus second leg,
-  e.g. +0.45 -> 0.45.
+- bid and offer: the two-way quote that was taken, as full numbers. "72.40/45" and "72.40 at 72.45"
+  mean bid 72.40, offer 72.45; "+0.25 at +0.50" means bid 0.25, offer 0.50. Leave both empty if the
+  trade was not done on a two-way quote.
+- price: the agreed price as a full number: a price stated when the trade was done or later agreed
+  as an amendment ("mine at 45" after 72.40/45 means 72.45). Calendar spreads are first leg minus
+  second leg, e.g. +0.45 -> 0.45.
 - counterparty_trader: the other side's exact chat handle.
 - Use the terms actually agreed, even if they look wrong. Ignore small talk and any numbers in it.
 """
 
 BUY_WORDS = frozenset({"mine", "lift", "lifted", "pay", "paid", "buy", "bought"})
 SELL_WORDS = frozenset({"yours", "hit", "sell", "sold"})
+PRICE_MATCH = 1e-9  # the model's price is "one side of the quote" if it equals bid or offer
 VOLUME_RE = re.compile(r"([\d.,]+)\s*(k|m|mm)?\s*(lots?|bbls?|b|kb|mb|mt|t|kt|mw|mmbtu)?\b", re.I)
 
 
@@ -67,6 +72,8 @@ class FuturesReading(BaseModel):
     product_words: str | None = Field(None, description='Product as written, e.g. "cl", "ice go"')
     tenor_words: str | None = Field(None, description='Month or spread as written, e.g. "H7", "mar27/apr27"')
     volume_words: str | None = Field(None, description='Agreed size as written, e.g. "50kb", "20 lots"')
+    bid: float | None = Field(None, description="Bid of the two-way quote that was taken")
+    offer: float | None = Field(None, description="Offer of the two-way quote that was taken")
     price: float | None = Field(None, description="Agreed price; spreads are first leg minus second leg")
     counterparty_trader: str | None = Field(None, description="The other side's exact chat handle")
 
@@ -86,14 +93,38 @@ def _in_chat(words: str | None, chat: Chat) -> str | None:
     return words.strip() if any(w in m.text.lower() for m in chat.messages) else None
 
 
+def taker_buys(taking_word: str) -> bool | None:
+    """Whether the taker buys: "mine", "lift", "pay" buy; "yours", "hit", "sell" sell. None if unclear."""
+    for w in re.findall(r"[a-z]+", taking_word.lower()):  # "I'll sell" and "mine x10" work too
+        if w in BUY_WORDS:
+            return True
+        if w in SELL_WORDS:
+            return False
+    return None
+
+
 def our_side(taker_handle: str, taking_word: str, our_trader: str) -> Side | None:
     """Our side from the taking message: "mine" means the sender buys; if they're the counterparty we sell."""
-    w = taking_word.strip().lower()
-    if w not in BUY_WORDS | SELL_WORDS:
+    buys = taker_buys(taking_word)
+    if buys is None:
         return None
-    taker_buys = w in BUY_WORDS
-    we_buy = taker_buys if taker_handle.strip() == our_trader.strip() else not taker_buys
+    we_buy = buys if taker_handle.strip() == our_trader.strip() else not buys
     return Side.BUY if we_buy else Side.SELL
+
+
+def agreed_price(r: FuturesReading, taking: str | None) -> float | None:
+    """Pick the side of the quote in code: the taker buys at the offer and sells at the bid.
+
+    If the model's price is neither bid nor offer (an amendment, or a price stated on the
+    take), the model's price stands.
+    """
+    buys = taker_buys(taking) if taking else None
+    if r.bid is None or r.offer is None or buys is None:
+        return r.price
+    quoted = r.offer if buys else r.bid
+    if r.price is None or any(abs(r.price - x) < PRICE_MATCH for x in (r.bid, r.offer)):
+        return quoted
+    return r.price
 
 
 def product_code(words: str) -> str | None:
@@ -147,7 +178,7 @@ def to_ticket(r: FuturesReading, chat: Chat) -> TradeTicket:
         "tenor": tenor_found[0] if tenor_found else None,
         "structure": (Structure.SPREAD if tenor_found[1] else Structure.OUTRIGHT) if tenor_found else None,
         "volume_lots": volume,
-        "price": r.price,
+        "price": agreed_price(r, taking),
         "counterparty_trader": cp,
     }
     try:

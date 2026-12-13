@@ -71,22 +71,28 @@ that states it. Quote the message where it was agreed or last changed. Never par
 )
 
 
+def _reread_one(f: str, q: str, d: Any, thread: Thread) -> dict[str, Any]:
+    """Parse one evidence quote into the field it supports, or nothing."""
+    if f == "quantity" and (r := parsing.parse_quantity(q)).get("quantity"):
+        return {"quantity": r["quantity"], "quantity_unit": QtyUnit(r["unit"])}
+    if f in ("laycan_start", "laycan_end", "laycan") and (r := parsing.parse_dates(q, thread.trade_date)).get("start"):
+        return {"laycan_start": r["start"], "laycan_end": r["end"]}
+    if f in ("price", "price.window") and d.price is not None:
+        r = parsing.parse_pricing_window(q, thread.trade_date)
+        if r.get("kind"):
+            return {"price": d.price.model_copy(update={"window": PricingWindow.model_validate(r)})}
+    return {}
+
+
 def reread(x: PhysicalExtraction, thread: Thread) -> PhysicalExtraction:
     """Re-read quantity, laycan and pricing window from the model's quotes; code wins where it can parse."""
     d = x.deal
     upd: dict[str, Any] = {}
     for ev in x.evidence:
-        f, q = ev.field, ev.quote
-        if f == "quantity" and (r := parsing.parse_quantity(q)).get("quantity"):
-            upd |= {"quantity": r["quantity"], "quantity_unit": QtyUnit(r["unit"])}
-        elif f in ("laycan_start", "laycan_end", "laycan") and (r := parsing.parse_dates(q, thread.trade_date)).get(
-            "start"
-        ):
-            upd |= {"laycan_start": r["start"], "laycan_end": r["end"]}
-        elif f in ("price", "price.window") and d.price is not None:
-            r = parsing.parse_pricing_window(q, thread.trade_date)
-            if r.get("kind"):
-                upd["price"] = d.price.model_copy(update={"window": PricingWindow.model_validate(r)})
+        try:
+            upd |= _reread_one(ev.field, ev.quote, d, thread)
+        except (KeyError, ValueError, IndexError):  # a quote the parser can't read: keep the model's value
+            continue
     try:
         deal = type(d).model_validate({**d.model_dump(), **upd})
     except ValueError:  # a re-read value that breaks the schema: keep the model's reading
