@@ -1,82 +1,70 @@
-"""Runs the real agent graph and real MCP tools with a scripted model in place of the LLM.
+"""The futures reader with a stand-in model: one call in, conversions in code, quotes checked.
 
-This checks the wiring (tool calls go through MCP, structured output comes back as a
-TradeTicket) without an API key. It says nothing about extraction quality; the eval does that.
+This checks the wiring and the conversions without an API key. It says nothing about how well
+a real model reads; the eval does that.
 """
 
 import asyncio
-from typing import Any
 
-from langchain.agents import create_agent
-from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, ToolMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic_ai.models.test import TestModel
 
-from tradechat.agent import SYSTEM_PROMPT, TicketAgent
-from tradechat.schema import Chat, Message, TradeTicket
+from tradechat.agent import TicketReader, our_side, product_code, to_lots
+from tradechat.schema import Chat, Message, Side
 
-SEEN_TOOL_RESULTS: list = []
-
-
-class ScriptedModel(BaseChatModel):
-    """Calls lookup_counterparty, then returns the ticket via the structured-output tool."""
-
-    @property
-    def _llm_type(self) -> str:
-        return "scripted"
-
-    def bind_tools(self, tools, **kwargs: Any):
-        return self
-
-    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
-        tool_msgs = [m for m in messages if isinstance(m, ToolMessage)]
-        if not tool_msgs:
-            msg = AIMessage(
-                content="", tool_calls=[{"name": "lookup_counterparty", "args": {"handle": "lucia.calder"}, "id": "c1"}]
-            )
-        else:
-            SEEN_TOOL_RESULTS.append(tool_msgs[-1].content)
-            msg = AIMessage(
-                content="",
-                tool_calls=[
-                    {
-                        "name": "TradeTicket",
-                        "id": "c2",
-                        "args": {
-                            "status": "done",
-                            "side": "sell",
-                            "product": "BRENT",
-                            "structure": "outright",
-                            "tenor": "JAN27",
-                            "volume_lots": 30,
-                            "price": 72.31,
-                            "counterparty_trader": "lucia.calder",
-                            "counterparty": "CALD",
-                        },
-                    }
-                ],
-            )
-        return ChatResult(generations=[ChatGeneration(message=msg)])
+CHAT = Chat(
+    chat_id="x",
+    trade_date="2026-12-04",
+    our_trader="jfox",
+    messages=[
+        Message(ts="08:00:00", speaker="jfox", text="b feb 72.40/45 in 30kb"),
+        Message(ts="08:00:05", speaker="lucia.calder", text="yours at 40"),
+        Message(ts="08:00:07", speaker="jfox", text="done"),
+    ],
+)
+READING = {
+    "status": "done",
+    "taker_handle": "lucia.calder",
+    "taking_word": "yours",
+    "product_words": "b",
+    "tenor_words": "feb",
+    "volume_words": "30kb",
+    "price": 72.40,
+    "counterparty_trader": "lucia.calder",
+}
 
 
-class ScriptedTicketAgent(TicketAgent):
-    def build(self, tools):
-        return create_agent(ScriptedModel(), tools, system_prompt=SYSTEM_PROMPT, response_format=TradeTicket)
+def read(reading):
+    return asyncio.run(TicketReader(model=TestModel(custom_output_args=reading)).extract(CHAT))
 
 
-def test_agent_loop_with_mcp_tools():
-    chat = Chat(
-        chat_id="x",
-        trade_date="2026-12-04",
-        our_trader="jfox",
-        messages=[Message(ts="08:00:00", speaker="lucia.calder", text="hi")],
-    )
+def test_one_call_and_code_does_the_conversions():
+    t, meta = read(READING)
+    assert meta["model_calls"] == 1 and meta["tool_calls"] == []
+    # The counterparty said "yours": they sell, so we buy. Worked out in code, not by the model.
+    assert t.side == Side.BUY
+    assert (t.product, t.tenor, t.structure.value, t.volume_lots, t.price) == ("BRENT", "FEB27", "outright", 30, 72.40)
+    assert t.counterparty == "CALD"  # from the handle, in code
 
-    async def run():
-        async with ScriptedTicketAgent() as agent:  # one MCP session for both chats
-            return [await agent.extract(chat) for _ in range(2)]
 
-    (t, meta), _ = asyncio.run(run())
-    assert isinstance(t, TradeTicket) and t.counterparty == "CALD" and t.price == 72.31
-    assert meta["tool_calls"] == ["lookup_counterparty", "TradeTicket"]
-    assert "CALD" in str(SEEN_TOOL_RESULTS[0])  # the MCP server answered the lookup
+def test_words_not_in_the_chat_are_dropped():
+    t, _ = read(READING | {"product_words": "wti", "taking_word": "lift", "counterparty_trader": "someone.else"})
+    assert t.product is None and t.side is None and t.counterparty_trader is None
+    assert t.tenor == "FEB27"  # the rest still comes through
+
+
+def test_not_done_carries_status_only():
+    t, _ = read({"status": "discussed", "product_words": "b", "price": 72.4})
+    assert t.status.value == "discussed" and t.product is None and t.price is None
+
+
+def test_side_product_and_lots():
+    assert our_side("s.okafor", "yours", "jfox") == Side.BUY  # counterparty sells, we buy
+    assert our_side("jfox", "mine", "jfox") == Side.BUY
+    assert our_side("jfox", "hit", "jfox") == Side.SELL
+    assert our_side("jfox", "maybe", "jfox") is None
+    assert product_code("cl") == "WTI" and product_code("Henry") == "HH" and product_code("ice go") == "GASOIL"
+    assert to_lots("50kb", "BRENT") == 50
+    assert to_lots("5kt", "GASOIL") == 50  # 100 mt per lot
+    assert to_lots("25MW", "TTF") == 25
+    assert to_lots("20 lots", "WTI") == 20
+    assert to_lots("5kt", "BRENT") is None  # tonnes don't fit a barrel contract: left for a person

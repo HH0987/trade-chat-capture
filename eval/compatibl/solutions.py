@@ -31,37 +31,29 @@ from .score import DATA, FIELDS, Output, iso_date, number_text, parse_number, wo
 
 
 def make_agent(output_type: Any, instructions: str | None = None, model: Any = None) -> Any:
-    """Build a Pydantic AI agent on the configured model at temperature 0."""
+    """Build a Pydantic AI agent on the configured, rate-limited model at temperature 0."""
     from pydantic_ai import Agent
-    from pydantic_ai.models.google import GoogleModelSettings
 
+    from tradechat.llm import build_model, model_settings
     from tradechat.settings import settings
-    from tradechat.tagging import pydantic_ai_model
 
-    cfg = settings()
-    model_settings = GoogleModelSettings(temperature=0, timeout=cfg.timeout)
-    if cfg.thinking_budget is not None:
-        model_settings["google_thinking_config"] = {"thinking_budget": cfg.thinking_budget}
+    name = settings().model
     return Agent(
-        model if model is not None else pydantic_ai_model(cfg.model),
+        model if model is not None else build_model(name),
         output_type=output_type,
         instructions=instructions,
-        model_settings=model_settings,
+        model_settings=model_settings(name),
         retries=2,
     )
 
 
 async def call_with_retry(agent: Any, prompt: str) -> Any:
     """Run the agent once, waiting on rate limits (not on the daily quota)."""
-    from tradechat.coordination import rate_limiter
-    from tradechat.mcp_agent import _is_daily_quota, _is_rate_limit
+    from tradechat.llm import _is_daily_quota, _is_rate_limit
     from tradechat.settings import settings
 
     cfg = settings()
-    limiter = rate_limiter(cfg.model, cfg.rpm) if cfg.rpm > 0 else None
     for attempt in range(cfg.max_retries + 1):
-        if limiter is not None:
-            await limiter.aacquire()
         try:
             return (await agent.run(prompt)).output
         except Exception as e:

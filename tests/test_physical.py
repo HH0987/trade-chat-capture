@@ -2,14 +2,11 @@ import asyncio
 import json
 from pathlib import Path
 
-from langchain.agents import create_agent
-from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, ToolMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic_ai.models.test import TestModel
 
 from eval.run_physical_eval import score
 from tradechat.physical import parsing
-from tradechat.physical.agent import SYSTEM_PROMPT, PhysicalAgent
+from tradechat.physical.agent import PhysicalReader
 from tradechat.physical.generator import generate
 from tradechat.physical.recap_parser import parse_recap
 from tradechat.physical.routing import assess
@@ -95,57 +92,23 @@ def test_rules():
     assert validate_deal(PhysicalDeal(status=DealStatus.NOT_AGREED)) == []
 
 
-SEEN = []
-
-
-class Scripted(BaseChatModel):
-    @property
-    def _llm_type(self):
-        return "scripted"
-
-    def bind_tools(self, tools, **kw):
-        return self
-
-    def _generate(self, messages, stop=None, run_manager=None, **kw):
-        tool_msgs = [m for m in messages if isinstance(m, ToolMessage)]
-        if not tool_msgs:
-            msg = AIMessage(content="", tool_calls=[{"name": "parse_dates", "args": {"text": "12-14 Jan"}, "id": "a"}])
-        else:
-            c = tool_msgs[-1].content
-            SEEN.append(json.loads(c if isinstance(c, str) else c[0]["text"]))
-            msg = AIMessage(
-                content="",
-                tool_calls=[
-                    {
-                        "name": "PhysicalExtraction",
-                        "id": "b",
-                        "args": {
-                            "deal": {
-                                "status": "subject",
-                                "side": "buy",
-                                "counterparty_trader": "lucia.calder",
-                                "counterparty": "WRONG",
-                                "laycan_start": SEEN[-1]["start"],
-                                "laycan_end": SEEN[-1]["end"],
-                            },
-                            "evidence": [{"field": "laycan_start", "quote": "12-14 Jan"}],
-                        },
-                    }
-                ],
-            )
-        return ChatResult(generations=[ChatGeneration(message=msg)])
-
-
-def test_physical_agent_loop_through_mcp():
-    class ScriptedAgent(PhysicalAgent):
-        def build(self, tools):
-            return create_agent(Scripted(), tools, system_prompt=SYSTEM_PROMPT, response_format=PhysicalExtraction)
-
-    _, thread, _ = first("clean_recap")
-    x, meta = asyncio.run(ScriptedAgent().extract(thread))
-    assert meta["tool_calls"] == ["parse_dates", "PhysicalExtraction"]
-    assert str(x.deal.laycan_start) == "2027-01-12"
-    assert x.deal.counterparty == "CALD"  # model said WRONG; code resolved it from the handle
+def test_physical_reader_one_call_and_code_rereads_quotes():
+    r, thread, truth = first("clean_recap")
+    model_said = {
+        "deal": {
+            "status": "subject",
+            "side": "buy",
+            "counterparty_trader": truth.counterparty_trader,
+            "counterparty": "WRONG",
+            "laycan_start": "2027-03-01",  # the model got the dates wrong ...
+            "laycan_end": "2027-03-03",
+        },
+        "evidence": [{"field": "laycan_start", "quote": "12-13 Feb"}],  # ... but quoted the right words
+    }
+    x, meta = asyncio.run(PhysicalReader(model=TestModel(custom_output_args=model_said)).extract(thread))
+    assert meta["model_calls"] == 1 and meta["tool_calls"] == []
+    assert (x.deal.laycan_start, x.deal.laycan_end) == (truth.laycan_start, truth.laycan_end)  # re-read from the quote
+    assert x.deal.counterparty == truth.counterparty  # model said WRONG; code resolved it from the handle
 
 
 def test_enrich_canonicalises_benchmark_and_gtc():

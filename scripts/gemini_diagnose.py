@@ -1,7 +1,6 @@
-"""Time a few minimal Gemini calls to find out why agent calls are slow or failing.
+"""Time a minimal Gemini call per candidate model, to find out why calls are slow or failing.
 
-For each candidate model it tries: a raw REST call (no LangChain), a LangChain call with
-default thinking, one with a small thinking budget, and a tool call. Writes
+For each candidate it makes one raw REST call, with nothing of ours in the way. Writes
 results/diagnose.json and prints a table. Uses GEMINI_API_KEY / GOOGLE_API_KEY.
 """
 
@@ -44,7 +43,7 @@ def timed(fn):
 
 
 def raw(model: str):
-    """Call the Gemini REST API directly, bypassing LangChain, to isolate provider problems."""
+    """Call the Gemini REST API directly, to isolate provider problems."""
     body = json.dumps({"contents": [{"parts": [{"text": "Reply with the single word OK."}]}]}).encode()
     req = urllib.request.Request(
         f"{BASE}/models/{model}:generateContent",
@@ -54,30 +53,6 @@ def raw(model: str):
     )
     data = json.load(urllib.request.urlopen(req, timeout=120))
     return data["candidates"][0]["content"]["parts"][0].get("text"), data.get("usageMetadata")
-
-
-def lc(model: str, **kw):
-    """Make a plain call through LangChain."""
-    from langchain_google_genai import ChatGoogleGenerativeAI
-
-    m = ChatGoogleGenerativeAI(model=model, max_retries=0, timeout=120, **kw)
-    r = m.invoke("Reply with the single word OK.")
-    return r.content, r.usage_metadata
-
-
-def lc_tool(model: str, **kw):
-    """Make a tool-calling call through LangChain, the path the agents use."""
-    from langchain_core.tools import tool
-    from langchain_google_genai import ChatGoogleGenerativeAI
-
-    @tool
-    def lookup_counterparty(handle: str) -> str:
-        """Resolve a chat handle to a counterparty code."""
-        return "CALD"
-
-    m = ChatGoogleGenerativeAI(model=model, max_retries=0, timeout=120, **kw).bind_tools([lookup_counterparty])
-    r = m.invoke("Use the tool to look up the handle lucia.calder.")
-    return r.tool_calls, r.usage_metadata
 
 
 def main() -> None:
@@ -93,9 +68,6 @@ def main() -> None:
     for m in candidates:
         r = {
             "raw_rest": timed(lambda m=m: raw(m)),
-            "langchain_default": timed(lambda m=m: lc(m)),
-            "langchain_thinking_512": timed(lambda m=m: lc(m, thinking_budget=512)),
-            "tool_call_thinking_512": timed(lambda m=m: lc_tool(m, thinking_budget=512)),
         }
         report["results"][m] = r
         for k, v in r.items():

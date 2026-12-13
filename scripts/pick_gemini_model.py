@@ -1,4 +1,4 @@
-"""Print the best current free-tier Gemini Flash model as a LangChain model string.
+"""Print the best current free-tier Gemini Flash model as a model string for TRADECHAT_MODEL.
 
 Model names change often, so CI asks the API which models exist rather than hard-coding one.
 Preference: newest stable "flash" (not lite, not preview), then newest flash-lite, then the

@@ -4,22 +4,15 @@ import asyncio
 
 import pytest
 
-from tradechat import mcp_agent
-from tradechat.mcp_agent import MCPAgent, check_model_config, run_many, usage_summary
+from tradechat import llm
+from tradechat.llm import check_model_config, run_many, usage_summary
 
 
-class FlakyAgent(MCPAgent):
+class FlakyAgent:
     """Fails in scripted ways instead of calling a model."""
 
     def __init__(self, script):
-        super().__init__("test:none")
         self.script, self.calls = script, 0
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *exc):
-        pass
 
     async def run(self, content, item=""):
         self.calls += 1
@@ -28,6 +21,8 @@ class FlakyAgent(MCPAgent):
             raise RuntimeError("429 RESOURCE_EXHAUSTED: rate limit, retry shortly")
         if action == "daily":
             raise RuntimeError("429 RESOURCE_EXHAUSTED quota GenerateRequestsPerDayPerProjectPerModel")
+        if action == "unavailable_once" and self.calls == 1:
+            raise RuntimeError("503 UNAVAILABLE: the model is overloaded")
         if action == "boom":
             raise ValueError("bad output")
         return content.upper(), {
@@ -42,6 +37,13 @@ class FlakyAgent(MCPAgent):
 def test_rate_limit_is_retried(monkeypatch):
     monkeypatch.setenv("TRADECHAT_RETRY_WAIT", "0")
     agent = FlakyAgent({"a": "rate_limit_once"})
+    out = asyncio.run(run_many(agent, ["a"], concurrency=1))
+    assert out[0][0] == "A" and agent.calls == 2
+
+
+def test_transient_provider_error_is_retried(monkeypatch):
+    monkeypatch.setenv("TRADECHAT_RETRY_WAIT", "0")
+    agent = FlakyAgent({"a": "unavailable_once"})
     out = asyncio.run(run_many(agent, ["a"], concurrency=1))
     assert out[0][0] == "A" and agent.calls == 2
 
@@ -74,38 +76,36 @@ def test_missing_key_fails_fast(monkeypatch):
 
 
 def test_all_schemas_reach_gemini_intact():
-    """Gemini's schema format drops some JSON Schema features silently; every nested object must survive."""
-    from langchain_google_genai._function_utils import convert_to_genai_function_declarations
+    """Gemini's schema format drops some JSON Schema features; every nested object must survive."""
+    from pydantic_ai.profiles.google import GoogleJsonSchemaTransformer
 
+    from tradechat.agent import FuturesReading
     from tradechat.ask import BookAnswer
     from tradechat.physical.schema import PhysicalExtraction
-    from tradechat.schema import TradeTicket
 
-    def walk(schema, path=""):
-        t = str(schema.type)
-        if "OBJECT" in t:
-            assert schema.properties, f"object with no properties at {path}"
-            for k, v in schema.properties.items():
-                walk(v, f"{path}.{k}")
-        if "ARRAY" in t:
-            walk(schema.items, f"{path}[]")
+    def walk(schema, defs, path=""):
+        if "$ref" in schema:
+            schema = defs[schema["$ref"].split("/")[-1]]
+        for alt in schema.get("anyOf", []):
+            walk(alt, defs, path)
+        if schema.get("type") == "object":
+            assert schema.get("properties"), f"object with no properties at {path}"
+            for k, v in schema["properties"].items():
+                walk(v, defs, f"{path}.{k}")
+        if schema.get("type") == "array":
+            walk(schema["items"], defs, f"{path}[]")
 
-    for model in (TradeTicket, BookAnswer, PhysicalExtraction):
-        fd = convert_to_genai_function_declarations([model])[0].function_declarations[0]
-        walk(fd.parameters, model.__name__)
-    fd = convert_to_genai_function_declarations([PhysicalExtraction])[0].function_declarations[0]
-    window = fd.parameters.properties["deal"].properties["price"].properties["window"]
-    assert "OBJECT" in str(window.type) and window.properties["kind"].enum
+    for model in (FuturesReading, BookAnswer, PhysicalExtraction):
+        schema = GoogleJsonSchemaTransformer(model.model_json_schema()).walk()
+        walk(schema, schema.get("$defs", {}), model.__name__)
 
 
 def test_rate_limiter_is_shared(monkeypatch):
     monkeypatch.setenv("TRADECHAT_RPM", "10")
     monkeypatch.setenv("GOOGLE_API_KEY", "x")
-    a, b = (
-        mcp_agent.make_llm("google_genai:gemini-flash-latest"),
-        mcp_agent.make_llm("google_genai:gemini-flash-latest"),
-    )
-    assert a.rate_limiter is b.rate_limiter is not None
+    a = llm.build_model("google_genai:gemini-flash-latest")
+    b = llm.build_model("google_genai:gemini-flash-latest")
+    assert a._limiter is b._limiter
 
 
 def test_inline_retry_loop_is_bounded_when_database_is_broken(tmp_path):

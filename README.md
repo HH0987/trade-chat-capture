@@ -2,12 +2,12 @@
 
 Commodity traders agree deals in instant-message chats. Someone then has to retype each deal into the booking system, confirm it, check it against the exchange's records, and answer questions about the resulting book. This project automates that chain end to end:
 
-1. **Capture.** An LLM agent (LangChain) reads a chat and returns a trade ticket. An MCP server gives it desk reference data: counterparties, contract specs, forward curves and tenor shorthand.
+1. **Capture.** A model reads a chat in **one call** and reports what it says, in its own words: who took the price and with which word, the product, month and size as written. Plain code then does every conversion (our side, product code, tenor, lots, counterparty code) and drops any quote that isn't in the chat.
 2. **Check.** Deterministic code flags off-market prices, off-tick prices, and unknown or suspended counterparties. The model extracts the trade but doesn't decide what gets flagged.
 3. **Book.** Tickets go into Postgres as "inferred" and wait for a person to confirm or reject them. Every change is kept as an event, so the full history of each trade can be shown.
 4. **Reconcile.** The book is matched against exchange clearing confirms, and every break is listed.
 5. **Review.** Middle office works the queue in a review screen: each trade with its flags in plain English, next to the original conversation with the model's supporting quotes highlighted.
-6. **Ask and search.** A second agent answers questions like "what's our net Brent position in March?" through read-only MCP tools, and "which deals fell through on credit?" by searching the stored conversations (retrieval-augmented generation). It never writes SQL.
+6. **Ask and search.** An agent answers questions like "what's our net Brent position in March?" through read-only tools in the same process (also published over MCP for Claude Desktop), and "which deals fell through on credit?" by searching the stored conversations (retrieval-augmented generation). It never writes SQL.
 
 Each stage has its own eval. All data is synthetic: invented counterparties, invented curves, generated chats. No client or market data is used.
 
@@ -50,12 +50,12 @@ flowchart LR
     API -->|job row + 202| DB[(Postgres<br/>trades, physical deals,<br/>events, jobs)]
     API -->|job id| Q[SQS] --> W[Worker Lambda]
     Q -->|3 failures| DLQ[Dead-letter queue] --> AL[Alarm]
-    W --> X[Capture agents<br/>LangChain]
-    X <-->|MCP| R[desk-refdata / desk-physical<br/>reference data, parsers, checks]
+    W --> X[Capture: one model call<br/>Pydantic AI, conversions in code]
     W -->|deterministic checks| DB
     P[Middle office] -->|confirm / reject, version-checked| API
     E[Exchange confirms] --> RC[Reconciliation] --- DB
-    QA[Question] --> A[Book agent] <-->|MCP, read-only DB| K[desk-book]
+    QA[Question] --> A[Book agent] <-->|in-process, read-only DB| K[Book tools]
+    CD[Claude Desktop / MCP clients] <-->|MCP| K
     W -->|conversation + chunks| DOC[(documents,<br/>pgvector embeddings)]
     K -->|hybrid search| DOC
     UI[Review screen<br/>/review] --> API
@@ -67,8 +67,8 @@ flowchart LR
 
 | Tool | Job here |
 |---|---|
-| LangChain + MCP | The capture and book agents, and the tools they call |
-| Pydantic AI | The topic tagger: one typed call per thread, answer validated against a Pydantic model |
+| Pydantic AI | Every model call: one typed call per chat or thread, the topic tagger, and the Q&A agent's tool calls |
+| MCP | Publishes the read-only book tools to outside clients such as Claude Desktop |
 | Postgres + pgvector | The book, the event history, jobs, and the embeddings for search |
 | Polars | The book-vs-exchange reconciliation (joins, anti-joins, counts) |
 | pandas | The daily Excel report (pivot of positions, trade P&L, breaks, review queue) |
@@ -106,15 +106,12 @@ Deploying and operating it: [docs/deploy.md](docs/deploy.md).
 | `GET /review/` | public page | The review screen; its data calls need a token |
 | `GET /health`, `/ready` | public | Liveness; readiness (DB, migrations at head, model key) |
 
-### MCP tools
+### Book tools
+
+The Q&A agent calls these in-process; `mcp_server/book_server.py` publishes the same functions over MCP.
 
 | Server | Tool | What it does |
 |---|---|---|
-| desk-refdata | `lookup_counterparty` | Chat handle → counterparty code, legal name, credit status |
-| | `get_contract_spec` | Lot size, units, tick; conversions (5kt gasoil = 50 lots) |
-| | `get_forward_curve` | Curve point or spread (first leg minus second leg) |
-| | `normalise_tenor` | `H7`, `Mar`, `mar27/apr27` → `MAR27`, `MAR27/APR27` |
-| | `check_ticket` | Runs the desk's checks on a draft ticket |
 | desk-book | `get_positions` | Net lots by product and month, spreads split into legs |
 | | `list_trades` | Filter by product, month, counterparty, side, state |
 | | `get_mark_to_market` | P&L against today's curve, by currency |
@@ -207,7 +204,7 @@ It was moved from plain Python loops to Polars and checked against the old versi
 ### Several workers, one budget (Redis)
 
 In AWS many worker Lambdas run at once.
-- **Shared rate limit.** Each worker used to count its own model calls, so ten of them could together send ten times the provider's limit. With `TRADECHAT_REDIS_URL` set, every model call, from LangChain or Pydantic AI, takes a token from one bucket in Redis. A Lua script takes the token in one atomic step on Redis's own clock, so workers on different machines agree.
+- **Shared rate limit.** Each worker used to count its own model calls, so ten of them could together send ten times the provider's limit. With `TRADECHAT_REDIS_URL` set, every model call takes a token from one bucket in Redis. A Lua script takes the token in one atomic step on Redis's own clock, so workers on different machines agree.
 - **One worker per job.** SQS can deliver a job twice. A Redis lock (`SET NX` with an expiry) makes the second worker skip it. If a worker crashes, its lock expires and the job is retried. A worker can only release a lock it still holds.
 - **Without Redis**, it falls back to an in-process limiter and no lock, which is fine for one process.
 
@@ -218,9 +215,8 @@ Set `OTEL_EXPORTER_OTLP_ENDPOINT` and every request becomes one trace, a tree of
 ```
 POST /v1/jobs/physical-extract                      API
   job physical_extract                              worker (joins the same trace across SQS)
-    invoke_agent PhysicalAgent                      model calls, tokens in and out
-      chat gemini-3.5-flash-lite                    tools the model chose
-      execute_tool check_deal                       failures marked red
+    invoke_agent PhysicalReader                     Pydantic AI's span: tokens in and out
+      chat gemini-3.5-flash-lite                    the one model call
     document.embed / tag_documents (Pydantic AI)
     SELECT / INSERT ...                             every SQL statement
 ```
@@ -271,7 +267,7 @@ About 7% of chats use a handle that isn't in the trader directory, and 6% use a 
 
 The live agent column is **gemini-3.5-flash-lite** on Gemini's free tier, run in CI on the first 60 chats of the held-out test set (live run 6). The prompt and tools were tuned on the separate dev set only.
 
-| | Rule-based baseline (150 chats) | LangChain agent, Gemini (60 chats) |
+| | Rule-based baseline (150 chats) | Tool-loop agent, Gemini (60 chats; before the one-call reader) |
 |---|---|---|
 | Status accuracy | 92.7% | **98.3%** |
 | False bookings (booked a trade that didn't happen) | 7 of 34 chats with no standing trade | **0 of 10** |
@@ -311,7 +307,7 @@ Questions cover positions by month and product, confirmed-only positions, trades
 | | Answers matching the SQL |
 |---|---|
 | Book tools called directly | 50 / 50 (SQLite and Postgres) |
-| LangChain agent, plain-English questions (Gemini, live run 7) | **30 / 30** |
+| Agent, plain-English questions (Gemini, live run 7, LangChain version) | **30 / 30** |
 | Same, with document search and physical deal tools added (live run 10) | **30 / 30** |
 
 #### 4. Search over conversations
@@ -385,13 +381,13 @@ python -m tradechat.pipeline --engine agent
 python -m eval.book_questions --engine agent
 ```
 
-Any LangChain provider works: `--model openai:gpt-5.1`.
+Any Pydantic AI model name works: `--model openai:gpt-5.1`.
 
 ## Running it
 
 ```bash
 pip install -r requirements-dev.lock
-pytest -q                          # 67 tests; 88 with Postgres + pgvector (TRADECHAT_TEST_PG) and Redis (TRADECHAT_TEST_REDIS); no API key needed
+pytest -q                          # 101 tests, 6 of which need Postgres + pgvector (TRADECHAT_TEST_PG) and Redis (TRADECHAT_TEST_REDIS); no API key needed
 ruff check . && mypy               # lint and type check, as CI does
 ```
 
@@ -412,7 +408,7 @@ curl -X POST localhost:8000/v1/jobs/futures-extract -H "Authorization: Bearer $T
   -H "content-type: application/json" -d "{\"chat\": $(cat examples/chat.json), \"engine\": \"baseline\"}"
 ```
 
-The tests run the real Alembic migration, sign real tokens, process jobs through the in-process queue, and start the MCP servers over stdio. The agent tests run the full LangChain graph with a scripted model standing in for the LLM. Live model quality is measured by the evals, which run in CI against Gemini.
+The tests run the real Alembic migration, sign real tokens, process jobs through the in-process queue, and start the MCP server over stdio. The reader and agent tests use Pydantic AI's test models in place of the LLM. Live model quality is measured by the evals, which run in CI against Gemini.
 
 ## Deploying to AWS
 
@@ -432,7 +428,7 @@ Runbook: [docs/deploy.md](docs/deploy.md). Redis and Airflow are optional in AWS
 - **Book what was agreed, flag what looks wrong.** The extractor never corrects a fat-fingered price.
 - **History, not overwrites.** Amendments and cancellations are events, so the book can always say what it looked like at any point and who changed it.
 - **No model-written SQL.** The question agent only has fixed, read-only tools. That's less flexible than text-to-SQL, but it can't run a bad query against the book, and each tool can be tested against independent SQL.
-- **MCP rather than in-process tools, with one session per run.** Reference data and the book are separate services that the agents, Claude Desktop or any future tool can use. The LangChain adapter's default starts a new server process for every tool call (measured at about 0.6s each). Both agents keep one session open for a whole batch instead (about 2ms per call), and the API opens one per request.
+- **One model call per extraction.** The model quotes; code converts. An earlier version ran a tool loop over two MCP servers: several model calls and about 40 seconds per futures chat, plus a server process per batch. The reference lists now sit in the prompt and the conversions run in code, so each chat or thread is one request. MCP stays where it pays: publishing the read-only book tools to outside clients.
 - **Lambda-safe database connections.** No connection pool inside Lambda, because frozen containers leave stale connections; RDS Proxy does the pooling.
 
 ## Limits and next steps

@@ -57,7 +57,7 @@ Every setting is a `TRADECHAT_*` environment variable, validated in `tradechat/s
 
 | Setting | Default | Notes |
 |---|---|---|
-| `MODEL` | `google_genai:gemini-3.5-flash-lite` | Any LangChain `provider:model` |
+| `MODEL` | `google_genai:gemini-3.5-flash-lite` | `google_genai:<model>`, or any Pydantic AI `provider:model` |
 | `TAG_ENGINE` | `llm` | Topic tagging of physical threads on arrival: `llm` (a Pydantic AI agent, one extra model call per thread) or `keywords` (offline, imprecise) |
 | `EMBED_MODEL` | `google_genai:gemini-embedding-001` | Document search. `hash` = offline word matching, for tests only. Changing it means re-embedding: `python -m tradechat.documents index --reembed` |
 | `RPM`, `CONCURRENCY` | 0, 2 | Keep within the provider's quota |

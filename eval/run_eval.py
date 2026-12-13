@@ -179,7 +179,7 @@ def run_agent(chats: list[Chat], model: str, concurrency: int):
 
 def main() -> None:
     """Run the futures extraction eval from the command line."""
-    from tradechat.mcp_agent import setup_logging
+    from tradechat.llm import setup_logging
 
     setup_logging()
     ap = argparse.ArgumentParser()
@@ -210,7 +210,7 @@ def main() -> None:
     if tool_counts:
         s["tool_calls"] = dict(tool_counts)
     if a.engine == "agent":
-        from tradechat.mcp_agent import usage_summary
+        from tradechat.llm import usage_summary
 
         s["usage"] = usage_summary(meta)
         # Per-item detail, so a wrong or failed item can be diagnosed from the published results.

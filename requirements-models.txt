@@ -1,2 +1,0 @@
-# Optional extra model providers. Anthropic, OpenAI and Google are in requirements.txt.
-langchain-ollama>=0.3         # --model ollama:qwen3:8b (local, free)

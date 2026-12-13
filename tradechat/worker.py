@@ -58,9 +58,9 @@ async def _futures(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any]
 
         ticket, actor = extract(chat), "baseline"
     else:
-        from .agent import TicketAgent
+        from .agent import TicketReader
 
-        agent = TicketAgent()
+        agent = TicketReader()
         ticket, meta = await agent.extract(chat)
         actor = agent.actor
     flags = validate(ticket)
@@ -89,9 +89,9 @@ async def _physical(store: TradeStore, payload: dict[str, Any]) -> dict[str, Any
         x = PhysicalExtraction(deal=enrich(d) if d else PhysicalDeal(status=DealStatus.NOT_AGREED))
         actor = "recap-parser"
     else:
-        from .physical.agent import PhysicalAgent
+        from .physical.agent import PhysicalReader
 
-        agent = PhysicalAgent()
+        agent = PhysicalReader()
         x, meta = await agent.extract(thread)
         actor = agent.actor
     a = assess(thread, x, engine == "agent", engine)

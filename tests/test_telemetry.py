@@ -60,36 +60,20 @@ def test_trace_context_survives_the_queue(spans):
     assert child.parent.span_id == parent.context.span_id
 
 
-def test_model_and_tool_calls_become_gen_ai_spans(spans):
+def test_model_calls_become_gen_ai_spans(spans):
     import asyncio
-    from uuid import uuid4
 
-    from langchain_core.messages import AIMessage
-    from langchain_core.outputs import ChatGeneration, LLMResult
+    from pydantic_ai.models.test import TestModel
 
-    from tradechat.mcp_agent import CallLogger
+    from tests.test_agent_loop import CHAT, READING
+    from tradechat.agent import TicketReader
 
-    cb = CallLogger("item-1", "google_genai:gemini-3.5-flash-lite")
-    model_run, tool_run = uuid4(), uuid4()
-    msg = AIMessage(
-        content="",
-        tool_calls=[{"name": "check_deal", "args": {}, "id": "1"}],
-        usage_metadata={"input_tokens": 1200, "output_tokens": 80, "total_tokens": 1280},
-    )
-
-    async def calls():
-        await cb.on_chat_model_start({}, [[]], run_id=model_run)
-        await cb.on_llm_end(LLMResult(generations=[[ChatGeneration(message=msg)]]), run_id=model_run)
-        await cb.on_tool_start({"name": "check_deal"}, "{}", run_id=tool_run)
-        await cb.on_tool_error(ValueError("bad deal"), run_id=tool_run)
-
-    asyncio.run(calls())
-    chat, tool = spans.get_finished_spans()
-    assert chat.name == "chat gemini-3.5-flash-lite"
-    assert chat.attributes["gen_ai.request.model"] == "gemini-3.5-flash-lite"
-    assert chat.attributes["gen_ai.usage.input_tokens"] == 1200
-    assert tuple(chat.attributes["tradechat.tools_chosen"]) == ("check_deal",)
-    assert tool.name == "execute_tool check_deal" and not tool.status.is_ok  # the failure is visible
+    asyncio.run(TicketReader(model=TestModel(custom_output_args=READING)).extract(CHAT))
+    names = [s.name for s in spans.get_finished_spans()]
+    assert names.count("invoke_agent TicketReader") == 1, names  # one span for the read ...
+    chat = [s for s in spans.get_finished_spans() if s.name.startswith("chat ")]
+    assert len(chat) == 1, names  # ... holding exactly one model call
+    assert any(k.startswith("gen_ai.usage") for k in chat[0].attributes)
 
 
 def test_log_lines_carry_the_trace_id(spans):

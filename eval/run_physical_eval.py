@@ -158,7 +158,7 @@ def to_md(name: str, s: dict) -> str:
 
 def main() -> None:
     """Run the physical deal eval from the command line."""
-    from tradechat.mcp_agent import setup_logging
+    from tradechat.llm import setup_logging
 
     setup_logging()
     ap = argparse.ArgumentParser()
@@ -197,7 +197,7 @@ def main() -> None:
     assessments = [assess(t, x, has_ev, a.engine) for t, x in zip(threads, xs)]
     s = score(rows, xs, assessments)
     if a.engine == "agent":
-        from tradechat.mcp_agent import usage_summary
+        from tradechat.llm import usage_summary
 
         s["usage"] = usage_summary(metas)
         done_ids = {r["thread"]["thread_id"] for r in rows}

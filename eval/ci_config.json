@@ -1,19 +1,19 @@
 {
-  "run": 13,
-  "note": "Run 13: CompatibL TradeEntry benchmark, their one-step baseline vs ours, 12 public trades x 10 trials",
+  "run": 14,
+  "note": "Run 14: one-call readers (no LangChain, no tool loop). Futures 60 and physical 28 for comparison with runs 6 and 8, book questions 30, CompatibL baseline vs ours x10",
   "model": "google_genai:gemini-3.5-flash-lite",
   "rpm": 12,
   "concurrency": 3,
   "futures": {
     "data": "data/test_set.jsonl",
-    "limit": 0
+    "limit": 60
   },
   "physical": {
     "data": "data/physical_test.jsonl",
-    "limit": 0
+    "limit": 28
   },
   "book": {
-    "n": 0
+    "n": 30
   },
   "retrieval": {
     "run": false,

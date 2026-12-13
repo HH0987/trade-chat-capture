@@ -99,7 +99,7 @@ def _instrument_libraries() -> None:
     SQLAlchemyInstrumentor().instrument()  # type: ignore[no-untyped-call]  # engines created from now on
     RedisInstrumentor().instrument()  # type: ignore[no-untyped-call]
     HTTPXClientInstrumentor().instrument()  # type: ignore[no-untyped-call]  # Gemini and other providers' HTTP calls
-    Agent.instrument_all()  # Pydantic AI's own gen_ai spans (the topic tagger)
+    Agent.instrument_all()  # Pydantic AI's own gen_ai spans for every model and tool call
 
 
 def instrument_app(app: Any) -> None:

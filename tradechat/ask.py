@@ -1,4 +1,4 @@
-"""Answer questions about the trade book with a LangChain agent over the desk-book MCP server.
+"""Answer questions about the trade book with one agent and in-process, read-only tools.
 
 python -m tradechat.ask "What's our net Brent position in March 27?"
 """
@@ -9,10 +9,10 @@ import asyncio
 import sys
 from typing import Any
 
-from langchain_mcp_adapters.client import MultiServerMCPClient
 from pydantic import BaseModel, Field
 
-from .mcp_agent import DEFAULT_MODEL, MCPAgent, run_many, stdio_client
+from .book_tools import BookTools
+from .llm import DEFAULT_MODEL, Reader, run_many
 from .store import DEFAULT_URL
 
 
@@ -50,29 +50,17 @@ Every number must come from a tool result; never estimate or work numbers out fr
   list their doc_ids in sources. If nothing relevant comes back, say so; don't guess."""
 
 
-def book_client(db_url: str = DEFAULT_URL) -> MultiServerMCPClient:
-    """MCP client for the read-only book server, pointed at the given database."""
-    return stdio_client("desk-book", "mcp_server.book_server", {"TRADECHAT_DB_URL": db_url})
-
-
-class BookAgent(MCPAgent[BookAnswer]):
+class BookAgent(Reader[BookAnswer]):
     """Answers questions about the book and its source conversations with read-only tools.
 
-    Numbers come from fixed queries over the book; what was said comes from document search.
-    The agent never writes SQL and can't change anything.
+    The tools are plain functions in this process (tradechat.book_tools). Numbers come from
+    fixed queries over the book; what was said comes from document search. The agent never
+    writes SQL and can't change anything.
     """
 
-    server_name = "desk-book"
-    system_prompt = SYSTEM_PROMPT
-    response_format = BookAnswer
-
-    def __init__(self, model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL):
-        super().__init__(model)
+    def __init__(self, model_name: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL, model: Any = None):
         self.db_url = db_url
-
-    def client(self) -> MultiServerMCPClient:
-        """MCP client for the read-only book server."""
-        return book_client(self.db_url)
+        super().__init__(SYSTEM_PROMPT, BookAnswer, model_name, model, tools=BookTools(db_url).tools())
 
     async def ask(self, question: str) -> tuple[BookAnswer, dict[str, Any]]:
         """Answer one question."""
@@ -82,7 +70,7 @@ class BookAgent(MCPAgent[BookAnswer]):
 async def ask_many(
     questions: list[str], model: str = DEFAULT_MODEL, db_url: str = DEFAULT_URL, concurrency: int | None = None
 ) -> list[tuple[BookAnswer | None, dict[str, Any]]]:
-    """Answer a batch of questions over one MCP session."""
+    """Answer a batch of questions."""
     return await run_many(BookAgent(model, db_url), questions, concurrency)
 
 

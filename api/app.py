@@ -175,7 +175,7 @@ def health() -> dict[str, Any]:
 @app.get("/ready")
 def ready(store: StoreDep) -> dict[str, Any]:
     """Readiness: database reachable, migrations at head, model key configured. 503 if not."""
-    from tradechat.mcp_agent import DEFAULT_MODEL, check_model_config
+    from tradechat.llm import DEFAULT_MODEL, check_model_config
     from tradechat.migrate import current_revision, head_revision
 
     checks: dict[str, str] = {}

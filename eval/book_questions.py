@@ -260,7 +260,7 @@ def close(x, y, tol) -> bool:
 
 def main() -> None:
     """Ask the questions via the tools or the agent and score them against the SQL answers."""
-    from tradechat.mcp_agent import setup_logging
+    from tradechat.llm import setup_logging
 
     setup_logging()
     ap = argparse.ArgumentParser()
@@ -307,7 +307,7 @@ def main() -> None:
     n_ok = sum(r["correct"] for r in ran)
     usage = None
     if a.engine == "agent":
-        from tradechat.mcp_agent import usage_summary
+        from tradechat.llm import usage_summary
 
         usage = usage_summary(meta)
     out_dir = ROOT / "results"

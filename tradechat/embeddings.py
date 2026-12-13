@@ -84,7 +84,7 @@ class HashEmbedder:
 
 def with_backoff[R](call: Callable[[], R]) -> R:
     """Run a provider call, waiting and retrying when rate limited (not when the daily quota is gone)."""
-    from .mcp_agent import _is_daily_quota, _is_rate_limit
+    from .llm import _is_daily_quota, _is_rate_limit
 
     for attempt in range(EMBED_ATTEMPTS):
         try:
@@ -102,33 +102,40 @@ class GeminiEmbedder:
     """Gemini embeddings with retrieval task types, truncated to EMBED_DIM and re-normalised."""
 
     def __init__(self, model: str = "gemini-embedding-001"):
-        from langchain_google_genai import GoogleGenerativeAIEmbeddings
+        import os
 
-        from .mcp_agent import check_model_config
+        from google import genai
+
+        from .llm import check_model_config
 
         check_model_config("google_genai:" + model)  # clear error if no key; maps GEMINI_API_KEY
         self.name = "google_genai:" + model
-        self._client: Any = GoogleGenerativeAIEmbeddings(model=model)
+        self._model = model
+        self._client: Any = genai.Client(api_key=os.environ["GOOGLE_API_KEY"])
+
+    def _embed(self, texts: list[str], task_type: str) -> list[list[float]]:
+        from google.genai import types
+
+        res = self._client.models.embed_content(
+            model=self._model,
+            contents=texts,
+            config=types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBED_DIM),
+        )
+        return [list(e.values) for e in res.embeddings]
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         """Embed chunks for storage (task type RETRIEVAL_DOCUMENT)."""
         out: list[list[float]] = []
         for i in range(0, len(texts), EMBED_BATCH):
             chunk = texts[i : i + EMBED_BATCH]
-            batch = with_backoff(
-                lambda chunk=chunk: self._client.embed_documents(  # type: ignore[misc]
-                    chunk, task_type="RETRIEVAL_DOCUMENT", output_dimensionality=EMBED_DIM
-                )
-            )
+            batch = with_backoff(lambda chunk=chunk: self._embed(chunk, "RETRIEVAL_DOCUMENT"))  # type: ignore[misc]
             out.extend(normalise(list(v)) for v in batch)
         return out
 
     def embed_query(self, text: str) -> list[float]:
         """Embed a question (task type RETRIEVAL_QUERY)."""
-        v = with_backoff(
-            lambda: self._client.embed_query(text, task_type="RETRIEVAL_QUERY", output_dimensionality=EMBED_DIM)
-        )
-        return normalise(list(v))
+        v = with_backoff(lambda: self._embed([text], "RETRIEVAL_QUERY")[0])
+        return normalise(v)
 
 
 def make_embedder(name: str | None = None) -> Embedder:

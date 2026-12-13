@@ -22,7 +22,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
-import os
 import re
 from collections.abc import Sequence
 from typing import Any, Literal
@@ -140,59 +139,38 @@ For each topic that applies, copy a short exact quote from the conversation that
 Copy the words exactly as written; don't paraphrase. If no topic applies, return an empty list."""
 
 
-def pydantic_ai_model(name: str) -> Any:
-    """Turn our model name ("google_genai:gemini-...") into a Pydantic AI model."""
-    from .mcp_agent import check_model_config
-
-    provider, _, model = name.partition(":")
-    if provider != "google_genai":
-        return name  # Pydantic AI's own names ("openai:gpt-4o", "anthropic:...") pass straight through
-    from pydantic_ai.models.google import GoogleModel
-    from pydantic_ai.providers.google import GoogleProvider
-
-    check_model_config(name)  # clear error if the key is missing; maps GEMINI_API_KEY
-    return GoogleModel(model, provider=GoogleProvider(api_key=os.environ["GOOGLE_API_KEY"]))
-
-
 class LLMTagger:
     """Tags a thread with a Pydantic AI agent that must return a valid TopicTags.
 
     Pydantic AI validates the model's answer against TopicTags and, if it doesn't fit, sends
     the validation error back to the model to correct (up to OUTPUT_RETRIES times). Every call
     first takes a token from the shared rate limiter (Redis when configured), so tagging and
-    the LangChain agents draw on the same budget.
+    extraction draw on the same budget.
     """
 
     def __init__(self, model: str | Any | None = None):
         from pydantic_ai import Agent
-        from pydantic_ai.models.google import GoogleModelSettings
 
-        from .coordination import rate_limiter
+        from .llm import build_model, model_settings
         from .settings import settings
 
         cfg = settings()
         self.name = model if isinstance(model, str) else getattr(model, "model_name", None) or cfg.model
-        model_settings = GoogleModelSettings(temperature=0, timeout=cfg.timeout)
-        if cfg.thinking_budget is not None:
-            model_settings["google_thinking_config"] = {"thinking_budget": cfg.thinking_budget}
         self._agent: Any = Agent(
-            pydantic_ai_model(self.name) if model is None or isinstance(model, str) else model,
+            build_model(self.name) if model is None or isinstance(model, str) else model,
             output_type=TopicTags,
             instructions=PROMPT.format(topics="\n".join(f"- {k}: {v}" for k, v in TOPICS.items())),
-            model_settings=model_settings,
+            model_settings=model_settings(self.name),
             retries=OUTPUT_RETRIES,
         )
-        self._limiter = rate_limiter(self.name, cfg.rpm) if cfg.rpm > 0 else None
         self._max_attempts = cfg.max_retries + 1
         self._wait = cfg.retry_wait
 
     async def tag(self, thread: Thread) -> tuple[dict[str, str], list[str]]:
         """Return verified tags and the topics whose quotes didn't check out."""
-        from .mcp_agent import _is_daily_quota, _is_rate_limit
+        from .llm import _is_daily_quota, _is_rate_limit
 
         for attempt in range(self._max_attempts):
-            if self._limiter is not None:
-                await self._limiter.aacquire()
             try:
                 result = await self._agent.run(thread.render())
                 return verified(result.output, thread)
@@ -317,7 +295,7 @@ def tag_documents(
 
 
 def _tag_documents(store: TradeStore, doc_ids: Sequence[str], engine: str, concurrency: int) -> dict[str, Any]:
-    from .mcp_agent import _is_daily_quota
+    from .llm import _is_daily_quota
 
     ts = TagStore(store)
     if engine == "keywords":

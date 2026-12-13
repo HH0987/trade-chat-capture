@@ -1,22 +1,34 @@
-"""LLM agent that reads a physical negotiation thread and returns the deal with evidence.
+"""Reads a physical cargo negotiation into a deal with one model call.
 
-The model's job is judgement: which message holds the agreed terms, whether a condition was
-lifted, whether a later chat message overrides the recap. Exact conversions (dates, units,
-pricing windows, differentials) go through the MCP parsing tools, and every value must be
-backed by a quote that code later checks against the thread.
+The model fills the deal and quotes the thread for every term it fills. The grade, port and
+benchmark lists it needs are in the prompt, so there are no tool calls. Code then re-reads
+quantity, laycan and pricing window from the quoted words with the same parsers the desk uses,
+fixes names and codes (``enrich``), and the rules and evidence checks decide what a person sees.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from langchain_mcp_adapters.client import MultiServerMCPClient
-
-from ..mcp_agent import DEFAULT_MODEL, MCPAgent, run_many, stdio_client
-from .schema import PhysicalExtraction, Thread
+from ..llm import DEFAULT_MODEL, Reader, run_many
+from . import parsing
+from .refdata import BENCHMARKS, DISCHARGE_PORTS, GRADES
+from .schema import PhysicalExtraction, PricingWindow, QtyUnit, Thread
 from .validate import enrich
 
-SYSTEM_PROMPT = """You are a deal-capture analyst on a physical oil trading desk. You read a negotiation
+REFERENCE = (
+    "\n\nGrades (code: name, unit, benchmark, FOB load ports):\n"
+    + "\n".join(
+        f"- {k}: {g['name']}, {g['unit']}, {g['benchmark']}, {', '.join(g['load_ports'])}" for k, g in GRADES.items()
+    )
+    + "\nDischarge ports: "
+    + ", ".join(DISCHARGE_PORTS)
+    + "\nBenchmarks: "
+    + ", ".join(f"{k} ({v.get('name', k)})" for k, v in BENCHMARKS.items())
+)
+
+SYSTEM_PROMPT = (
+    """You are a deal-capture analyst on a physical oil trading desk. You read a negotiation
 thread (instant messages and emails) between our trader and a counterparty and record the deal
 that was actually agreed. Recording a deal that was not agreed is the worst possible error.
 
@@ -36,51 +48,67 @@ Which terms count
 
 Our side: our_trader's company buys or sells. The seller is the one offering the cargo.
 
-Conventions and tools (use the tools rather than converting by hand)
-- Quantity "600kb", "1.2mb", "30kt": parse_quantity. Tolerance "+/-5% buyers opt" means
-  tolerance_pct 5, tolerance_option buyer.
-- Laycan "12-14 Jan": parse_dates. Delivery "FOB Hound Point" = incoterm FOB, load_port Hound Point;
+Conventions
+- Quantity "600kb" = 600000 bbl, "1.2mb" = 1200000 bbl, "30kt" = 30000 mt. Tolerance "+/-5% buyers opt"
+  means tolerance_pct 5, tolerance_option buyer.
+- Laycan "12-14 Jan" = laycan_start and laycan_end; a month with no year is the next one on or after
+  the trade date. Delivery "FOB Hound Point" = incoterm FOB, load_port Hound Point;
   "CIF Rotterdam" / "DES Rotterdam" = discharge_port Rotterdam.
-- Price: benchmark code from list_benchmarks ("Dated"/"DTD" = DATED_BRENT); pricing window via
-  parse_pricing_window and use its output as price.window; differential via parse_differential;
-  price.per is bbl for crude grades and mt for products.
+- Price: benchmark code from the list below ("Dated"/"DTD" = DATED_BRENT). Pricing window
+  "2-1-2 around BL" = bl_window 2 before, BL day, 2 after; "fixed pricing 18-27 Jan" = fixed_range;
+  "Jan avg" = month_average. Differential "+55c" = 0.55. price.per is bbl for crude grades, mt for products.
 - Payment "BL+30" / "30 days after BL" = payment_days 30. Security: LC, SBLC or OPEN (open credit).
-- Grade code from list_grades. Counterparty: the other side's chat handle in counterparty_trader;
-  use lookup_counterparty for counterparty, null if not found.
+- Grade code from the list below. counterparty_trader is the other side's chat handle; leave
+  counterparty null (it is filled in from the handle afterwards).
+- Code re-reads quantity, laycan and pricing window from your evidence quotes, so quote the exact
+  words that state them.
 
 Evidence: for every field you fill, add an evidence item with the field name (use "price" for the
 pricing formula) and a short quote copied exactly, character for character, from the thread text
 that states it. Quote the message where it was agreed or last changed. Never paraphrase a quote.
-
-Finally call check_deal on your deal. Its flags are for a person; never change agreed terms because
-of them."""
-
-
-def physical_client() -> MultiServerMCPClient:
-    """MCP client for the physical deal server."""
-    return stdio_client("desk-physical", "mcp_server.physical_server")
+"""
+    + REFERENCE
+)
 
 
-class PhysicalAgent(MCPAgent[PhysicalExtraction]):
+def reread(x: PhysicalExtraction, thread: Thread) -> PhysicalExtraction:
+    """Re-read quantity, laycan and pricing window from the model's quotes; code wins where it can parse."""
+    d = x.deal
+    upd: dict[str, Any] = {}
+    for ev in x.evidence:
+        f, q = ev.field, ev.quote
+        if f == "quantity" and (r := parsing.parse_quantity(q)).get("quantity"):
+            upd |= {"quantity": r["quantity"], "quantity_unit": QtyUnit(r["unit"])}
+        elif f in ("laycan_start", "laycan_end", "laycan") and (r := parsing.parse_dates(q, thread.trade_date)).get(
+            "start"
+        ):
+            upd |= {"laycan_start": r["start"], "laycan_end": r["end"]}
+        elif f in ("price", "price.window") and d.price is not None:
+            r = parsing.parse_pricing_window(q, thread.trade_date)
+            if r.get("kind"):
+                upd["price"] = d.price.model_copy(update={"window": PricingWindow.model_validate(r)})
+    try:
+        deal = type(d).model_validate({**d.model_dump(), **upd})
+    except ValueError:  # a re-read value that breaks the schema: keep the model's reading
+        deal = d
+    return x.model_copy(update={"deal": enrich(deal)})
+
+
+class PhysicalReader(Reader[PhysicalExtraction]):
     """Reads a cargo negotiation into a PhysicalDeal, quoting the evidence for each term."""
 
-    server_name = "desk-physical"
-    system_prompt = SYSTEM_PROMPT
-    response_format = PhysicalExtraction
-
-    def client(self) -> MultiServerMCPClient:
-        """MCP client for the physical deal server."""
-        return physical_client()
+    def __init__(self, model_name: str = DEFAULT_MODEL, model: Any = None):
+        super().__init__(SYSTEM_PROMPT, PhysicalExtraction, model_name, model)
 
     async def extract(self, thread: Thread) -> tuple[PhysicalExtraction, dict[str, Any]]:
-        """Extract one thread and normalise names and codes in the deal."""
+        """Read one thread, then re-read and normalise in code."""
         x, meta = await self.run(thread.render())
-        return x.model_copy(update={"deal": enrich(x.deal)}), meta
+        return reread(x, thread), meta
 
 
 async def extract_many(
     threads: list[Thread], model: str = DEFAULT_MODEL, concurrency: int | None = None
 ) -> list[tuple[PhysicalExtraction | None, dict[str, Any]]]:
-    """Extract a batch of threads over one MCP session."""
-    out = await run_many(PhysicalAgent(model), [t.render() for t in threads], concurrency)
-    return [((x.model_copy(update={"deal": enrich(x.deal)}) if x else None), meta) for x, meta in out]
+    """Read a batch of threads. Failed items come back as (None, meta with "error")."""
+    out = await run_many(PhysicalReader(model), [t.render() for t in threads], concurrency)
+    return [((reread(x, t) if x else None), meta) for (x, meta), t in zip(out, threads, strict=True)]
