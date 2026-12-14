@@ -1,0 +1,40 @@
+{
+  "sha": "93005a003dd015cfa315b1d5fb8278e37ad1d77f",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "config": {
+    "run": 16,
+    "note": "Run 16: completes run 15 after the quota reset. One-call readers with quote side in code. Futures 60, physical 28, CompatibL baseline vs ours x10; book skipped (29/29 in run 14)",
+    "model": "google_genai:gemini-3.5-flash-lite",
+    "rpm": 12,
+    "concurrency": 3,
+    "futures": {
+      "data": "data/test_set.jsonl",
+      "limit": 60
+    },
+    "physical": {
+      "data": "data/physical_test.jsonl",
+      "limit": 28
+    },
+    "book": {
+      "n": 0
+    },
+    "retrieval": {
+      "run": false,
+      "agent": true,
+      "embed_model": "google_genai:gemini-embedding-001"
+    },
+    "thinking_budget": 512,
+    "timeout": 90,
+    "tagging": {
+      "run": false,
+      "agent": false,
+      "limit": 30
+    },
+    "compatibl": {
+      "run": true,
+      "solution": "both",
+      "trials": 10
+    }
+  },
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/49244854347"
+}

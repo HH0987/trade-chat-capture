@@ -1,9 +1,9 @@
 {
-  "sha": "170e5f324731896920e97546d73afee325d7affd",
+  "sha": "93005a003dd015cfa315b1d5fb8278e37ad1d77f",
   "model": "google_genai:gemini-3.5-flash-lite",
   "config": {
-    "run": 15,
-    "note": "Run 15: run 14 fixes - quote side picked in code, taking phrase tolerated, unreadable quotes skipped, 503s retried in CompatibL runner. Futures 60, physical 28, CompatibL x10; book skipped (29/29 in run 14)",
+    "run": 16,
+    "note": "Run 16: completes run 15 after the quota reset. One-call readers with quote side in code. Futures 60, physical 28, CompatibL baseline vs ours x10; book skipped (29/29 in run 14)",
     "model": "google_genai:gemini-3.5-flash-lite",
     "rpm": 12,
     "concurrency": 3,
@@ -36,5 +36,5 @@
       "trials": 10
     }
   },
-  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/49155015758"
+  "run_url": "https://github.com/HH0987/trade-chat-capture/actions/runs/49244854347"
 }

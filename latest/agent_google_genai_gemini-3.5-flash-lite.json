@@ -1,41 +1,42 @@
 {
-  "n_chats": 43,
-  "n_real_trades": 35,
+  "n_chats": 60,
+  "n_real_trades": 50,
   "errors": 0,
-  "status_accuracy": 0.9767,
+  "status_accuracy": 0.9833,
   "false_bookings": 0,
   "false_booking_rate": 0.0,
   "missed_trades": 0,
-  "ticket_exact_match": 0.9714,
+  "ticket_exact_match": 0.98,
   "field_accuracy": {
     "side": 1.0,
     "product": 1.0,
     "structure": 1.0,
     "tenor": 1.0,
     "volume_lots": 1.0,
-    "price": 0.9714,
+    "price": 0.98,
     "counterparty_trader": 1.0,
     "counterparty": 1.0
   },
   "flag_precision": 1.0,
   "flag_recall": 1.0,
   "confusion": {
-    "cancelled->cancelled": 2,
+    "cancelled->cancelled": 3,
     "discussed->cancelled": 1,
-    "discussed->discussed": 5,
-    "done->done": 35
+    "discussed->discussed": 6,
+    "done->done": 50
   },
   "correct_by_scenario": {
     "amend_price": "2/2",
     "amend_refused": "6/6",
-    "amend_volume": "3/3",
+    "amend_volume": "4/4",
+    "cancel_redo": "1/1",
     "cancel_refused": "3/3",
-    "cancelled": "2/2",
-    "discussed": "5/6",
+    "cancelled": "3/3",
+    "discussed": "6/7",
     "fat_finger": "3/3",
-    "negotiated": "6/7",
-    "off_tick": "1/1",
-    "straight": "10/10"
+    "negotiated": "9/10",
+    "off_tick": "3/3",
+    "straight": "18/18"
   },
   "false_booking_ids": [],
   "failures": [
@@ -55,22 +56,16 @@
     }
   ],
   "engine": "agent (google_genai:gemini-3.5-flash-lite)",
-  "seconds": 253.0,
+  "seconds": 322.5,
   "usage": {
-    "completed": 43,
-    "failed": 17,
-    "skipped_quota": 16,
-    "model_calls": 43,
-    "input_tokens": 56184,
-    "output_tokens": 3683,
-    "avg_seconds": 11.74,
-    "error_samples": [
-      "quota: status_code: 429, model_name: gemini-3.5-flash-lite, body: {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head t",
-      "skipped: daily quota",
-      "skipped: daily quota",
-      "skipped: daily quota",
-      "skipped: daily quota"
-    ]
+    "completed": 60,
+    "failed": 0,
+    "skipped_quota": 0,
+    "model_calls": 60,
+    "input_tokens": 78159,
+    "output_tokens": 5222,
+    "avg_seconds": 13.12,
+    "error_samples": []
   },
   "items": [
     {
@@ -1305,9 +1300,19 @@
         "counterparty_trader": null,
         "counterparty": null
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "quota: status_code: 429, model_name: gemini-3.5-flash-lite, body: {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head t",
+      "pred": {
+        "status": "cancelled",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1353,9 +1358,19 @@
         "counterparty_trader": null,
         "counterparty": null
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "discussed",
+        "side": null,
+        "product": null,
+        "structure": null,
+        "tenor": null,
+        "volume_lots": null,
+        "price": null,
+        "counterparty_trader": null,
+        "counterparty": null
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1372,9 +1387,19 @@
         "counterparty_trader": "k.walsh_new",
         "counterparty": null
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 75.0,
+        "price": 66.33,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1391,9 +1416,19 @@
         "counterparty_trader": "wei.tan.hal",
         "counterparty": "HALY"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "AUG27",
+        "volume_lots": 30.0,
+        "price": 66.06,
+        "counterparty_trader": "wei.tan.hal",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1410,9 +1445,19 @@
         "counterparty_trader": "a.lindqvist",
         "counterparty": "FERN"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 25.0,
+        "price": 67.015,
+        "counterparty_trader": "a.lindqvist",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1429,9 +1474,19 @@
         "counterparty_trader": "pdumont_cc",
         "counterparty": "CALD"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 75.0,
+        "price": 3.147,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1448,9 +1503,19 @@
         "counterparty_trader": "m.novak_ost",
         "counterparty": "OSTR"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "WTI",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 100.0,
+        "price": 0.27,
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1467,9 +1532,19 @@
         "counterparty_trader": "rk_halyard",
         "counterparty": "HALY"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "NOV27",
+        "volume_lots": 5.0,
+        "price": 2.995,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1486,9 +1561,19 @@
         "counterparty_trader": "lucia.calder",
         "counterparty": "CALD"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "JUL27",
+        "volume_lots": 10.0,
+        "price": 70.3,
+        "counterparty_trader": "lucia.calder",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1505,9 +1590,19 @@
         "counterparty_trader": "s.okafor",
         "counterparty": "NGET"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 30.0,
+        "price": 66.69,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1524,9 +1619,19 @@
         "counterparty_trader": "pdumont_cc",
         "counterparty": "CALD"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "WTI",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 50.0,
+        "price": 68.05,
+        "counterparty_trader": "pdumont_cc",
+        "counterparty": "CALD"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1543,9 +1648,19 @@
         "counterparty_trader": "trader_x9",
         "counterparty": null
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "TTF",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 20.0,
+        "price": 39.13,
+        "counterparty_trader": "trader_x9",
+        "counterparty": null
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1562,9 +1677,19 @@
         "counterparty_trader": "tvdberg_fern",
         "counterparty": "FERN"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "BRENT",
+        "structure": "spread",
+        "tenor": "AUG27/SEP27",
+        "volume_lots": 25.0,
+        "price": 0.37,
+        "counterparty_trader": "tvdberg_fern",
+        "counterparty": "FERN"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1581,9 +1706,19 @@
         "counterparty_trader": "rk_halyard",
         "counterparty": "HALY"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "BRENT",
+        "structure": "outright",
+        "tenor": "SEP27",
+        "volume_lots": 40.0,
+        "price": 69.19,
+        "counterparty_trader": "rk_halyard",
+        "counterparty": "HALY"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1600,9 +1735,19 @@
         "counterparty_trader": "m.novak_ost",
         "counterparty": "OSTR"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "sell",
+        "product": "HH",
+        "structure": "outright",
+        "tenor": "FEB27",
+        "volume_lots": 15.0,
+        "price": 3.573,
+        "counterparty_trader": "m.novak_ost",
+        "counterparty": "OSTR"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1619,9 +1764,19 @@
         "counterparty_trader": "k.walsh_new",
         "counterparty": null
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "GASOIL",
+        "structure": "outright",
+        "tenor": "MAY27",
+        "volume_lots": 30.0,
+        "price": 675.375,
+        "counterparty_trader": "k.walsh_new",
+        "counterparty": null
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     },
     {
@@ -1638,9 +1793,19 @@
         "counterparty_trader": "s.okafor",
         "counterparty": "NGET"
       },
-      "pred": null,
-      "tool_calls": null,
-      "error": "skipped: daily quota",
+      "pred": {
+        "status": "done",
+        "side": "buy",
+        "product": "HH",
+        "structure": "spread",
+        "tenor": "MAY27/JUN27",
+        "volume_lots": 15.0,
+        "price": 0.08,
+        "counterparty_trader": "s.okafor",
+        "counterparty": "NGET"
+      },
+      "tool_calls": [],
+      "error": null,
       "trace": null
     }
   ]
