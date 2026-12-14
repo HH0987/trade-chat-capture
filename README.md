@@ -40,7 +40,7 @@ A second module captures physical cargo deals, which are negotiated across chat 
 - The model's reading of the chat is checked against the recap.
 - A deal is booked automatically only when the two sources agree.
 
-Trusting the recap alone would auto-book 48 of 120 test deals, and 19 of those would be wrong. Full write-up, sources and results: [docs/physical.md](docs/physical.md).
+Trusting the recap alone would auto-book 48 of 120 test deals, and 19 of those would be wrong. With the one-call reader (live run 16, 28 test threads), 20 of 21 agreed deals were exactly right, with every status right and no false agreements. Full write-up, sources and results: [docs/physical.md](docs/physical.md).
 
 ## Architecture
 
@@ -277,23 +277,26 @@ The live agent column is **gemini-3.5-flash-lite** on Gemini's free tier, run in
 | Flag precision / recall | 40.0% / 85.0% | **100% / 100%** |
 | Cost and speed | none | 2.6 model calls and ~7,000 tokens per chat; ~40s each at 12 requests/min |
 
-**One model call per chat (December 2026).** The capture step was rebuilt so the model reads each chat once and code does the conversions (see Design choices). Live run 15 ran out of the free daily quota after 43 of the 60 chats, so here are all three versions on those same 43 chats (35 real trades):
+**One model call per chat (December 2026).** The capture step was rebuilt so the model reads each chat once and code does the conversions (see Design choices). Same 60 test chats, same model:
 
-| Same 43 chats | Tickets fully right | False bookings | Model calls per chat | Seconds per chat |
-|---|---|---|---|---|
-| Tool-loop agent (run 6) | 31 / 35 | 0 | 2.6 | 40 |
-| One-call reader (run 14) | 30 / 35 | 0 | 1 | 14 |
-| One-call reader, quote side picked in code (run 15) | **34 / 35** | **0** | **1** | 12 (mostly rate-limit wait) |
+| | Tool-loop agent (run 6) | One-call reader (run 16) |
+|---|---|---|
+| Ticket exact match | 90.0% (45 of 50 trades) | **98.0%** (49 of 50) |
+| False bookings / missed trades | 0 / 0 | **0 / 0** |
+| Side / price / volume | 92% / 100% / 98% | **100% / 98% / 100%** |
+| Model calls per chat | 2.6 | **1** |
+| Seconds per chat | ~40 | ~13, mostly waiting on the 12 requests/min limit (one call takes 1–2s) |
 
-In run 14, five of the misses were the model taking the wrong side of a two-way quote. Since run 15 the model reports the bid and offer, and code picks the side from the taking word. 35 trades is a small sample: 34 of 35 is consistent with a true rate anywhere from about 85% to 99%.
+The first one-call run (run 14) scored 86%: five misses were the model taking the wrong side of a two-way quote. Since then the model reports bid and offer, and code picks the side from the taking word. 49 of 50 is consistent with a true rate of about 90–100%. The two misses left: one chat read as cancelled that was only discussed, and one spread price a tick out.
 
-The baseline gets product, tenor and counterparty right every time. It fails on anything that depends on the order of events in the chat: amendments, re-dos, refused changes and negotiated prices. The agent's remaining errors are mostly side (who bought). That's why side is now worked out in code from the message that took the price (the `our_side` tool), a fix that came from the dev set.
+The baseline gets product, tenor and counterparty right every time. It fails on anything that depends on the order of events in the chat: amendments, re-dos, refused changes and negotiated prices. Side, product, tenor, lots, counterparty and the side of the quote are now worked out in code from the words the model quotes.
 
 **How the live numbers moved, run by run:**
 - **Run 3:** nothing completed. gemini-3.8-flash took 49–110s per call on the free tier.
 - **Run 4:** 2 items per suite failed to run, both hitting the step limit.
 - **Run 5:** nothing failed to run, but the model mis-read side and product.
-- **Run 6:** the numbers above.
+- **Run 6:** the tool-loop numbers above.
+- **Runs 14–16:** the one-call reader (run 15 ran out of daily quota at chat 43 and was completed by run 16).
 
 All runs are in the `eval-results` branch, with each item's prediction, flags and tool-call trace.
 
@@ -371,6 +374,17 @@ The tagger has since moved from LangChain to Pydantic AI (live run 12, same mode
 | ...negotiation where loading dates changed after agreeing | 6 | 9 | 6 | — |
 
 The agent used `list_by_topic` for every question and stated coverage ("checked 120 of 120"). Recall went from 2 of 9 and 5 of 14 with search to 8 of 9 and 14 of 14. One lesson: for the credit question the tool returned all 28 tagged threads, but the model copied only 22 of them into its answer. A long list shouldn't go through a model's retelling: the API (`/v1/topics/{topic}`) and the review screen show the tool's list as is.
+
+### 6. Outside benchmark: CompatibL TradeEntry (2024)
+
+CompatibL's QuantMinds hackathon asked for interest rate swap trade entry from trader text: 17 fields per trade, scored over 10 runs each. Only the 12 public preview trades and their answer key are published (`data/compatibl/`, Apache 2.0); the 10 trades the hackathon scored on never were. Both solutions below run on the same model and are scored with a port of CompatibL's scoring rules (`eval/compatibl/`).
+
+| Live run 16, gemini-3.5-flash-lite | Fields right (95% interval) | Failed calls |
+|---|---|---|
+| CompatibL's own one-step prompt | 91.3% (85.7–95.6) | 0 |
+| Ours: the model quotes, code checks and converts | **97.1%** (94.3–99.2) | 1 (scored as zero) |
+
+Two cautions. Our prompt's rules were written after reading the whole public answer key, so this is not a clean held-out test. And one key entry looks wrong: trade 6, "Sell SOFR swap at 3.5%", has us paying fixed, but by market convention (and the key's own trade 1) selling a swap means receiving fixed. We follow convention and lose that trade's points; with it read by convention the score is 97.5%. Our remaining misses are mostly a currency put on a leg from a "$" sign, and a currency code put in the index field.
 
 ### Live runs against Gemini (free tier)
 
